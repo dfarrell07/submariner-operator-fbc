@@ -20,7 +20,6 @@ done
 
 echo ""
 
-#catalog_templates=$(find catalog-template-*.yaml -not -name "catalog-template-4-14.yaml")
 catalog_templates=$(find catalog-template-*.yaml | grep -v -e "4-14" -e "4-15" -e "4-16")
 
 echo "Rendering catalogs with olm.csv.meatadata for OCP >=4.17 ..."
@@ -36,6 +35,11 @@ rm -rf catalog-*/
 for catalog_file in ${catalogs}; do
   catalog_dir=${catalog_file%\.yaml}
   echo "Decomposing ${catalog_file} into directory for consumability: ${catalog_dir}/ ..."
+  
+  mkdir -p "${catalog_dir}/bundles"
+  mkdir -p "${catalog_dir}/channels"
+
+  # *** THE FIX IS HERE: Explicitly add '.yaml' to the end of the generated filenames ***
   yq 'select(.schema == "olm.bundle")' -s '"'"${catalog_dir}"'/bundles/bundle-v" + (.properties[] | select(.type == "olm.package").value.version) + ".yaml"' "${catalog_file}"
   yq 'select(.schema == "olm.channel")' -s '"'"${catalog_dir}"'/channels/channel-" + (.name) + ".yaml"' "${catalog_file}"
   yq 'select(.schema == "olm.package")' -s '"'"${catalog_dir}"'/package.yaml"' "${catalog_file}"
