@@ -2,27 +2,19 @@
 apiVersion: config.openshift.io/v1
 kind: ImageDigestMirrorSet
 metadata:
-  name: gatekeeper-mirror-set
+  name: submariner-mirror-set
 spec:
   imageDigestMirrors:
     - mirrorSourcePolicy: AllowContactingSource
       mirrors:
-        - quay.io/redhat-user-workloads/gatekeeper-tenant/gatekeeper-operator-3-15/gatekeeper-operator-bundle-3-15
-        - quay.io/redhat-user-workloads/gatekeeper-tenant/gatekeeper-operator-3-17/gatekeeper-operator-bundle-3-17
-        - quay.io/redhat-user-workloads/gatekeeper-tenant/gatekeeper-operator-3-18/gatekeeper-operator-bundle-3-18
-        - quay.io/redhat-user-workloads/gatekeeper-tenant/gatekeeper-operator-3-19/gatekeeper-operator-bundle-3-19
-      source: registry.redhat.io/gatekeeper/gatekeeper-operator-bundle
+        - quay.io/redhat-user-workloads/submariner-tenant/submariner-operator-0-21/submariner-operator-bundle-0-21
+      source: registry.redhat.io/rhacm2/submariner-operator-bundle
     - mirrorSourcePolicy: AllowContactingSource
       mirrors:
-        - quay.io/redhat-user-workloads/gatekeeper-tenant/gatekeeper-operator-3-15/gatekeeper-operator-3-15
-        - quay.io/redhat-user-workloads/gatekeeper-tenant/gatekeeper-operator-3-17/gatekeeper-operator-3-17
-        - quay.io/redhat-user-workloads/gatekeeper-tenant/gatekeeper-operator-3-18/gatekeeper-operator-3-18
-        - quay.io/redhat-user-workloads/gatekeeper-tenant/gatekeeper-operator-3-19/gatekeeper-operator-3-19
-      source: registry.redhat.io/gatekeeper/gatekeeper-rhel9-operator
+        - quay.io/redhat-user-workloads/submariner-tenant/submariner-operator-0-21/submariner-operator-0-21
+      source: registry.redhat.io/rhacm2/submariner-rhel9-operator
     - mirrorSourcePolicy: AllowContactingSource
       mirrors:
-        - quay.io/redhat-user-workloads/gatekeeper-tenant/gatekeeper-operator-3-15/gatekeeper-3-15
-        - quay.io/redhat-user-workloads/gatekeeper-tenant/gatekeeper-operator-3-17/gatekeeper-3-17
-        - quay.io/redhat-user-workloads/gatekeeper-tenant/gatekeeper-operator-3-18/gatekeeper-3-18
-        - quay.io/redhat-user-workloads/gatekeeper-tenant/gatekeeper-operator-3-19/gatekeeper-3-19
-      source: registry.redhat.io/gatekeeper/gatekeeper-rhel9
+        - quay.io/redhat-user-workloads/submariner-tenant/submariner-operator-0-21/submariner-0-21
+      source: registry.redhat.io/rhacm2/submariner-rhel9
+# TODO add more

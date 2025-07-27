@@ -2,7 +2,7 @@
 
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
 
-for konflux_file in "${dir}"/gatekeeper-operator-fbc-*.yaml; do
+for konflux_file in "${dir}"/submariner-operator-fbc-*.yaml; do
   echo "Updating $(basename "${konflux_file}") ..."
 
   # Add hermetic build
