@@ -1,4 +1,4 @@
-# Gatekeeper Operator File-Based Catalog
+# Submariner Operator File-Based Catalog
 
 This repository houses the File-Based Catalog (FBC) for the
 [Submariner Operator](https://github.com/submariner-io/submariner-operator).

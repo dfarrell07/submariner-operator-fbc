@@ -3,16 +3,16 @@
 ## Initializing the catalog from a current operator index
 
 Use the [build/fetch-catalog.sh](../build/fetch-catalog.sh) script to pulling from the OCP vX.Y
-index for the `gatekeeper-operator-product` operator package:
+index for the `submariner-operator-product` operator package:
 
 ```bash
-./build/fetch-catalog.sh X.Y gatekeeper-operator-product
+./build/fetch-catalog.sh X.Y submariner-operator-product
 ```
 
 ## Adding or removing OCP versions
 
 1. Update
-   [konflux-release-data](https://gitlab.cee.redhat.com/releng/konflux-release-data/-/tree/main/tenants-config/cluster/stone-prd-rh01/tenants/gatekeeper-tenant),
+   [konflux-release-data](https://gitlab.cee.redhat.com/releng/konflux-release-data/-/tree/main/tenants-config/cluster/kflux-prd-rh02/tenants/submariner-tenant),
    adding or removing OCP versions as needed.
 2. If versions should be updated for an incoming or outgoing OCP version, update the
    [drop-versions.yaml](../drop-versions.yaml) map, which maps an OCP version to the version of the
@@ -33,7 +33,7 @@ index for the `gatekeeper-operator-product` operator package:
        tab. For example:
 
        ```shell
-       ./build/add-bundle.sh quay.io/redhat-user-workloads/gatekeeper-tenant/gatekeeper-operator-X-Y/gatekeeper-operator-bundle-X-Y@sha256:<sha>
+       ./build/add-bundle.sh quay.io/redhat-user-workloads/submariner-tenant/submariner-operator-X-Y/submariner-operator-bundle-X-Y@sha256:<sha>
        ```
 
    - Updating a bundle SHA:

@@ -24,4 +24,3 @@ ci-tools/
 .vscode/
 __debug_*
 operator.log
-/gatekeeper/
