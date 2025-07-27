@@ -1,7 +1,7 @@
 # Gatekeeper Operator File-Based Catalog
 
 This repository houses the File-Based Catalog (FBC) for the
-[Gatekeeper Operator](https://github.com/stolostron/gatekeeper-operator).
+[Submariner Operator](https://github.com/submariner-io/submariner-operator).
 
 See the Operator Lifecycle Manager (OLM)
 [File-based Catalogs documentation](https://olm.operatorframework.io/docs/reference/file-based-catalogs/)

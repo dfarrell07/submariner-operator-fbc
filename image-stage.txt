@@ -1,3 +1,1 @@
-quay.io/redhat-user-workloads/gatekeeper-tenant/gatekeeper-operator-3-15/gatekeeper-operator-bundle-3-15@sha256:554bff48ba845440dc0773167def33016b80985c408ee1b9f7a86f4ce4959c18
-quay.io/redhat-user-workloads/gatekeeper-tenant/gatekeeper-operator-3-17/gatekeeper-operator-bundle-3-17@sha256:73f8ada0c99b96dbdd8996111efad6e6024c810c76b9537ffb0792e626b8063c
-quay.io/redhat-user-workloads/gatekeeper-tenant/gatekeeper-operator-3-18/gatekeeper-operator-bundle-3-18@sha256:f4fff344fe7ddf8ed2b4e969dbc1b99a2e994400a9ed28e7cca9836ed94c6cc2
+registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:6bc3afd872adcfe6c9e5c1d65f1487f0cbd1a1faa66dfadc045bf7bd32a8bf83

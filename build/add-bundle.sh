@@ -2,7 +2,7 @@
 
 set -e
 
-if [[ $(basename "${PWD}") != "gatekeeper-operator-fbc" ]]; then
+if [[ $(basename "${PWD}") != "submariner-operator-fbc" ]]; then
   echo "error: Script must be run from the base of the repository."
   exit 1
 fi
@@ -57,7 +57,7 @@ for template_file in catalog-template-v*.yaml; do
 
     replaces_version=$(yq '.entries[] | select(.schema == "olm.channel") | select(.name == "'"${channel}"'").entries[-1].name' "${template_file}")
     channel_entry="
-    name: gatekeeper-operator-product.${bundle_version}
+    name: submariner-operator-product.${bundle_version}
     replaces: ${replaces_version}
     skipRange: <${bundle_version#v}
     " yq '.entries[] |= select(.schema == "olm.channel") |= select(.name == "'"${channel}"'").entries += env(channel_entry)' -i "${template_file}"

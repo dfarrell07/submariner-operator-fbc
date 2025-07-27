@@ -2,7 +2,7 @@
 
 set -e
 
-if [[ $(basename "${PWD}") != "gatekeeper-operator-fbc" ]]; then
+if [[ $(basename "${PWD}") != "submariner-operator-fbc" ]]; then
   echo "error: Script must be run from the base of the repository."
   exit 1
 fi
@@ -20,7 +20,7 @@ while IFS= read -r staged_image; do
   echo "* Handling staged bundle ${staged_image} ..."
 
   staged_digest=${staged_image##*@}
-  registry_image="registry.redhat.io/gatekeeper/gatekeeper-operator-bundle@${staged_digest}"
+  registry_image="registry.redhat.io/rhacm2/submariner-operator-bundle@${staged_digest}"
 
   if skopeo inspect --override-os linux --override-arch amd64 --no-tags --format '{{ printf "%s@%s" .Name .Digest }}' "docker://${registry_image}" 2>/dev/null; then
     echo "* skopeo inspect found production image. Removing from image-stage.txt ..."
@@ -38,7 +38,7 @@ done <image-stage.txt
 # Generate the catalog template files #
 ########################################
 
-echo "Using drop version OCP-Gatekeeper map:"
+echo "Using drop version OCP-Submariner map:"
 yq '.' drop-versions.yaml
 
 ocp_versions=$(yq -r 'keys[]' drop-versions.yaml)
@@ -85,7 +85,7 @@ echo
 echo "# Pruning bundles:"
 for bundle_image in $(yq '.entries[] | select(.schema == "olm.bundle").image' "${oldest_catalog}"); do
   package_name=$(yq '.entries[] | select(.schema == "olm.bundle") | select(.image == "'"${bundle_image}"'").name' "${oldest_catalog}")
-  bundle_version=${package_name//gatekeeper-operator-product./}
+  bundle_version=${package_name//submariner-operator-product./}
   echo "  Found version: ${bundle_version}"
   pruned=0
   for ocp_version in ${ocp_versions}; do
@@ -155,5 +155,5 @@ done
 
 # Replace the Konflux images with production images
 for file in catalog-template-v*.yaml catalog-*/bundles/*.yaml; do
-  ${SED} -i -E 's%quay.io/redhat-user-workloads/[^@]+%registry.redhat.io/gatekeeper/gatekeeper-operator-bundle%g' "${file}"
+  ${SED} -i -E 's%quay.io/redhat-user-workloads/[^@]+%registry.redhat.io/rhacm2/submariner-operator-bundle%g' "${file}"
 done
