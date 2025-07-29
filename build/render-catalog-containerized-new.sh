@@ -36,7 +36,7 @@ done
 
 # Decompose the catalog into files for consumability
 catalogs=$(find catalog-*.yaml -not -name "catalog-template*.yaml")
-rm -rf catalog-*/
+#rm -rf catalog-*/
 
 for catalog_file in ${catalogs}; do
   catalog_dir=${catalog_file%\.yaml}
@@ -47,7 +47,7 @@ for catalog_file in ${catalogs}; do
   rm "${catalog_file}"
 done
 
-rm catalog-template-*.yaml
+#rm catalog-template-*.yaml
 
 # Use oldest catalog to populate bundle names for reference
 oldest_catalog=$(find catalog-* -type d | head -1)
