@@ -21,6 +21,11 @@ if [[ -z ${package} ]]; then
   exit 1
 fi
 
+# Create temporary directories and files, and ensure cleanup on exit
+TEMP_EXTRACT_DIR=$(mktemp -d)
+TEMP_CATALOG_FILE=$(mktemp)
+trap 'rm -rf "${TEMP_EXTRACT_DIR}" "${TEMP_CATALOG_FILE}"' EXIT
+
 # Index image to pull from (set the OCP version tag as appropriate)
 # Must be docker-auth'd https://access.redhat.com/articles/RegistryAuthentication
 catalog_image=registry.redhat.io/redhat/redhat-operator-index:v${ocp_version}
@@ -36,7 +41,6 @@ EXTRACTED_CATALOG_PATH="${TEMP_EXTRACT_DIR}/${DIR_NAME}"
 echo "--- Contents of ${EXTRACTED_CATALOG_PATH} ---"
 ls -lR "${EXTRACTED_CATALOG_PATH}"
 
-OPM_IMAGE="quay.io/operator-framework/opm:latest"
-
 podman run --rm -v "$(pwd)":/work:z -v /etc/containers:/etc/containers:ro -w /work "${OPM_IMAGE}" \
-  alpha convert-template basic -o=yaml "${EXTRACTED_CATALOG_PATH}/configs/${package}/catalog.json" >"catalog-template.yaml"
+  alpha convert-template basic -o=yaml "${EXTRACTED_CATALOG_PATH}/configs/${package}/catalog.json" >"${TEMP_CATALOG_FILE}" && \
+mv "${TEMP_CATALOG_FILE}" "catalog-template.yaml"
