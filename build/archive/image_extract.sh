@@ -47,6 +47,9 @@ echo "    Exporting and extracting filesystem to '$OUTPUT_DIR'..."
 # Export the container's filesystem as a tar stream and pipe it to tar to extract
 podman export "$CONTAINER_ID" | tar --no-same-owner -C "$OUTPUT_DIR" -xf -
 
+# Set appropriate permissions for the extracted files
+chmod -R u+rwX,go+rX,go-w "$OUTPUT_DIR"
+
 
 
 echo "✅ Extraction complete!"

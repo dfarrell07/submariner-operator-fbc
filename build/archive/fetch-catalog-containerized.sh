@@ -21,8 +21,6 @@ if [[ -z ${package} ]]; then
   exit 1
 fi
 
-OPM_IMAGE="quay.io/operator-framework/opm:latest"
-
 # Index image to pull from (set the OCP version tag as appropriate)
 # Must be docker-auth'd https://access.redhat.com/articles/RegistryAuthentication
 catalog_image=registry.redhat.io/redhat/redhat-operator-index:v${ocp_version}
@@ -35,8 +33,10 @@ catalog_image=registry.redhat.io/redhat/redhat-operator-index:v${ocp_version}
 DIR_NAME=$(echo "${catalog_image}" | sed -e 's/[^a-zA-Z0-9._-]/_/g')
 EXTRACTED_CATALOG_PATH="${TEMP_EXTRACT_DIR}/${DIR_NAME}"
 
-# Convert package to basic template
-opm alpha convert-template basic -o=yaml "${EXTRACTED_CATALOG_PATH}/${package}/catalog.yaml" >"catalog-template.yaml"
+echo "--- Contents of ${EXTRACTED_CATALOG_PATH} ---"
+ls -lR "${EXTRACTED_CATALOG_PATH}"
+
+OPM_IMAGE="quay.io/operator-framework/opm:latest"
 
 podman run --rm -v "$(pwd)":/work:z -v /etc/containers:/etc/containers:ro -w /work "${OPM_IMAGE}" \
   alpha convert-template basic -o=yaml "${EXTRACTED_CATALOG_PATH}/configs/${package}/catalog.json" >"catalog-template.yaml"
