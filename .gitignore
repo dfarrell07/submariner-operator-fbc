@@ -23,3 +23,6 @@ testbin/*
 ci-tools/
 .vscode/
 __debug_*
+
+# tmp
+submariner-catalog-config-4.19.yaml
