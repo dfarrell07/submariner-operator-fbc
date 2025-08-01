@@ -21,6 +21,9 @@ echo "--> Rendering catalog templates using the opm container..."
 echo "--> Cleaning up temporary files..."
 ./scripts/cleanup-generated-files.sh
 
+echo "--> Formatting YAML files..."
+./scripts/format-yaml.sh
+
 echo "--> Build complete."
 
 echo "

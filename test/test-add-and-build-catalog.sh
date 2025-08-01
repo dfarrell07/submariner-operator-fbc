@@ -1,6 +1,7 @@
 #!/bin/bash
 
 set -e
+set -u
 
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 REPO_ROOT_DIR=$(realpath "${SCRIPT_DIR}/..")
@@ -8,8 +9,20 @@ REPO_ROOT_DIR=$(realpath "${SCRIPT_DIR}/..")
 # Run from the repo root
 cd "${REPO_ROOT_DIR}"
 
-TEST_CATALOG_TEMPLATE="test_catalog_template_add_build.yaml"
-ORIGINAL_CATALOG_TEMPLATE="original_catalog_template_add_build.yaml"
+# Create a temporary directory for the test artifacts
+TEST_DIR=$(mktemp -d)
+
+# Set up a trap to clean up the temporary directory on exit
+trap 'rm -rf "${TEST_DIR}"' EXIT
+
+TEST_CATALOG_TEMPLATE="${TEST_DIR}/catalog-template.yaml"
+ORIGINAL_CATALOG_TEMPLATE="${TEST_DIR}/original_catalog_template.yaml"
+
+# Ensure the git status is clean before running the test
+if [[ -n "$(git status --porcelain)" ]]; then
+  echo "Error: git status is not clean. Please commit or stash your changes before running the test."
+  exit 1
+fi
 
 # Setup: Create a dummy catalog-template.yaml
 cp catalog-template.yaml "${TEST_CATALOG_TEMPLATE}"
@@ -25,7 +38,7 @@ git_status_before=$(git status --porcelain)
 
 # 1. Add the bundle
 echo "  Adding bundle to ${TEST_CATALOG_TEMPLATE}..."
-./build/add-bundle.sh "${TEST_BUNDLE_IMAGE}"
+./build/add-bundle.sh "${TEST_BUNDLE_IMAGE}" "${TEST_CATALOG_TEMPLATE}"
 
 # 2. Build the catalog
 echo "  Building catalog with the added bundle..."
@@ -37,25 +50,19 @@ git_status_after=$(git status --porcelain)
 # 3. Verify sanity of results
 
 # Verify new files were created
-new_files=$(git diff --name-only --diff-filter=A)
-
-if ! echo "${new_files}" | grep -q "catalog-4-14/bundles/bundle-v0.21.0.yaml"; then
+if [ ! -f "${TEST_DIR}/catalog-4-14/bundles/bundle-v0.21.0.yaml" ]; then
   echo "Test failed: Expected bundle file not found in new files."
   exit 1
 fi
 
-if ! echo "${new_files}" | grep -q "catalog-4-14/package.yaml"; then
+if [ ! -f "${TEST_DIR}/catalog-4-14/package.yaml" ]; then
   echo "Test failed: Expected package file not found in new files."
   exit 1
 fi
 
-if ! echo "${new_files}" | grep -q "catalog-4-14/channels/channel-stable-0.21.yaml"; then
+if [ ! -f "${TEST_DIR}/catalog-4-14/channels/channel-stable-0.21.yaml" ]; then
   echo "Test failed: Expected channel file not found in new files."
   exit 1
 fi
 
 echo "Test passed: Add bundle and build catalog workflow worked as expected."
-
-# Cleanup
-rm "${TEST_CATALOG_TEMPLATE}" "${ORIGINAL_CATALOG_TEMPLATE}"
-rm -rf catalog-4-14 catalog-4-15 catalog-4-16 catalog-4-17 catalog-4-18 catalog-4-19
