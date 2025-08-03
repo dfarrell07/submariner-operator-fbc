@@ -6,6 +6,20 @@ if [[ $(basename "${PWD}") != "submariner-operator-fbc" ]]; then
   exit 1
 fi
 
+AUTH_FILE=""
+if [[ -n "${XDG_RUNTIME_DIR}" && -f "${XDG_RUNTIME_DIR}/containers/auth.json" ]]; then
+  AUTH_FILE="${XDG_RUNTIME_DIR}/containers/auth.json"
+elif [[ -f "${HOME}/.config/containers/auth.json" ]]; then
+  AUTH_FILE="${HOME}/.config/containers/auth.json"
+elif [[ -f "${HOME}/.docker/config.json" ]]; then
+  AUTH_FILE="${HOME}/.docker/config.json"
+fi
+
+if [[ -z "${AUTH_FILE}" ]]; then
+  echo "error: Could not find container authentication file. Please login to a container registry first." >&2
+  exit 1
+fi
+
 OPM_IMAGE="quay.io/operator-framework/opm:latest"
 
 # Render older catalogs (OCP <= 4.16)
@@ -17,7 +31,7 @@ for catalog_template in ${old_catalog_templates}; do
   output_catalog="${catalog_template//-template/}"
   echo "    --> Rendering ${catalog_template} to ${output_catalog} using the opm container..."
 
-  podman run --rm -v "$(pwd)":/work:z -v "${HOME}/.docker/config.json":/tmp/config.json:ro -e REGISTRY_AUTH_FILE=/tmp/config.json -v /etc/containers:/etc/containers:ro -w /work "${OPM_IMAGE}" \
+  podman run --rm -v "$(pwd)":/work:z -v "${AUTH_FILE}":/tmp/config.json:ro -e REGISTRY_AUTH_FILE=/tmp/config.json -v /etc/containers:/etc/containers:ro -w /work "${OPM_IMAGE}" \
     alpha render-template basic "${catalog_template}" \
     -o=yaml > "${output_catalog}"
 
@@ -34,7 +48,7 @@ for catalog_template in ${new_catalog_templates}; do
   output_catalog="${catalog_template//-template/}"
   echo "    --> Rendering ${catalog_template} to ${output_catalog} using the opm container..."
 
-  podman run --rm -v "$(pwd)":/work:z -v "${HOME}/.docker/config.json":/tmp/config.json:ro -e REGISTRY_AUTH_FILE=/tmp/config.json -v /etc/containers:/etc/containers:ro -w /work "${OPM_IMAGE}" \
+  podman run --rm -v "$(pwd)":/work:z -v "${AUTH_FILE}":/tmp/config.json:ro -e REGISTRY_AUTH_FILE=/tmp/config.json -v /etc/containers:/etc/containers:ro -w /work "${OPM_IMAGE}" \
     alpha render-template basic "${catalog_template}" \
     -o=yaml --migrate-level=bundle-object-to-csv-metadata > "${output_catalog}"
 
