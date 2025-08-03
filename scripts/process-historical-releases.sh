@@ -18,7 +18,7 @@ fi
 # Read the releases from the yaml file and process them
 yq -r '.releases[] | .image + " " + .note' "${HISTORICAL_RELEASES_FILE}" | while read -r image note; do
     echo "Processing bundle: ${image} (${note})"
-    "${REPO_ROOT_DIR}/test/test-add-specific-bundle.sh" "${image}" "${note}"
+    "${REPO_ROOT_DIR}/build/add-bundle.sh" "${image}"
     echo "--------------------------------------------------"
 done
 

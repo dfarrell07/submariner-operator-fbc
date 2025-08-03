@@ -16,8 +16,8 @@ test_add_bundle_and_build() {
     make -C "$PROJECT_ROOT" clean
 
     # Run the test that adds a specific bundle
-    echo "Running test-add-specific-bundle.sh..."
-    "$PROJECT_ROOT/test/test-add-specific-bundle.sh $BUNDLE_IMAGE"
+    echo "Running add-bundle.sh..."
+    "$PROJECT_ROOT/build/add-bundle.sh" "$BUNDLE_IMAGE"
 
     # Build the catalog
     echo "Building the catalog..."
