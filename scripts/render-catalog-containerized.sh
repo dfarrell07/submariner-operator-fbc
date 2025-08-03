@@ -17,7 +17,7 @@ for catalog_template in ${old_catalog_templates}; do
   output_catalog="${catalog_template//-template/}"
   echo "    --> Rendering ${catalog_template} to ${output_catalog} using the opm container..."
 
-  podman run --rm -v "$(pwd)":/work:z -v "${HOME}/.docker/config.json":/tmp/config.json:ro -e REGISTRY_AUTH_FILE=/tmp/config.json -w /work "${OPM_IMAGE}" \
+  podman run --rm -v "$(pwd)":/work:z -v "${HOME}/.docker/config.json":/tmp/config.json:ro -e REGISTRY_AUTH_FILE=/tmp/config.json -v /etc/containers:/etc/containers:ro -w /work "${OPM_IMAGE}" \
     alpha render-template basic "${catalog_template}" \
     -o=yaml > "${output_catalog}"
 
@@ -34,7 +34,7 @@ for catalog_template in ${new_catalog_templates}; do
   output_catalog="${catalog_template//-template/}"
   echo "    --> Rendering ${catalog_template} to ${output_catalog} using the opm container..."
 
-  podman run --rm -v "$(pwd)":/work:z -v "${HOME}/.docker/config.json":/tmp/config.json:ro -e REGISTRY_AUTH_FILE=/tmp/config.json -w /work "${OPM_IMAGE}" \
+  podman run --rm -v "$(pwd)":/work:z -v "${HOME}/.docker/config.json":/tmp/config.json:ro -e REGISTRY_AUTH_FILE=/tmp/config.json -v /etc/containers:/etc/containers:ro -w /work "${OPM_IMAGE}" \
     alpha render-template basic "${catalog_template}" \
     -o=yaml --migrate-level=bundle-object-to-csv-metadata > "${output_catalog}"
 
