@@ -12,11 +12,13 @@ entries:
     name: submariner
     schema: olm.package
   - entries:
-      - name: submariner.v0.21.0
-        skipRange: '>=0.18.0 <0.21.0'
+      - name: submariner.v0.21.0-rc0
+        replaces: submariner.v0.20.0
+        skipRange: '>=0.16.0 <0.21.0-rc0'
     name: stable-0.21
     package: submariner
     schema: olm.channel
-  - image: quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-21:c34fb2f91b60df48ddbb05c049c3a93fd2d1b295
+  - name: submariner.v0.21.0-rc0
+    image: quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-21@sha256:0d5f6a2f1e3e2413af73e2730d2be94a7edd5af64bfe00c39017a5b91c11cefc
     schema: olm.bundle
 schema: olm.template.basic
