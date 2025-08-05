@@ -6,6 +6,8 @@ if [[ $(basename "${PWD}") != "submariner-operator-fbc" ]]; then
   exit 1
 fi
 
+OPM_IMAGE="quay.io/operator-framework/opm:latest"
+
 # Render older catalogs (OCP <= 4.16)
 echo "--> Rendering catalogs for OCP <= 4.16..."
 echo "    (These versions do not require any special rendering flags.)"
@@ -15,7 +17,16 @@ for catalog_template in ${old_catalog_templates}; do
   output_catalog="${catalog_template//-template/}"
   echo "    --> Rendering ${catalog_template} to ${output_catalog}..."
 
-  DOCKER_CONFIG=~/.docker/ ./bin/opm alpha render-template basic "${catalog_template}" -o=yaml > "${output_catalog}"
+  # Check if the template contains quay.io URLs, which do not require auth
+  if grep -q "quay.io" "${catalog_template}"; then
+    echo "    --> Found quay.io URL, using podman..."
+    podman run --rm -v "$(pwd)":/work:z -v /etc/containers:/etc/containers:ro -w /work "${OPM_IMAGE}" \
+      alpha render-template basic "${catalog_template}" \
+      -o=yaml > "${output_catalog}"
+  else
+    echo "    --> Found internal URL, using local opm..."
+    DOCKER_CONFIG=~/.docker/ ./bin/opm alpha render-template basic "${catalog_template}" -o=yaml > "${output_catalog}"
+  fi
 
   echo "    --> Rendering complete for ${output_catalog}"
 done
@@ -30,7 +41,16 @@ for catalog_template in ${new_catalog_templates}; do
   output_catalog="${catalog_template//-template/}"
   echo "    --> Rendering ${catalog_template} to ${output_catalog}..."
 
-  DOCKER_CONFIG=~/.docker/ ./bin/opm alpha render-template basic "${catalog_template}" -o=yaml --migrate-level=bundle-object-to-csv-metadata > "${output_catalog}"
+  # Check if the template contains quay.io URLs, which do not require auth
+  if grep -q "quay.io" "${catalog_template}"; then
+    echo "    --> Found quay.io URL, using podman..."
+    podman run --rm -v "$(pwd)":/work:z -v /etc/containers:/etc/containers:ro -w /work "${OPM_IMAGE}" \
+      alpha render-template basic "${catalog_template}" \
+      -o=yaml --migrate-level=bundle-object-to-csv-metadata > "${output_catalog}"
+  else
+    echo "    --> Found internal URL, using local opm..."
+    DOCKER_CONFIG=~/.docker/ ./bin/opm alpha render-template basic "${catalog_template}" -o=yaml --migrate-level=bundle-object-to-csv-metadata > "${output_catalog}"
+  fi
 
   echo "    --> Rendering complete for ${output_catalog}"
 done
