@@ -19,7 +19,7 @@ IMAGES=$(yq e '.historical_bundle_images[].image' "${REPO_ROOT_DIR}/test/histori
 
 for IMAGE in ${IMAGES}; do
   echo "--> Adding bundle: ${IMAGE}"
-  make add-bundle BUNDLE_IMAGE="${IMAGE}"
+  make add-bundle BUNDLE_IMAGE="${IMAGE}" REPLACES="" SKIP_RANGE=""
   echo "--> Validating catalog after adding bundle: ${IMAGE}"
   make validate-catalog
 done
