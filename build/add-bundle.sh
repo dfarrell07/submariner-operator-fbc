@@ -57,31 +57,35 @@ for channel in ${bundle_channels//,/ }; do
     new_channel=${new_channel} yq '.entries += env(new_channel)' -i catalog-template.yaml
   fi
 
-  entries_in_channel=$(yq '.entries[] | select(.schema == "olm.channel") | select(.name == "'"${channel}"'").entries | length' catalog-template.yaml)
-  if [[ "${entries_in_channel}" == "0" ]]; then
-    # No previous version to replace
-    echo "    adding first version to entries (no replaces version)"
-    channel_entry="
-      name: submariner.${bundle_version}
-      skipRange: '>=0.16.0 <${bundle_version#v}'
-    " yq '.entries[] |= select(.schema == "olm.channel") |= select(.name == "'"${channel}"'").entries += env(channel_entry)' -i catalog-template.yaml
+  # Determine the skipRange value before adding the entry
+  if [[ -n "${skip_range_lower}" && -n "${skip_range_upper}" ]]; then
+    skip_range_val=">=${skip_range_lower} <${skip_range_upper}"
+  elif [[ $(yq e '.entries[] | select(.schema == "olm.channel") | select(.name == "'"${channel}"'").entries | length' catalog-template.yaml) -gt 0 ]]; then
+    replaces_bundle_name=$(yq e '.entries[] | select(.schema == "olm.channel") | select(.name == "'"${channel}"'").entries[-1].name' catalog-template.yaml)
+    replaces_version=$(echo "${replaces_bundle_name}" | sed 's/submariner.v//')
+    skip_range_val=">=${replaces_version} <${bundle_version#v}"
   else
+    # First entry in a new channel, use a default
+    skip_range_val=">=0.16.0 <${bundle_version#v}"
+  fi
+
+  if [[ $(yq e '.entries[] | select(.schema == "olm.channel") | select(.name == "'"${channel}"'").entries | length' catalog-template.yaml) -gt 0 ]]; then
     if [[ -z "${replaces}" ]]; then
-      replaces_bundle_name=$(yq '.entries[] | select(.schema == "olm.channel") | select(.name == "'"${channel}"'").entries[-1].name' catalog-template.yaml)
+      replaces_bundle_name=$(yq e '.entries[] | select(.schema == "olm.channel") | select(.name == "'"${channel}"'").entries[-1].name' catalog-template.yaml)
     else
       replaces_bundle_name=${replaces}
-    fi
-    replaces_version=$(echo "${replaces_bundle_name}" | sed 's/submariner.v//')
-    echo "    replaces_version is: ${replaces_version}"
-    if [[ -z "${skip_range_lower}" ]]; then
-      skip_range_val=">=${replaces_version} <${bundle_version#v}"
-    else
-      skip_range_val=">=${skip_range_lower} <${skip_range_upper}"
     fi
     channel_entry="
       name: submariner.${bundle_version}
       replaces: ${replaces_bundle_name}
-      skipRange: ${skip_range_val}
+      skipRange: '${skip_range_val}'
+    " yq '.entries[] |= select(.schema == "olm.channel") |= select(.name == "'"${channel}"'").entries += env(channel_entry)' -i catalog-template.yaml
+  else
+    # No previous version to replace
+    echo "    adding first version to entries (no replaces version)"
+    channel_entry="
+      name: submariner.${bundle_version}
+      skipRange: '${skip_range_val}'
     " yq '.entries[] |= select(.schema == "olm.channel") |= select(.name == "'"${channel}"'").entries += env(channel_entry)' -i catalog-template.yaml
   fi
 done

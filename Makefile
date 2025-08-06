@@ -128,4 +128,4 @@ test-script: test-scripts
 
 .PHONY: add-bundle
 add-bundle:
-	./build/add-bundle.sh $(BUNDLE_IMAGE) $(REPLACES) $(SKIP_RANGE)
+	./build/add-bundle.sh $(BUNDLE_IMAGE) $(REPLACES) $(SKIP_RANGE_LOWER) $(SKIP_RANGE_UPPER)
