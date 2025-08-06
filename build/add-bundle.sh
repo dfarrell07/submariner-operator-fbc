@@ -9,7 +9,8 @@ fi
 
 bundle_image=${1}
 replaces=${2}
-skip_range=${3}
+skip_range_lower=${3}
+skip_range_upper=${4}
 
 if [[ -z "${bundle_image}" ]]; then
   echo "error: the bundle image to be added must be provided as a positional argument."
@@ -72,15 +73,15 @@ for channel in ${bundle_channels//,/ }; do
     fi
     replaces_version=$(echo "${replaces_bundle_name}" | sed 's/submariner.v//')
     echo "    replaces_version is: ${replaces_version}"
-    if [[ -z "${skip_range}" ]]; then
+    if [[ -z "${skip_range_lower}" ]]; then
       skip_range_val=">=${replaces_version} <${bundle_version#v}"
     else
-      skip_range_val=${skip_range}
+      skip_range_val=">=${skip_range_lower} <${skip_range_upper}"
     fi
     channel_entry="
       name: submariner.${bundle_version}
       replaces: ${replaces_bundle_name}
-      skipRange: '${skip_range_val}'
+      skipRange: ${skip_range_val}
     " yq '.entries[] |= select(.schema == "olm.channel") |= select(.name == "'"${channel}"'").entries += env(channel_entry)' -i catalog-template.yaml
   fi
 done

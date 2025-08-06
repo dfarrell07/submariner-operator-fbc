@@ -15,11 +15,14 @@ REPO_ROOT_DIR=$(realpath "${SCRIPT_DIR}/..")
 cd "${REPO_ROOT_DIR}"
 
 # Read the historical bundle images from the YAML file
-IMAGES=$(yq e '.historical_bundle_images[].image' "${REPO_ROOT_DIR}/test/historical-bundle-images.yaml")
-
-for IMAGE in ${IMAGES}; do
-  echo "--> Adding bundle: ${IMAGE}"
-  make add-bundle BUNDLE_IMAGE="${IMAGE}"
+for i in $(yq e '.historical_bundle_images | keys | .[]' "${REPO_ROOT_DIR}/test/historical-bundle-images.yaml"); do
+  IMAGE=$(yq e ".historical_bundle_images[${i}].image" "${REPO_ROOT_DIR}/test/historical-bundle-images.yaml")
+  SKIP_RANGE_LOWER=$(yq e ".historical_bundle_images[${i}].skipRange" "${REPO_ROOT_DIR}/test/historical-bundle-images.yaml" | cut -d ' ' -f 1)
+  SKIP_RANGE_UPPER=$(yq e ".historical_bundle_images[${i}].skipRange" "${REPO_ROOT_DIR}/test/historical-bundle-images.yaml" | cut -d ' ' -f 2)
+  echo "--> Adding bundle: ${IMAGE} with skipRange: ${SKIP_RANGE_LOWER} ${SKIP_RANGE_UPPER}"
+  make add-bundle BUNDLE_IMAGE="${IMAGE}" SKIP_RANGE_LOWER="${SKIP_RANGE_LOWER}" SKIP_RANGE_UPPER="${SKIP_RANGE_UPPER}"
+  echo "--> Building catalogs after adding bundle: ${IMAGE}"
+  make build-catalogs
   echo "--> Validating catalog after adding bundle: ${IMAGE}"
   make validate-catalog
 done
