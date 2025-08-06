@@ -62,7 +62,7 @@ for channel in ${bundle_channels//,/ }; do
     echo "    adding first version to entries (no replaces version)"
     channel_entry="
       name: submariner.${bundle_version}
-      skipRange: '>=0.18.0 <${bundle_version#v}'
+      skipRange: '>=0.16.0 <${bundle_version#v}'
     " yq '.entries[] |= select(.schema == "olm.channel") |= select(.name == "'"${channel}"'").entries += env(channel_entry)' -i catalog-template.yaml
   else
     if [[ -z "${replaces}" ]]; then
