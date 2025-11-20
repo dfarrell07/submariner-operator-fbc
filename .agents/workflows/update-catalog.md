@@ -10,7 +10,7 @@
 ## 1. Get Bundle SHA
 
 ```bash
-# Extract snapshot and bundle image (replace 0-X with version, e.g., 0-21)
+# Extract bundle image from snapshot (replace 0-X with version, e.g., 0-21)
 RELEASE_DIR=~/konflux/submariner-release-management/releases
 SNAPSHOT=$(grep "snapshot:" \
   $RELEASE_DIR/0.X/{stage,prod}/submariner-0-X-Y-*.yaml \
@@ -19,9 +19,9 @@ oc get snapshot $SNAPSHOT -n submariner-tenant \
   -o jsonpath='{.spec.components[?(@.name=="submariner-bundle-0-X")].containerImage}'
 ```
 
-Expected registry by release type:
+Output:
 
-- Stage: `quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-X@sha256:...`
+- Stage: `quay.io/redhat-user-workloads/.../submariner-bundle-0-X@sha256:...`
 - Prod: `registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:...`
 
 ## 2. Edit catalog-template.yaml
@@ -43,28 +43,26 @@ Add bundle entry in bundles section:
 
 ```yaml
 - name: submariner.v0.X.Y
-  image: <bundle-sha-from-step-1>
+  image: <bundle-image-from-step-1>
   schema: olm.bundle
 ```
 
 ### Scenario B: Update Bundle SHA (Prod release or re-release)
 
-Update only the `image` line in existing bundle entry:
+Find existing bundle entry and update only the `image` line:
 
 ```yaml
-- name: submariner.v0.X.Y
-  image: <bundle-sha-from-step-1>
-  schema: olm.bundle
+  image: <bundle-image-from-step-1>
 ```
 
 ### Scenario C: Replace Version (Rare, e.g., 0.21.1 → 0.21.2)
 
-Update version strings in both channel and bundle entries:
+Update both channel and bundle entries:
 
-- Channel: Change `name` and `skipRange` upper bound
-- Bundle: Change `name` and update `image` SHA
+- Channel entry: `name` (v0.21.1 → v0.21.2) and `skipRange` upper bound
+- Bundle entry: `name` (v0.21.1 → v0.21.2) and `image` SHA
 
-Build process renames generated catalog files automatically.
+Build renames generated catalog files automatically.
 
 ## 3. Build, Validate, Commit
 
@@ -76,12 +74,11 @@ git commit -s -m "Update catalog with bundle v0.X.Y"
 git push origin main
 ```
 
-Build process updates component SHAs in relatedImages from bundle image.
+Build updates relatedImages component SHAs from bundle.
 
 ## 4. Verify Snapshots
 
-After push, Konflux builds new snapshots (~15-30 min).
-Verify tests pass for all OCP versions:
+After push, Konflux builds new snapshots (~15-30 min). Verify all OCP versions:
 
 ```bash
 for VERSION in 16 17 18 19 20; do
@@ -95,12 +92,10 @@ for VERSION in 16 17 18 19 20; do
 done
 ```
 
-All must show `TestPassed`.
-Record snapshot names for next step (create FBC release).
+All tests must show `TestPassed`. Record snapshot names for next step.
 
 ## Done When
 
-- Template updated, catalogs rebuilt and validated
-- Changes committed and pushed
+- Template updated, catalogs built/validated, changes pushed
 - All 5 FBC snapshots (4-16 through 4-20) show TestPassed
-- Snapshot names recorded
+- Snapshot names recorded for FBC release step
