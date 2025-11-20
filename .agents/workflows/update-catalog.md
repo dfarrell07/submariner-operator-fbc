@@ -24,7 +24,7 @@ oc get snapshot $SNAPSHOT -n submariner-tenant \
 
 ### Scenario A: Add new version
 
-Add as first entry in `stable-0.X` channel:
+Add as the first entry in the `stable-0.X` channel:
 
 ```yaml
       - name: submariner.v0.X.Y
@@ -32,7 +32,7 @@ Add as first entry in `stable-0.X` channel:
         skipRange: '>=0.X.0 <0.X.Y'
 ```
 
-Add as last entry before `schema: olm.template.basic`:
+Add as the last entry before `schema: olm.template.basic`:
 
 ```yaml
   - name: submariner.v0.X.Y
@@ -42,7 +42,7 @@ Add as last entry before `schema: olm.template.basic`:
 
 ### Scenario B: Update SHA
 
-Update `image` in existing bundle:
+Update `image` in the existing bundle:
 
 ```yaml
     image: <bundle-image-from-step-1>
@@ -52,7 +52,7 @@ Update `image` in existing bundle:
 
 Skip problematic version by releasing next version in its place.
 
-Update channel entry `name` and `skipRange`:
+Update the channel entry's `name` and `skipRange`:
 
 ```yaml
       - name: submariner.v0.21.2        # was v0.21.1
@@ -60,7 +60,7 @@ Update channel entry `name` and `skipRange`:
         skipRange: '>=0.21.0 <0.21.2'   # was <0.21.1
 ```
 
-Update bundle `name` and `image`:
+Update the bundle's `name` and `image`:
 
 ```yaml
   - name: submariner.v0.21.2            # was v0.21.1
