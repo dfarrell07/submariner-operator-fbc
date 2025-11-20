@@ -10,7 +10,7 @@
 ## 1. Get Bundle Image
 
 ```bash
-# Example for 0.21.2: replace 0.X → 0.21, 0-X-Y → 0-21-2, 0-X → 0-21
+# Replace 0.X, 0-X-Y, 0-X (example for 0.21.2: 0.21, 0-21-2, 0-21)
 REPO=https://raw.githubusercontent.com/dfarrell07/submariner-release-management
 SNAPSHOT=$(curl -s \
   $REPO/refs/heads/main/releases/0.X/stage/submariner-0-X-Y-*.yaml \
@@ -21,7 +21,7 @@ oc get snapshot $SNAPSHOT -n submariner-tenant \
 
 ## 2. Edit catalog-template.yaml
 
-### Scenario A: New patch (add 0.21.2 after 0.21.1)
+### Scenario A: Add new version
 
 Add channel entry as first entry in `stable-0.X` channel:
 
@@ -41,7 +41,7 @@ Add bundle as last entry before `schema: olm.template.basic`:
 
 ### Scenario B: Update SHA
 
-Update `image` in existing bundle (for prod release or re-release):
+Update `image` in existing bundle:
 
 ```yaml
     image: <bundle-image-from-step-1>
@@ -49,12 +49,14 @@ Update `image` in existing bundle (for prod release or re-release):
 
 ### Scenario C: Replace version
 
-Skip problematic version, release next version in its place.
+Skip problematic version, release next in its place.
 
-Update channel and bundle (build renames files automatically):
+Update channel and bundle:
 
 - Channel: `name` (v0.21.1 → v0.21.2), `skipRange` (<0.21.1 → <0.21.2)
 - Bundle: `name` (v0.21.1 → v0.21.2), `image`
+
+Build renames files automatically.
 
 ## 3. Build, Validate, Commit
 
@@ -65,14 +67,11 @@ cd ~/konflux/submariner-operator-fbc
 make build-catalogs validate-catalogs
 ```
 
-Verify expected file changes:
+Verify expected changes (`git status --short`):
 
-```bash
-git status --short
-# Scenario A (new version): 14 files (7 bundles + 7 channels)
-# Scenario B (update SHA): 7 files (7 bundles only)
-# Scenario C (replace version): variable
-```
+- Scenario A: 14 files (7 bundles + 7 channels)
+- Scenario B: 7 files (7 bundles)
+- Scenario C: variable
 
 Commit template and generated catalogs:
 
@@ -100,10 +99,4 @@ done
 
 All tests must show `TestPassed`.
 
-Record snapshot names (`submariner-fbc-4-XX-xxxxx`) for FBC release.
-
-## Done When
-
-- Catalogs pushed
-- All 7 snapshots (4-14 through 4-20) show `TestPassed`
-- Snapshot names recorded
+Record snapshot names for FBC release.
