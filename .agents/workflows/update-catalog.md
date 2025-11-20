@@ -10,7 +10,7 @@
 ## 1. Get Bundle Image
 
 ```bash
-# Replace 0.X, 0-X-Y, 0-X (example for 0.21.2: 0.21, 0-21-2, 0-21)
+# Replace version placeholders (example: 0.21.2 → 0.X=0.21, 0-X-Y=0-21-2, 0-X=0-21)
 REPO=https://raw.githubusercontent.com/dfarrell07/submariner-release-management
 SNAPSHOT=$(curl -s \
   $REPO/refs/heads/main/releases/0.X/stage/submariner-0-X-Y-*.yaml \
@@ -23,7 +23,7 @@ oc get snapshot $SNAPSHOT -n submariner-tenant \
 
 ### Scenario A: Add new version
 
-Add channel entry as first entry in `stable-0.X` channel:
+Add as first entry in `stable-0.X` channel:
 
 ```yaml
       - name: submariner.v0.X.Y
@@ -31,7 +31,7 @@ Add channel entry as first entry in `stable-0.X` channel:
         skipRange: '>=0.X.0 <0.X.Y'
 ```
 
-Add bundle as last entry before `schema: olm.template.basic`:
+Add as last entry before `schema: olm.template.basic`:
 
 ```yaml
   - name: submariner.v0.X.Y
@@ -49,12 +49,13 @@ Update `image` in existing bundle:
 
 ### Scenario C: Replace version
 
-Skip problematic version, release next in its place.
+Skip problematic version by releasing next version in its place.
 
-Update channel and bundle:
+Update channel entry `name` and `skipRange`, update bundle `name` and `image`:
 
-- Channel: `name` (v0.21.1 → v0.21.2), `skipRange` (<0.21.1 → <0.21.2)
-- Bundle: `name` (v0.21.1 → v0.21.2), `image`
+```yaml
+# Example: v0.21.1 → v0.21.2, <0.21.1 → <0.21.2
+```
 
 Build renames files automatically.
 
@@ -83,7 +84,7 @@ git push origin main
 
 ## 4. Verify Snapshots
 
-Wait for Konflux (~15-30 min after push), then verify all OCP versions:
+Wait for Konflux (~15-30 min after push), then verify all OCP versions show `TestPassed`:
 
 ```bash
 for VERSION in 14 15 16 17 18 19 20; do
@@ -96,7 +97,5 @@ for VERSION in 14 15 16 17 18 19 20; do
     | jq -r '.[] | "\(.scenario): \(.status)"'
 done
 ```
-
-All tests must show `TestPassed`.
 
 Record snapshot names for FBC release.
