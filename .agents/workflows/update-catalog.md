@@ -4,16 +4,16 @@
 
 ## Prerequisites
 
-- Release completed in `~/konflux/submariner-release-management`
+- Stage or prod release completed and merged
 - Cluster access: `oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`
 
 ## 1. Get Bundle Image
 
 ```bash
-# Replace 0-X with version (e.g., 0-21), 0-X-Y with release (e.g., 0-21-2)
+# Replace 0.X (e.g., 0.21), stage/prod, 0-X-Y (e.g., 0-21-2), 0-X (e.g., 0-21)
 REPO=https://raw.githubusercontent.com/dfarrell07/submariner-release-management
 SNAPSHOT=$(curl -s \
-  $REPO/refs/heads/main/releases/0.X/{stage,prod}/submariner-0-X-Y-*.yaml \
+  $REPO/refs/heads/main/releases/0.X/stage/submariner-0-X-Y-*.yaml \
   | grep "snapshot:" | head -1 | awk '{print $2}')
 oc get snapshot $SNAPSHOT -n submariner-tenant \
   -o jsonpath='{.spec.components[?(@.name=="submariner-bundle-0-X")].containerImage}'
@@ -54,7 +54,7 @@ Update `image` in existing bundle entry:
 
 ### Scenario C: Replace version (rare, skip bad upstream release)
 
-When issue found after upstream release, skip that version and replace with next.
+Skip problematic upstream version and replace with next.
 
 Update channel and bundle entries:
 
@@ -91,7 +91,7 @@ for VERSION in 16 17 18 19 20; do
 done
 ```
 
-All tests must show `TestPassed`; record snapshot names for FBC release.
+All tests must show `TestPassed`. Record snapshot names for FBC release.
 
 ## Done When
 
