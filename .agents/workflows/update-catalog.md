@@ -10,7 +10,7 @@
 ## 1. Get Bundle Image
 
 ```bash
-# Replace 0-X with version (e.g., 0-21)
+# Replace 0-X with version (e.g., 0-21), 0-X-Y with release (e.g., 0-21-2)
 RELEASE_DIR=~/konflux/submariner-release-management/releases
 SNAPSHOT=$(grep "snapshot:" \
   $RELEASE_DIR/0.X/{stage,prod}/submariner-0-X-Y-*.yaml \
@@ -19,16 +19,16 @@ oc get snapshot $SNAPSHOT -n submariner-tenant \
   -o jsonpath='{.spec.components[?(@.name=="submariner-bundle-0-X")].containerImage}'
 ```
 
-Returns bundle image with digest:
+Returns:
 
 - Stage: `quay.io/redhat-user-workloads/.../submariner-bundle-0-X@sha256:...`
 - Prod: `registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:...`
 
 ## 2. Edit catalog-template.yaml
 
-### Scenario A: New patch (e.g., add 0.21.2 when 0.21.1 exists)
+### Scenario A: New patch (e.g., add 0.21.2 after 0.21.1)
 
-Add channel entry at top of `stable-0.X` entries:
+Add channel entry at top of channel's `entries:` list:
 
 ```yaml
       - name: submariner.v0.X.Y
@@ -36,7 +36,7 @@ Add channel entry at top of `stable-0.X` entries:
         skipRange: '>=0.X.0 <0.X.Y'
 ```
 
-Add bundle entry at end of file:
+Add bundle at end of bundles section:
 
 ```yaml
   - name: submariner.v0.X.Y
@@ -52,15 +52,14 @@ Update `image` in existing bundle entry:
     image: <bundle-image-from-step-1>
 ```
 
-### Scenario C: Replace version (rare, when skipping upstream release)
+### Scenario C: Replace version (rare, skip bad upstream release)
 
-When issue found after upstream release,
-replace with new version instead of releasing bad one.
+When issue found after upstream release, skip that version and replace with next.
 
-Update both channel and bundle entries:
+Update channel and bundle entries:
 
-- Channel: `name` (v0.21.1 → v0.21.2), `skipRange` upper bound (<0.21.1 → <0.21.2)
-- Bundle: `name` (v0.21.1 → v0.21.2), `image` (new SHA)
+- Channel: `name` (v0.21.1 → v0.21.2), `skipRange` (<0.21.1 → <0.21.2)
+- Bundle: `name` (v0.21.1 → v0.21.2), `image`
 
 Build renames generated bundle files automatically.
 
@@ -96,6 +95,6 @@ All tests must show `TestPassed`; record snapshot names for FBC release.
 
 ## Done When
 
-- Template updated, catalogs built/validated, changes pushed
+- Catalogs built, validated, and pushed
 - All 5 snapshots (4-16 through 4-20) show TestPassed
-- Snapshot names recorded for FBC release
+- Snapshot names recorded for FBC release step
