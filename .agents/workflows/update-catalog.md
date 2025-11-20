@@ -67,18 +67,12 @@ Build renames bundle files automatically.
 
 ## 3. Build, Validate, Commit
 
-Build pulls bundle image and extracts ALL component SHAs (~2-5 min):
+Build and validate catalogs (~2-5 min):
 
 ```bash
 cd ~/konflux/submariner-operator-fbc
 make build-catalogs validate-catalogs
 ```
-
-Build process:
-
-1. Pulls bundle image from template URL (stage: quay.io/redhat-user-workloads)
-2. Extracts relatedImages (gateway, globalnet, route-agent, nettest, etc. SHAs)
-3. Replaces URL to prod (registry.redhat.io) while preserving SHAs
 
 Verify build succeeded:
 
