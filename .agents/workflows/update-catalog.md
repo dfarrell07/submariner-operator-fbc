@@ -52,13 +52,14 @@ Find existing bundle entry and update only `image`:
     image: <bundle-image-from-step-1>
 ```
 
-### Scenario C: Replace version (rare, e.g., 0.21.1 → 0.21.2 pre-release)
+### Scenario C: Replace version (rare, for pre-releases like 0.21.1 → 0.21.2)
 
-In channel entry: change `name` (v0.21.1 → v0.21.2) and `skipRange` (<0.21.1 → <0.21.2)
+Update both channel and bundle entries:
 
-In bundle entry: change `name` (v0.21.1 → v0.21.2) and `image`
+- Channel: `name` (v0.21.1 → v0.21.2), `skipRange` upper bound (<0.21.1 → <0.21.2)
+- Bundle: `name` (v0.21.1 → v0.21.2), `image` (new SHA)
 
-Build renames bundle files (bundle-v0.21.1.yaml → bundle-v0.21.2.yaml) automatically.
+Build renames generated bundle files automatically.
 
 ## 3. Build, Validate, Commit
 
