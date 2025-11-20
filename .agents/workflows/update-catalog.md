@@ -79,13 +79,13 @@ cd ~/konflux/submariner-operator-fbc
 make build-catalogs validate-catalogs
 ```
 
-Verify expected file changes with `git status --short`:
+Verify expected file changes (`git status --short`):
 
 - Scenario A: 14 files (7 bundles + 7 channels)
 - Scenario B: 7 files (7 bundles)
 - Scenario C: variable
 
-Commit template and generated catalogs:
+Commit changes:
 
 ```bash
 git add catalog-template.yaml catalog-4-*/
@@ -95,7 +95,9 @@ git push origin main
 
 ## 4. Verify Snapshots
 
-Wait for Konflux (~15-30 min after push), then verify all OCP versions show `TestPassed`:
+Wait for Konflux (~15-30 min after push).
+
+Verify all OCP versions show `TestPassed`:
 
 ```bash
 for VERSION in 14 15 16 17 18 19 20; do
@@ -109,4 +111,4 @@ for VERSION in 14 15 16 17 18 19 20; do
 done
 ```
 
-Record snapshot names for FBC release creation.
+Record snapshot names for FBC release.
