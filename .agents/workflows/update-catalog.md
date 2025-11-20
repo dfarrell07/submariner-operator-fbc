@@ -10,7 +10,7 @@
 ## 1. Get Bundle Image
 
 ```bash
-# Replace version placeholders (for 0.21.2: 0.X=0.21, 0-X-Y=0-21-2, 0-X=0-21)
+# For version 0.21.2, replace: 0.X → 0.21, 0-X-Y → 0-21-2, 0-X → 0-21
 # Change /stage/ to /prod/ if updating from prod release
 REPO=https://raw.githubusercontent.com/dfarrell07/submariner-release-management
 SNAPSHOT=$(curl -s \
@@ -50,7 +50,7 @@ Update `image` in existing bundle:
 
 ### Scenario C: Replace version
 
-Skip problematic version by releasing next version in its place. Build renames catalog files automatically.
+Skip problematic version by releasing next version in its place.
 
 Update channel entry `name` and `skipRange`:
 
@@ -67,6 +67,8 @@ Update bundle `name` and `image`:
     image: <bundle-image-from-step-1>
     schema: olm.bundle
 ```
+
+**Note:** Build automatically renames catalog files to match new version.
 
 ## 3. Build, Validate, Commit
 
@@ -107,4 +109,4 @@ for VERSION in 14 15 16 17 18 19 20; do
 done
 ```
 
-Record snapshot names from output above for creating FBC release.
+Record snapshot names for FBC release creation.
