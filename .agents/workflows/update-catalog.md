@@ -49,15 +49,14 @@ Update `image` in existing bundle:
 
 ### Scenario C: Replace version
 
-Skip problematic version by releasing next version in its place.
-
-Update channel entry `name` and `skipRange`, update bundle `name` and `image`:
+Skip problematic version by releasing next version in its place. Update both channel entry and bundle with new version numbers (build renames files automatically):
 
 ```yaml
-# Example: v0.21.1 → v0.21.2, <0.21.1 → <0.21.2
+# Channel: name: submariner.v0.21.1 → submariner.v0.21.2
+#          skipRange: '>=0.21.0 <0.21.1' → '>=0.21.0 <0.21.2'
+# Bundle:  name: submariner.v0.21.1 → submariner.v0.21.2
+#          image: <bundle-image-from-step-1>
 ```
-
-Build renames files automatically.
 
 ## 3. Build, Validate, Commit
 
@@ -68,10 +67,10 @@ cd ~/konflux/submariner-operator-fbc
 make build-catalogs validate-catalogs
 ```
 
-Verify expected changes (`git status --short`):
+Verify expected file changes with `git status --short`:
 
 - Scenario A: 14 files (7 bundles + 7 channels)
-- Scenario B: 7 files (7 bundles)
+- Scenario B: 7 files (7 bundles only)
 - Scenario C: variable
 
 Commit template and generated catalogs:
