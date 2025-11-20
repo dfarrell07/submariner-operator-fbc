@@ -10,7 +10,7 @@
 ## 1. Get Bundle Image
 
 ```bash
-# Replace 0.X (e.g., 0.21), stage/prod, 0-X-Y (e.g., 0-21-2), 0-X (e.g., 0-21)
+# Replace: 0.X (e.g., 0.21), stage or prod, 0-X-Y (e.g., 0-21-2), 0-X (0-21)
 REPO=https://raw.githubusercontent.com/dfarrell07/submariner-release-management
 SNAPSHOT=$(curl -s \
   $REPO/refs/heads/main/releases/0.X/stage/submariner-0-X-Y-*.yaml \
@@ -26,9 +26,9 @@ Returns:
 
 ## 2. Edit catalog-template.yaml
 
-### Scenario A: New patch (e.g., add 0.21.2 after 0.21.1)
+### Scenario A: New patch (add 0.21.2 after 0.21.1)
 
-Add channel entry at top of channel's `entries:` list:
+Add channel entry at top of `stable-0.X` entries:
 
 ```yaml
       - name: submariner.v0.X.Y
@@ -44,9 +44,9 @@ Add bundle at end of bundles section:
     schema: olm.bundle
 ```
 
-### Scenario B: Update SHA (prod release or re-release)
+### Scenario B: Update SHA (prod or re-release)
 
-Update `image` in existing bundle entry:
+Update `image` in existing bundle:
 
 ```yaml
     image: <bundle-image-from-step-1>
@@ -54,14 +54,14 @@ Update `image` in existing bundle entry:
 
 ### Scenario C: Replace version (rare, skip bad upstream release)
 
-Skip problematic upstream version and replace with next.
+Skip problematic version, replace with next.
 
-Update channel and bundle entries:
+Update channel and bundle:
 
 - Channel: `name` (v0.21.1 → v0.21.2), `skipRange` (<0.21.1 → <0.21.2)
 - Bundle: `name` (v0.21.1 → v0.21.2), `image`
 
-Build renames generated bundle files automatically.
+Build renames bundle files automatically.
 
 ## 3. Build, Validate, Commit
 
