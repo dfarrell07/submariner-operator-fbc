@@ -10,7 +10,8 @@
 ## 1. Get Bundle Image
 
 ```bash
-# Replace version placeholders (example: 0.21.2 → 0.X=0.21, 0-X-Y=0-21-2, 0-X=0-21)
+# Replace version placeholders (for 0.21.2: 0.X=0.21, 0-X-Y=0-21-2, 0-X=0-21)
+# Change /stage/ to /prod/ if updating from prod release
 REPO=https://raw.githubusercontent.com/dfarrell07/submariner-release-management
 SNAPSHOT=$(curl -s \
   $REPO/refs/heads/main/releases/0.X/stage/submariner-0-X-Y-*.yaml \
@@ -49,15 +50,22 @@ Update `image` in existing bundle:
 
 ### Scenario C: Replace version
 
-Skip problematic version by releasing next version in its place.
+Skip problematic version by releasing next version in its place. Build renames catalog files automatically.
 
-Update channel entry and bundle with new version numbers (build renames files automatically):
+Update channel entry `name` and `skipRange`:
 
 ```yaml
-# Channel: name: submariner.v0.21.1 → submariner.v0.21.2
-#          skipRange: '>=0.21.0 <0.21.1' → '>=0.21.0 <0.21.2'
-# Bundle:  name: submariner.v0.21.1 → submariner.v0.21.2
-#          image: <bundle-image-from-step-1>
+      - name: submariner.v0.21.2        # was v0.21.1
+        replaces: submariner.v0.21.0
+        skipRange: '>=0.21.0 <0.21.2'   # was <0.21.1
+```
+
+Update bundle `name` and `image`:
+
+```yaml
+  - name: submariner.v0.21.2            # was v0.21.1
+    image: <bundle-image-from-step-1>
+    schema: olm.bundle
 ```
 
 ## 3. Build, Validate, Commit
@@ -72,7 +80,7 @@ make build-catalogs validate-catalogs
 Verify expected file changes with `git status --short`:
 
 - Scenario A: 14 files (7 bundles + 7 channels)
-- Scenario B: 7 files (7 bundles only)
+- Scenario B: 7 files (7 bundles)
 - Scenario C: variable
 
 Commit template and generated catalogs:
