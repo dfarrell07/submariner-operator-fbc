@@ -26,43 +26,39 @@ Returns bundle image with digest:
 
 ## 2. Edit catalog-template.yaml
 
-### Scenario A: New Version (first stage release)
+### Scenario A: New patch (e.g., add 0.21.2 when 0.21.1 exists)
 
-Add channel entry at top of `stable-0.X` entries:
+Add channel entry at top of `stable-0.X` channel's entries:
 
 ```yaml
-entries:
+      - name: submariner.v0.X.Y
+        replaces: submariner.v0.X.Z
+        skipRange: '>=0.X.0 <0.X.Y'
+```
+
+Add bundle entry at end of file:
+
+```yaml
   - name: submariner.v0.X.Y
-    replaces: submariner.v0.X.Z
-    skipRange: '>=0.X.0 <0.X.Y'
-  - name: submariner.v0.X.Z
-    ...
+    image: <bundle-image-from-step-1>
+    schema: olm.bundle
 ```
 
-Add bundle entry in bundles section:
+### Scenario B: Update SHA (prod release or re-release)
+
+Find existing bundle entry and update only `image`:
 
 ```yaml
-- name: submariner.v0.X.Y
-  image: <bundle-image-from-step-1>
-  schema: olm.bundle
+    image: <bundle-image-from-step-1>
 ```
 
-### Scenario B: Update SHA (prod or re-release)
+### Scenario C: Replace version (rare, e.g., 0.21.1 → 0.21.2 pre-release)
 
-Update `image` in existing bundle entry:
+In channel entry: change `name` (v0.21.1 → v0.21.2) and `skipRange` (<0.21.1 → <0.21.2)
 
-```yaml
-  image: <bundle-image-from-step-1>
-```
+In bundle entry: change `name` (v0.21.1 → v0.21.2) and `image`
 
-### Scenario C: Replace Version (rare, e.g., 0.21.1 → 0.21.2)
-
-Update channel and bundle entries:
-
-- Channel: `name` and `skipRange` upper bound (v0.21.1 → v0.21.2)
-- Bundle: `name` and `image` (v0.21.1 → v0.21.2)
-
-Build renames generated catalogs automatically.
+Build renames bundle files (bundle-v0.21.1.yaml → bundle-v0.21.2.yaml) automatically.
 
 ## 3. Build, Validate, Commit
 
