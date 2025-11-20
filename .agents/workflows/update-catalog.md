@@ -52,7 +52,10 @@ Update `image` in existing bundle entry:
     image: <bundle-image-from-step-1>
 ```
 
-### Scenario C: Replace version (rare, for pre-releases like 0.21.1 → 0.21.2)
+### Scenario C: Replace version (rare, when skipping upstream release)
+
+When issue found after upstream release,
+replace with new version instead of releasing bad one.
 
 Update both channel and bundle entries:
 
