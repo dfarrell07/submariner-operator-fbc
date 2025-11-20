@@ -27,13 +27,9 @@ oc get snapshot $SNAPSHOT -n submariner-tenant -o jsonpath='{.spec.components[?(
 
 Choose your scenario:
 
-### After Stage Release (Add New Version)
-
-Add both channel and bundle entries for new version 0.X.Y.
+### Add New Version (After First Stage Release)
 
 **A. Add channel entry:**
-
-Find channel (e.g., `stable-0.21`):
 
 ```bash
 grep -n "name: stable-0.X" catalog-template.yaml
@@ -43,16 +39,14 @@ INSERT new entry at top of entries list:
 
 ```yaml
 entries:
-  - name: submariner.v0.X.Y          # New version
+  - name: submariner.v0.X.Y
     replaces: submariner.v0.X.Z      # Previous version in channel
-    skipRange: '>=0.X.0 <0.X.Y'      # Lower bound 0.X.0, upper bound this version
-  - name: submariner.v0.X.Z          # Existing entry
+    skipRange: '>=0.X.0 <0.X.Y'
+  - name: submariner.v0.X.Z
     ...
 ```
 
 **B. Add bundle entry:**
-
-Find bundles section:
 
 ```bash
 grep -n "schema: olm.bundle" catalog-template.yaml
@@ -61,16 +55,14 @@ grep -n "schema: olm.bundle" catalog-template.yaml
 INSERT new entry:
 
 ```yaml
-- name: submariner.v0.X.Y            # Match channel entry
-  image: quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-X@sha256:...  # From step 1
+- name: submariner.v0.X.Y            # Match channel entry name
+  image: <bundle-image-from-step-1>
   schema: olm.bundle
 ```
 
-### After Prod Release (Update Existing Version)
+### Update Bundle SHA (After Prod Release or Re-release)
 
 Update only bundle image SHA. No channel changes needed.
-
-Find bundle entry:
 
 ```bash
 grep -n "submariner.v0.X.Y" catalog-template.yaml
@@ -79,17 +71,18 @@ grep -n "submariner.v0.X.Y" catalog-template.yaml
 UPDATE image line only:
 
 ```yaml
-- name: submariner.v0.X.Y            # Keep unchanged
-  image: registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:...  # Update SHA from step 1
+- name: submariner.v0.X.Y            # Keep name unchanged
+  image: <bundle-image-from-step-1>  # Update SHA
   schema: olm.bundle
 ```
 
-### Replacing Pre-release Version (Rare)
+### Replace Version (Rare: e.g., 0.21.1 → 0.21.2)
 
-If replacing one version with another (e.g., 0.21.1 → 0.21.2), update names in both entries:
+Update version string in both entries:
 
-- Channel: Change `name` and `skipRange` upper bound
-- Bundle: Change `name` and `image` SHA
+**Channel entry:** Change `name` (v0.21.1 → v0.21.2) and `skipRange` upper bound (<0.21.1 → <0.21.2)
+
+**Bundle entry:** Change `name` (v0.21.1 → v0.21.2) and update `image` SHA
 
 Build process automatically renames generated files.
 
@@ -98,13 +91,9 @@ Build process automatically renames generated files.
 ```bash
 cd ~/konflux/submariner-operator-fbc
 
-# Generate catalogs (4-16 through 4-20)
 make build-catalogs
-
-# Validate
 make validate-catalogs
 
-# Commit
 git add catalog-template.yaml catalog-4-*/
 git commit -s -m "Update catalog with bundle v0.X.Y"
 git push origin main
