@@ -11,7 +11,10 @@
 ## 1. Get Bundle Image
 
 ```bash
-# Replace: 0.X → 0.21, 0-X-Y → 0-21-2, 0-X → 0-21; choose stage or prod
+# Replace all instances (example for 0.21.2):
+#   0.X → 0.21 (directory path)
+#   0-X-Y → 0-21-2 (release file name)
+#   0-X → 0-21 (bundle component name)
 REPO=https://raw.githubusercontent.com/dfarrell07/submariner-release-management
 SNAPSHOT=$(curl -s \
   $REPO/refs/heads/main/releases/0.X/stage/submariner-0-X-Y-*.yaml \
@@ -64,17 +67,35 @@ Build renames bundle files automatically.
 
 ## 3. Build, Validate, Commit
 
-Build regenerates catalog-4-*/ directories from template (~2-5 min):
+Build pulls bundle image and extracts ALL component SHAs (~2-5 min):
 
 ```bash
 cd ~/konflux/submariner-operator-fbc
 make build-catalogs validate-catalogs
 ```
 
-Verify build succeeded (should show ~130 modified/new files):
+Build process:
+
+1. Pulls bundle image from template URL (stage: quay.io/redhat-user-workloads)
+2. Extracts relatedImages (gateway, globalnet, route-agent, nettest, etc. SHAs)
+3. Replaces URL to prod (registry.redhat.io) while preserving SHAs
+
+Verify build succeeded:
 
 ```bash
-git status --short | wc -l
+git status --short
+```
+
+Expected changes depend on scenario:
+
+- Scenario A (new version): ~14 files (7 bundles + 7 channels)
+- Scenario B (update SHA): ~7 files (7 bundle files only)
+- Scenario C (replace version): Variable (renames + updates)
+
+Review changes to confirm component SHAs updated:
+
+```bash
+git diff catalog-4-20/bundles/bundle-v0.X.Y.yaml | grep 'image:' | head -20
 ```
 
 Commit template AND generated catalogs:
@@ -85,14 +106,12 @@ git commit -s -m "Update catalog with bundle v0.X.Y"
 git push origin main
 ```
 
-Build extracts relatedImages component SHAs from bundle metadata.
-
 ## 4. Verify Snapshots
 
-Wait for Konflux (~15-30 min), then verify all OCP versions:
+Wait for Konflux to build (~15-30 min after push), then verify all OCP versions:
 
 ```bash
-for VERSION in 16 17 18 19 20; do
+for VERSION in 14 15 16 17 18 19 20; do
   SNAPSHOT=$(oc get snapshots -n submariner-tenant \
     --sort-by=.metadata.creationTimestamp \
     | grep "^submariner-fbc-4-$VERSION" | tail -1 | awk '{print $1}')
@@ -103,10 +122,12 @@ for VERSION in 16 17 18 19 20; do
 done
 ```
 
-All tests must show `TestPassed`. Record snapshot names for FBC release.
+All tests must show `TestPassed`. Record snapshot names for FBC release step.
+
+Snapshot name format: `submariner-fbc-4-XX-xxxxx`
 
 ## Done When
 
 - Catalogs built, validated, and pushed
-- All 5 snapshots (4-16 through 4-20) show TestPassed
+- All 7 snapshots (4-14 through 4-20) show `TestPassed`
 - Snapshot names recorded for FBC release step
