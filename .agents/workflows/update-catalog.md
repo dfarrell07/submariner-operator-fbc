@@ -28,7 +28,7 @@ Returns bundle image with digest:
 
 ### Scenario A: New patch (e.g., add 0.21.2 when 0.21.1 exists)
 
-Add channel entry at top of `stable-0.X` channel's entries:
+Add channel entry at top of `stable-0.X` entries:
 
 ```yaml
       - name: submariner.v0.X.Y
@@ -46,7 +46,7 @@ Add bundle entry at end of file:
 
 ### Scenario B: Update SHA (prod release or re-release)
 
-Find existing bundle entry and update only `image`:
+Update `image` in existing bundle entry:
 
 ```yaml
     image: <bundle-image-from-step-1>
