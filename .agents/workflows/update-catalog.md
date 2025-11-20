@@ -49,7 +49,9 @@ Update `image` in existing bundle:
 
 ### Scenario C: Replace version
 
-Skip problematic version by releasing next version in its place. Update both channel entry and bundle with new version numbers (build renames files automatically):
+Skip problematic version by releasing next version in its place.
+
+Update channel entry and bundle with new version numbers (build renames files automatically):
 
 ```yaml
 # Channel: name: submariner.v0.21.1 → submariner.v0.21.2
@@ -97,4 +99,4 @@ for VERSION in 14 15 16 17 18 19 20; do
 done
 ```
 
-Record snapshot names for FBC release.
+Record snapshot names from output above for creating FBC release.
