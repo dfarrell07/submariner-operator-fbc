@@ -1,137 +1,159 @@
 # Update FBC Catalog with New Bundle
 
-**When:** After stage or prod release completes
+**When:** After stage release completes, or after prod release to update bundle SHA
 
 ## Prerequisites
 
-- Stage or prod release completed in `~/konflux/submariner-release-management`
-- Bundle image published to registry.redhat.io or registry.stage.redhat.io
-- Know the bundle SHA from the completed release
+- Release completed in `~/konflux/submariner-release-management`
+- Cluster access: `oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`
 
-## Process
+## After Stage Release (Add New Bundle)
 
-### 1. Get Bundle Image Reference
-
-After release completes, get bundle SHA from snapshot:
+### 1. Get Bundle SHA
 
 ```bash
-# For stage release
-SNAPSHOT=$(grep "snapshot:" ~/konflux/submariner-release-management/releases/0.X/stage/submariner-0-X-Y-stage-*.yaml | awk '{print $2}')
+# Extract snapshot name from release YAML
+SNAPSHOT=$(grep "snapshot:" ~/konflux/submariner-release-management/releases/0.X/stage/submariner-0-X-Y-stage-*.yaml | head -1 | awk '{print $2}')
 
-# Get bundle component image
+# Get bundle image (replace 0-X with version, e.g., 0-21)
 oc get snapshot $SNAPSHOT -n submariner-tenant -o jsonpath='{.spec.components[?(@.name=="submariner-bundle-0-X")].containerImage}'
-# Example output: quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-21@sha256:faf527c733c1...
 ```
 
-**Bundle image registry by release type:**
-- **Stage**: `quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-X@sha256:XXXXX`
-- **Prod**: `registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:XXXXX`
+Example output: `quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-21@sha256:faf527c733c1...`
 
-Note: For prod, the bundle SHA comes from the stage registry initially, then gets updated to prod registry after prod release completes.
+### 2. Edit catalog-template.yaml
 
-### 2. Update catalog-template.yaml
+Manual editing required (`make add-bundle` doesn't work).
 
-Manual editing required (`make add-bundle` doesn't work). Edit two sections:
+**Find and update channel entry:**
 
-**A. Channel entry** (around line 81-90 for stable-0.21):
+```bash
+# Search for your version's channel
+grep -n "name: stable-0.X" catalog-template.yaml
+```
+
+Update the entries list:
 
 ```yaml
 entries:
-  - name: submariner.v0.21.2          # Update version
-    replaces: submariner.v0.21.0      # Previous version in channel
-    skipRange: '>=0.20.0 <0.21.2'     # Update upper bound
+  - name: submariner.v0.X.Y          # New version
+    replaces: submariner.v0.X.Z      # Previous version in channel
+    skipRange: '>=0.X.0 <0.X.Y'      # Update upper bound
 ```
 
-**B. Bundle entry** (around line 149-152):
+**Add bundle entry:**
+
+```bash
+# Find where to add (look for other v0.X bundles)
+grep -n "submariner.v0.X" catalog-template.yaml
+```
+
+Add new entry:
 
 ```yaml
-- name: submariner.v0.21.2            # Match channel entry name
-  image: quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-21@sha256:faf527c733c1...  # From step 1
+- name: submariner.v0.X.Y            # Match channel entry name
+  image: quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-X@sha256:XXXXX  # From step 1
   schema: olm.bundle
 ```
 
-**Notes:**
-- Use stage registry for initial catalog update (after stage release)
-- Update to prod registry after prod release completes (just change bundle image SHA, keep same name)
-- Component SHAs in relatedImages are updated automatically by `make build-catalogs` based on bundle image
-
-### 3. Build Catalogs
+### 3. Build, Validate, Commit
 
 ```bash
 cd ~/konflux/submariner-operator-fbc
+
+# Generate catalogs for all OCP versions (4-16 through 4-20)
 make build-catalogs
-```
 
-This generates catalog-4-XX/ directories (4-16 through 4-20) from the template.
-
-### 4. Validate Catalogs
-
-```bash
+# Validate
 make validate-catalogs
-```
 
-### 5. Commit and Push
-
-```bash
+# Commit
 git add catalog-template.yaml catalog-4-*/
-git commit -s -m "Update catalog with bundle for 0.X.Y"
+git commit -s -m "Add bundle v0.X.Y to catalog"
 git push origin main
 ```
 
-### 6. Wait for FBC Snapshots
+Build process automatically:
+- Generates catalog-4-XX/ directories from template
+- Updates component SHAs in relatedImages based on bundle image
+- Replaces dev URLs with prod URLs
 
-After push, Konflux automatically builds new FBC snapshots for each OCP version.
+### 4. Verify FBC Snapshots
 
-Monitor in submariner-tenant namespace:
+After push, Konflux builds new FBC snapshots (~15-30 min):
 
 ```bash
-# Check for new snapshots (takes ~15-30 minutes)
+# Monitor snapshots
 oc get snapshots -n submariner-tenant --sort-by=.metadata.creationTimestamp | grep "^submariner-fbc"
+
+# Check tests pass for each OCP version (4-16 through 4-20)
+for VERSION in 16 17 18 19 20; do
+  SNAPSHOT=$(oc get snapshots -n submariner-tenant --sort-by=.metadata.creationTimestamp | grep "^submariner-fbc-4-$VERSION" | tail -1 | awk '{print $1}')
+  echo "=== 4-$VERSION: $SNAPSHOT ==="
+  oc get snapshot $SNAPSHOT -n submariner-tenant -o jsonpath='{.metadata.annotations.test\.appstudio\.openshift\.io/status}' | jq -r '.[] | "\(.scenario): \(.status)"'
+done
 ```
 
-### 7. Verify Snapshot Tests
+All must show `TestPassed`.
 
-For each OCP version (4-16 through 4-20):
+## After Prod Release (Update Bundle SHA)
+
+After prod release completes, update catalog to use prod registry:
+
+### 1. Get Prod Bundle SHA
 
 ```bash
-SNAPSHOT=$(oc get snapshots -n submariner-tenant --sort-by=.metadata.creationTimestamp | grep "^submariner-fbc-4-XX" | tail -1 | awk '{print $1}')
+# Extract snapshot from prod release YAML
+SNAPSHOT=$(grep "snapshot:" ~/konflux/submariner-release-management/releases/0.X/prod/submariner-0-X-Y-prod-*.yaml | head -1 | awk '{print $2}')
 
-# Both tests must pass
-oc get snapshot $SNAPSHOT -n submariner-tenant -o jsonpath='{.metadata.annotations.test\.appstudio\.openshift\.io/status}' | jq -r '.[] | "\(.scenario): \(.status)"'
+# Get prod bundle image
+oc get snapshot $SNAPSHOT -n submariner-tenant -o jsonpath='{.spec.components[?(@.name=="submariner-bundle-0-X")].containerImage}'
 ```
+
+Example output: `registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:ab91bcd9cf...`
+
+### 2. Update Bundle SHA Only
+
+In `catalog-template.yaml`, find the bundle entry and update only the image SHA:
+
+```bash
+# Find the bundle
+grep -n "submariner.v0.X.Y" catalog-template.yaml
+```
+
+Change:
+
+```yaml
+- name: submariner.v0.X.Y
+  image: registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:NEW_SHA  # Update SHA only
+  schema: olm.bundle
+```
+
+### 3. Rebuild and Commit
+
+```bash
+# Rebuild catalogs (component SHAs automatically update to prod)
+make build-catalogs
+make validate-catalogs
+
+git add catalog-template.yaml catalog-4-*/
+git commit -s -m "Update bundle v0.X.Y to prod SHA"
+git push origin main
+```
+
+Verify FBC snapshots as in step 4 above.
+
+## Special Case: Replace Pre-release Version
+
+If replacing an existing version (e.g., 0.21.1 → 0.21.2):
+
+1. Update both channel entry (name, skipRange) and bundle entry (name, image SHA)
+2. Run `make build-catalogs` - generated files automatically rename
 
 ## Done When
 
-- `catalog-template.yaml` updated with new bundle SHA
+- `catalog-template.yaml` updated
 - Catalogs rebuilt and validated
 - Changes committed and pushed
-- All 5 FBC snapshots (4-16 through 4-20) show TestPassed for both tests
+- All 5 FBC snapshots (4-16 through 4-20) show TestPassed
 - Snapshot names recorded for next step (create FBC release)
-
-## Replacing Pre-release Versions
-
-If replacing a pre-release (e.g., 0.21.1 → 0.21.2), update both sections with new version and SHA:
-
-- Channel entry: Update `name` and `skipRange` upper bound
-- Bundle entry: Update `name` and `image` SHA
-- Run `make build-catalogs` - this automatically renames generated bundle files
-
-## Updating Stage to Prod
-
-After prod release completes, update only the bundle image SHA in catalog-template.yaml:
-
-```yaml
-# Change from:
-image: quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-21@sha256:OLD_SHA
-
-# To:
-image: registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:NEW_SHA
-```
-
-Run `make build-catalogs` again - relatedImages automatically update to prod SHAs.
-
-## References
-
-- FBC repo README: `~/konflux/submariner-operator-fbc/README.md`
-- Catalog template: `~/konflux/submariner-operator-fbc/catalog-template.yaml`
-- Example bundle: `~/konflux/submariner-operator-fbc/catalog-4-20/bundles/bundle-v0.21.2.yaml`
