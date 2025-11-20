@@ -12,33 +12,48 @@
 
 ### 1. Get Bundle Image Reference
 
-From the completed release in submariner-release-management repo:
+After release completes, get bundle SHA from snapshot:
 
 ```bash
-# Find the release YAML (stage or prod)
-ls ~/konflux/submariner-release-management/releases/0.X/{stage,prod}/*.yaml
+# For stage release
+SNAPSHOT=$(grep "snapshot:" ~/konflux/submariner-release-management/releases/0.X/stage/submariner-0-X-Y-stage-*.yaml | awk '{print $2}')
 
-# Get the bundle SHA from registry (after release completes)
-# TODO: Add command to extract bundle SHA from release pipeline output
+# Get bundle component image
+oc get snapshot $SNAPSHOT -n submariner-tenant -o jsonpath='{.spec.components[?(@.name=="submariner-bundle-0-X")].containerImage}'
+# Example output: quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-21@sha256:faf527c733c1...
 ```
 
-**Bundle image format:**
-- Stage: `registry.stage.redhat.io/rhacm2/submariner-operator-bundle@sha256:XXXXX`
-- Prod: `registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:XXXXX`
+**Bundle image registry by release type:**
+- **Stage**: `quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-X@sha256:XXXXX`
+- **Prod**: `registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:XXXXX`
+
+Note: For prod, the bundle SHA comes from the stage registry initially, then gets updated to prod registry after prod release completes.
 
 ### 2. Update catalog-template.yaml
 
-**TODO:** Document the process of editing `catalog-template.yaml` to add/update bundle.
+Manual editing required (`make add-bundle` doesn't work). Edit two sections:
 
-Current understanding from README:
-- `catalog-template.yaml` is the source of truth
-- `make add-bundle BUNDLE_IMAGE=...` should work but doesn't
-- Manual editing required
+**A. Channel entry** (around line 81-90 for stable-0.21):
 
-Key fields to update:
-- Bundle image reference with SHA
-- Bundle version (e.g., `v0.21.2`)
-- Related images with component SHAs
+```yaml
+entries:
+  - name: submariner.v0.21.2          # Update version
+    replaces: submariner.v0.21.0      # Previous version in channel
+    skipRange: '>=0.20.0 <0.21.2'     # Update upper bound
+```
+
+**B. Bundle entry** (around line 149-152):
+
+```yaml
+- name: submariner.v0.21.2            # Match channel entry name
+  image: quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-21@sha256:faf527c733c1...  # From step 1
+  schema: olm.bundle
+```
+
+**Notes:**
+- Use stage registry for initial catalog update (after stage release)
+- Update to prod registry after prod release completes (just change bundle image SHA, keep same name)
+- Component SHAs in relatedImages are updated automatically by `make build-catalogs` based on bundle image
 
 ### 3. Build Catalogs
 
@@ -93,13 +108,27 @@ oc get snapshot $SNAPSHOT -n submariner-tenant -o jsonpath='{.metadata.annotatio
 - All 5 FBC snapshots (4-16 through 4-20) show TestPassed for both tests
 - Snapshot names recorded for next step (create FBC release)
 
-## Common Issues
+## Replacing Pre-release Versions
 
-**TODO:** Document common issues and fixes:
-- Bundle version mismatches
-- Component SHA mismatches
-- Channel naming issues (alpha vs stable)
-- Validation failures
+If replacing a pre-release (e.g., 0.21.1 → 0.21.2), update both sections with new version and SHA:
+
+- Channel entry: Update `name` and `skipRange` upper bound
+- Bundle entry: Update `name` and `image` SHA
+- Run `make build-catalogs` - this automatically renames generated bundle files
+
+## Updating Stage to Prod
+
+After prod release completes, update only the bundle image SHA in catalog-template.yaml:
+
+```yaml
+# Change from:
+image: quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-21@sha256:OLD_SHA
+
+# To:
+image: registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:NEW_SHA
+```
+
+Run `make build-catalogs` again - relatedImages automatically update to prod SHAs.
 
 ## References
 
