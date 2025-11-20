@@ -6,6 +6,7 @@
 
 - Stage or prod release completed and merged
 - Cluster access: `oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`
+- Disconnect from RH VPN (blocks registry.redhat.io access)
 
 ## 1. Get Bundle Image
 
@@ -63,15 +64,28 @@ Build renames bundle files automatically.
 
 ## 3. Build, Validate, Commit
 
+Build regenerates catalog-4-*/ directories from template (~2-5 min):
+
 ```bash
 cd ~/konflux/submariner-operator-fbc
 make build-catalogs validate-catalogs
+```
+
+Verify build succeeded (should show ~130 modified/new files):
+
+```bash
+git status --short | wc -l
+```
+
+Commit template AND generated catalogs:
+
+```bash
 git add catalog-template.yaml catalog-4-*/
 git commit -s -m "Update catalog with bundle v0.X.Y"
 git push origin main
 ```
 
-Build updates relatedImages component SHAs from bundle.
+Build extracts relatedImages component SHAs from bundle metadata.
 
 ## 4. Verify Snapshots
 
