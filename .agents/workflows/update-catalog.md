@@ -11,10 +11,10 @@
 
 ```bash
 # Replace 0-X with version (e.g., 0-21), 0-X-Y with release (e.g., 0-21-2)
-RELEASE_DIR=~/konflux/submariner-release-management/releases
-SNAPSHOT=$(grep "snapshot:" \
-  $RELEASE_DIR/0.X/{stage,prod}/submariner-0-X-Y-*.yaml \
-  | head -1 | awk '{print $2}')
+REPO=https://raw.githubusercontent.com/dfarrell07/submariner-release-management
+SNAPSHOT=$(curl -s \
+  $REPO/refs/heads/main/releases/0.X/{stage,prod}/submariner-0-X-Y-*.yaml \
+  | grep "snapshot:" | head -1 | awk '{print $2}')
 oc get snapshot $SNAPSHOT -n submariner-tenant \
   -o jsonpath='{.spec.components[?(@.name=="submariner-bundle-0-X")].containerImage}'
 ```
