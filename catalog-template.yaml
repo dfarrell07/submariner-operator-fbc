@@ -170,4 +170,7 @@ entries:
   - name: submariner.v0.23.1
     image: quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-23@sha256:0d48cf5d7fe3e70d3200b40062faf742862d0711c684c86dd9de91ffba3aae99
     schema: olm.bundle
+  - name: submariner.v0.23.1
+    image: quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-23@sha256:0d48cf5d7fe3e70d3200b40062faf742862d0711c684c86dd9de91ffba3aae99
+    schema: olm.bundle
 schema: olm.template.basic
