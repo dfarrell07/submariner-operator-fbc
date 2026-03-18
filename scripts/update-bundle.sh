@@ -514,7 +514,7 @@ verify_template() {
 
   # Verify bundle in channel
   CHANNEL="stable-${YSTREAM}"
-  CHANNEL_NAME="$CHANNEL" BUNDLE_NAME="$BUNDLE_NAME" IN_CHANNEL=$(yq eval '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(BUNDLE_NAME))' catalog-template.yaml)
+  IN_CHANNEL=$(CHANNEL_NAME="$CHANNEL" BUNDLE_NAME="$BUNDLE_NAME" yq eval '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(BUNDLE_NAME))' catalog-template.yaml)
 
   if [ -z "$IN_CHANNEL" ]; then
     echo "✗ Bundle not found in channel $CHANNEL"
