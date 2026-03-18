@@ -133,16 +133,16 @@ detect_scenario() {
 
   # Check if bundle entry exists
   BUNDLE_NAME="submariner.v${VERSION}"
-  BUNDLE_EXISTS=$(yq '.entries[] | select(.schema == "olm.bundle" and .name == "'"$BUNDLE_NAME"'")' catalog-template.yaml)
+  BUNDLE_EXISTS=$(BUNDLE_NAME="$BUNDLE_NAME" yq eval '.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME))' catalog-template.yaml)
 
   # Check if version exists in any channel
-  CHANNEL_EXISTS=$(yq '.entries[] | select(.schema == "olm.channel") | .entries[] | select(.name == "'"$BUNDLE_NAME"'")' catalog-template.yaml)
+  CHANNEL_EXISTS=$(BUNDLE_NAME="$BUNDLE_NAME" yq eval '.entries[] | select(.schema == "olm.channel") | .entries[] | select(.name == env(BUNDLE_NAME))' catalog-template.yaml)
 
   # Scenario detection logic
   if [ -n "$REPLACE" ]; then
     # User explicitly requested REPLACE scenario
     OLD_BUNDLE_NAME="submariner.v${REPLACE}"
-    OLD_BUNDLE_EXISTS=$(yq '.entries[] | select(.schema == "olm.bundle" and .name == "'"$OLD_BUNDLE_NAME"'")' catalog-template.yaml)
+    OLD_BUNDLE_EXISTS=$(BUNDLE_NAME="$OLD_BUNDLE_NAME" yq eval '.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME))' catalog-template.yaml)
 
     if [ -z "$OLD_BUNDLE_EXISTS" ]; then
       echo "ERROR: Cannot replace - version $REPLACE not found in catalog"
@@ -199,20 +199,17 @@ audit_bundle_urls() {
     return 0
   fi
 
-
   local bundle_count=0
   local convertible_count=0
   local unreleased_count=0
 
-
   while IFS= read -r bundle; do
-
+    [ -z "$bundle" ] && continue
     local name=$(echo "$bundle" | jq -r '.name')
     local image=$(echo "$bundle" | jq -r '.image')
     local sha=$(echo "$image" | grep -oP 'sha256:\K[a-f0-9]+')
 
     ((bundle_count++)) || true
-
 
     # Check if bundle exists at registry.redhat.io
     local prod_image="registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:$sha"
@@ -269,12 +266,12 @@ convert_released_bundles() {
   
   for name in "${CONVERTIBLE_BUNDLES[@]}"; do
     # Get current image
-    local current_image=$(yq '.entries[] | select(.schema == "olm.bundle" and .name == "'"$name"'") | .image' catalog-template.yaml)
+    local current_image=$(BUNDLE_NAME="$name" yq eval '.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image' catalog-template.yaml)
     local sha=$(echo "$current_image" | grep -oP 'sha256:\K[a-f0-9]+')
     local new_image="registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:$sha"
-    
+
     # Update template
-    yq '(.entries[] | select(.schema == "olm.bundle" and .name == "'"$name"'") | .image) = "'"$new_image"'"' catalog-template.yaml -i
+    BUNDLE_NAME="$name" NEW_IMAGE="$new_image" yq eval '(.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image) = env(NEW_IMAGE)' catalog-template.yaml -i
     
     echo "✓ $name: quay.io → registry.redhat.io"
   done
@@ -297,30 +294,21 @@ update_template_add() {
 
   # Add bundle entry to catalog-template.yaml
   echo "Adding bundle entry..."
-  BUNDLE_ENTRY="
-  name: $BUNDLE_NAME
-  image: $BUNDLE_IMAGE
-  schema: olm.bundle
-" yq '.entries += env(BUNDLE_ENTRY)' -i catalog-template.yaml
+  BUNDLE_NAME="$BUNDLE_NAME" BUNDLE_IMAGE="$BUNDLE_IMAGE" yq eval '.entries += [{"name": env(BUNDLE_NAME), "image": env(BUNDLE_IMAGE), "schema": "olm.bundle"}]' -i catalog-template.yaml
 
   echo "✓ Added bundle entry: $BUNDLE_NAME"
 
   # Check if channel exists
-  CHANNEL_EXISTS=$(yq '.entries[] | select(.schema == "olm.channel" and .name == "'"$CHANNEL"'")' catalog-template.yaml)
+  CHANNEL_EXISTS=$(CHANNEL_NAME="$CHANNEL" yq eval '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME))' catalog-template.yaml)
 
   if [ -z "$CHANNEL_EXISTS" ]; then
     # Create new channel
     echo "Creating new channel: $CHANNEL"
-    NEW_CHANNEL="
-  name: $CHANNEL
-  package: submariner
-  schema: olm.channel
-  entries: []
-" yq '.entries += env(NEW_CHANNEL)' -i catalog-template.yaml
+    CHANNEL_NAME="$CHANNEL" yq eval '.entries += [{"name": env(CHANNEL_NAME), "package": "submariner", "schema": "olm.channel", "entries": []}]' -i catalog-template.yaml
 
     # Update defaultChannel to new Y-stream
     echo "Updating defaultChannel to $CHANNEL..."
-    yq '.entries[] |= select(.schema == "olm.package").defaultChannel = "'"$CHANNEL"'"' -i catalog-template.yaml
+    CHANNEL_NAME="$CHANNEL" yq eval '(.entries[] | select(.schema == "olm.package") | .defaultChannel) = env(CHANNEL_NAME)' -i catalog-template.yaml
     echo "✓ Created channel and updated defaultChannel"
 
     # Update .tekton/images-mirror-set.yaml with new Y-stream version
@@ -332,7 +320,7 @@ update_template_add() {
 
       if [ -n "$PREV_YSTREAM_DASH" ]; then
         # Check for unreleased bundles from previous Y-stream before updating mirrors
-        local OLD_YSTREAM_BUNDLES=$(yq '.entries[] | select(.schema == "olm.bundle" and (.image | contains("'"submariner-bundle-${PREV_YSTREAM_DASH}"'")))' catalog-template.yaml)
+        local OLD_YSTREAM_BUNDLES=$(BUNDLE_PATTERN="submariner-bundle-${PREV_YSTREAM_DASH}" yq eval '.entries[] | select(.schema == "olm.bundle" and (.image | contains(env(BUNDLE_PATTERN))))' catalog-template.yaml)
 
         if [ -n "$OLD_YSTREAM_BUNDLES" ]; then
           echo ""
@@ -347,16 +335,8 @@ update_template_add() {
           echo ""
 
           # Give user a chance to abort
-          if [ -t 0 ]; then
-            read -p "   Continue anyway? [y/N] " -n 1 -r
-            echo
-            if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-              echo "Aborted by user"
-              exit 1
-            fi
-          else
-            echo "   Non-interactive mode: proceeding automatically"
-          fi
+          echo "   Continuing in 5 seconds (Ctrl-C to abort)..."
+          sleep 5 || exit 1
           echo ""
         fi
 
@@ -375,28 +355,21 @@ update_template_add() {
   fi
 
   # Determine channel entry details
-  ENTRIES_IN_CHANNEL=$(yq '.entries[] | select(.schema == "olm.channel" and .name == "'"$CHANNEL"'").entries | length' catalog-template.yaml)
+  ENTRIES_IN_CHANNEL=$(CHANNEL_NAME="$CHANNEL" yq eval '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries | length' catalog-template.yaml)
 
   if [ "$ENTRIES_IN_CHANNEL" = "0" ]; then
     # First entry in channel (no replaces)
     echo "Adding as first entry in channel (no replaces)..."
-    CHANNEL_ENTRY="
-  name: $BUNDLE_NAME
-  skipRange: '>=${SKIPRANGE_BASE} <${VERSION#v}'
-" yq '.entries[] |= select(.schema == "olm.channel") |= select(.name == "'"$CHANNEL"'").entries += env(CHANNEL_ENTRY)' -i catalog-template.yaml
+    BUNDLE_NAME="$BUNDLE_NAME" SKIP_RANGE=">=${SKIPRANGE_BASE} <${VERSION#v}" CHANNEL_NAME="$CHANNEL" yq eval '(.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries) += [{"name": env(BUNDLE_NAME), "skipRange": env(SKIP_RANGE)}]' -i catalog-template.yaml
     echo "✓ Added first entry to channel $CHANNEL"
   else
     # Subsequent entry (with replaces)
-    REPLACES_BUNDLE_NAME=$(yq '.entries[] | select(.schema == "olm.channel" and .name == "'"$CHANNEL"'").entries[-1].name' catalog-template.yaml)
+    REPLACES_BUNDLE_NAME=$(CHANNEL_NAME="$CHANNEL" yq eval '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[-1].name' catalog-template.yaml)
     REPLACES_VERSION="${REPLACES_BUNDLE_NAME#submariner.v}"
 
     echo "Adding with replaces: $REPLACES_BUNDLE_NAME"
     SKIP_RANGE_VAL=">=${REPLACES_VERSION} <${VERSION#v}"
-    CHANNEL_ENTRY="
-  name: $BUNDLE_NAME
-  replaces: $REPLACES_BUNDLE_NAME
-  skipRange: '$SKIP_RANGE_VAL'
-" yq '.entries[] |= select(.schema == "olm.channel") |= select(.name == "'"$CHANNEL"'").entries += env(CHANNEL_ENTRY)' -i catalog-template.yaml
+    BUNDLE_NAME="$BUNDLE_NAME" REPLACES_NAME="$REPLACES_BUNDLE_NAME" SKIP_RANGE="$SKIP_RANGE_VAL" CHANNEL_NAME="$CHANNEL" yq eval '(.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries) += [{"name": env(BUNDLE_NAME), "replaces": env(REPLACES_NAME), "skipRange": env(SKIP_RANGE)}]' -i catalog-template.yaml
     echo "✓ Added entry to channel $CHANNEL (skipRange: $SKIP_RANGE_VAL)"
   fi
 
@@ -414,7 +387,7 @@ update_template_update() {
   BUNDLE_NAME="submariner.v${VERSION}"
 
   # Get current image to show diff
-  CURRENT_IMAGE=$(yq '.entries[] | select(.schema == "olm.bundle" and .name == "'"$BUNDLE_NAME"'").image' catalog-template.yaml)
+  CURRENT_IMAGE=$(BUNDLE_NAME="$BUNDLE_NAME" yq eval '.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image' catalog-template.yaml)
   CURRENT_SHA=$(echo "$CURRENT_IMAGE" | grep -oP 'sha256:\K[a-f0-9]+' || echo "unknown")
 
   echo "Current SHA: ${CURRENT_SHA:0:12}..."
@@ -427,7 +400,7 @@ update_template_update() {
 
   # Update image SHA in catalog-template.yaml
   echo "Updating bundle image..."
-  yq '.entries[] |= select(.schema == "olm.bundle" and .name == "'"$BUNDLE_NAME"'").image = "'"$BUNDLE_IMAGE"'"' -i catalog-template.yaml
+  BUNDLE_NAME="$BUNDLE_NAME" BUNDLE_IMAGE="$BUNDLE_IMAGE" yq eval '(.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image) = env(BUNDLE_IMAGE)' -i catalog-template.yaml
 
   echo "✓ Updated $BUNDLE_NAME SHA in catalog-template.yaml"
   echo ""
@@ -448,7 +421,7 @@ update_template_replace() {
   echo "Replacing: $OLD_BUNDLE_NAME → $NEW_BUNDLE_NAME"
 
   # Get old bundle image to show diff
-  OLD_IMAGE=$(yq '.entries[] | select(.schema == "olm.bundle" and .name == "'"$OLD_BUNDLE_NAME"'").image' catalog-template.yaml)
+  OLD_IMAGE=$(BUNDLE_NAME="$OLD_BUNDLE_NAME" yq eval '.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image' catalog-template.yaml)
   OLD_SHA=$(echo "$OLD_IMAGE" | grep -oP 'sha256:\K[a-f0-9]+' || echo "unknown")
 
   echo "Old SHA: ${OLD_SHA:0:12}..."
@@ -458,10 +431,10 @@ update_template_replace() {
   echo "Updating bundle entry..."
 
   # First update the name
-  yq '.entries[] |= (select(.schema == "olm.bundle" and .name == "'"$OLD_BUNDLE_NAME"'") | .name = "'"$NEW_BUNDLE_NAME"'")' -i catalog-template.yaml
+  OLD_NAME="$OLD_BUNDLE_NAME" NEW_NAME="$NEW_BUNDLE_NAME" yq eval '(.entries[] | select(.schema == "olm.bundle" and .name == env(OLD_NAME)) | .name) = env(NEW_NAME)' -i catalog-template.yaml
 
   # Then update the image
-  yq '.entries[] |= (select(.schema == "olm.bundle" and .name == "'"$NEW_BUNDLE_NAME"'") | .image = "'"$BUNDLE_IMAGE"'")' -i catalog-template.yaml
+  BUNDLE_NAME="$NEW_BUNDLE_NAME" BUNDLE_IMAGE="$BUNDLE_IMAGE" yq eval '(.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image) = env(BUNDLE_IMAGE)' -i catalog-template.yaml
 
   echo "✓ Updated bundle entry"
 
@@ -469,21 +442,21 @@ update_template_replace() {
   echo "Updating channel entry..."
 
   # Verify channel entry exists for old version
-  OLD_CHANNEL_ENTRY=$(yq '.entries[] | select(.schema == "olm.channel" and .name == "'"$CHANNEL"'").entries[] | select(.name == "'"$OLD_BUNDLE_NAME"'")' catalog-template.yaml)
+  CHANNEL_NAME="$CHANNEL" BUNDLE_NAME="$OLD_BUNDLE_NAME" OLD_CHANNEL_ENTRY=$(yq eval '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(BUNDLE_NAME))' catalog-template.yaml)
   if [ -z "$OLD_CHANNEL_ENTRY" ]; then
     echo "ERROR: Channel entry for $OLD_BUNDLE_NAME not found in $CHANNEL"
     exit 1
   fi
 
   # Get the replaces value to preserve it
-  REPLACES_VALUE=$(yq '.entries[] | select(.schema == "olm.channel" and .name == "'"$CHANNEL"'").entries[] | select(.name == "'"$OLD_BUNDLE_NAME"'").replaces // ""' catalog-template.yaml)
+  REPLACES_VALUE=$(CHANNEL_NAME="$CHANNEL" BUNDLE_NAME="$OLD_BUNDLE_NAME" yq eval '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(BUNDLE_NAME)) | .replaces // ""' catalog-template.yaml)
 
   # Update skipRange pattern (e.g., <0.21.1 → <0.21.2)
   NEW_VERSION_NUM="${VERSION#v}"
 
   if [ -n "$REPLACES_VALUE" ]; then
     # Has replaces - extract base version from skipRange
-    SKIP_BASE=$(yq '.entries[] | select(.schema == "olm.channel" and .name == "'"$CHANNEL"'").entries[] | select(.name == "'"$OLD_BUNDLE_NAME"'").skipRange' catalog-template.yaml | grep -oP '>=\K[0-9.]+' || echo "")
+    SKIP_BASE=$(CHANNEL_NAME="$CHANNEL" BUNDLE_NAME="$OLD_BUNDLE_NAME" yq eval '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(BUNDLE_NAME)) | .skipRange' catalog-template.yaml | grep -oP '>=\K[0-9.]+' || echo "")
 
     if [ -n "$SKIP_BASE" ]; then
       NEW_SKIP_RANGE=">=${SKIP_BASE} <${NEW_VERSION_NUM}"
@@ -494,14 +467,14 @@ update_template_replace() {
     fi
 
     # Update channel entry with name, skipRange, and preserve replaces
-    yq '(.entries[] | select(.schema == "olm.channel" and .name == "'"$CHANNEL"'").entries[] | select(.name == "'"$OLD_BUNDLE_NAME"'")) |= (.name = "'"$NEW_BUNDLE_NAME"'" | .skipRange = "'"$NEW_SKIP_RANGE"'")' -i catalog-template.yaml
+    CHANNEL_NAME="$CHANNEL" OLD_NAME="$OLD_BUNDLE_NAME" NEW_NAME="$NEW_BUNDLE_NAME" SKIP_RANGE="$NEW_SKIP_RANGE" yq eval '(.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(OLD_NAME))) |= (.name = env(NEW_NAME) | .skipRange = env(SKIP_RANGE))' -i catalog-template.yaml
 
     echo "✓ Updated channel entry (skipRange: $NEW_SKIP_RANGE)"
   else
     # No replaces - first entry in channel
     NEW_SKIP_RANGE=">=${SKIPRANGE_BASE} <${NEW_VERSION_NUM}"
 
-    yq '(.entries[] | select(.schema == "olm.channel" and .name == "'"$CHANNEL"'").entries[] | select(.name == "'"$OLD_BUNDLE_NAME"'")) |= (.name = "'"$NEW_BUNDLE_NAME"'" | .skipRange = "'"$NEW_SKIP_RANGE"'")' -i catalog-template.yaml
+    CHANNEL_NAME="$CHANNEL" OLD_NAME="$OLD_BUNDLE_NAME" NEW_NAME="$NEW_BUNDLE_NAME" SKIP_RANGE="$NEW_SKIP_RANGE" yq eval '(.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(OLD_NAME))) |= (.name = env(NEW_NAME) | .skipRange = env(SKIP_RANGE))' -i catalog-template.yaml
 
     echo "✓ Updated channel entry (first in channel, skipRange: $NEW_SKIP_RANGE)"
   fi
@@ -520,7 +493,7 @@ verify_template() {
   BUNDLE_NAME="submariner.v${VERSION}"
 
   # Verify bundle exists
-  BUNDLE_IN_TEMPLATE=$(yq '.entries[] | select(.schema == "olm.bundle" and .name == "'"$BUNDLE_NAME"'")' catalog-template.yaml)
+  BUNDLE_IN_TEMPLATE=$(BUNDLE_NAME="$BUNDLE_NAME" yq eval '.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME))' catalog-template.yaml)
   if [ -z "$BUNDLE_IN_TEMPLATE" ]; then
     echo "✗ Bundle $BUNDLE_NAME not found in template"
     return 1
@@ -528,7 +501,7 @@ verify_template() {
   echo "✓ Bundle entry exists"
 
   # Verify SHA matches
-  TEMPLATE_IMAGE=$(yq '.entries[] | select(.schema == "olm.bundle" and .name == "'"$BUNDLE_NAME"'").image' catalog-template.yaml)
+  TEMPLATE_IMAGE=$(BUNDLE_NAME="$BUNDLE_NAME" yq eval '.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image' catalog-template.yaml)
   TEMPLATE_SHA=$(echo "$TEMPLATE_IMAGE" | grep -oP 'sha256:\K[a-f0-9]+')
 
   if [ "$TEMPLATE_SHA" != "$BUNDLE_SHA" ]; then
@@ -541,7 +514,7 @@ verify_template() {
 
   # Verify bundle in channel
   CHANNEL="stable-${YSTREAM}"
-  IN_CHANNEL=$(yq '.entries[] | select(.schema == "olm.channel" and .name == "'"$CHANNEL"'").entries[] | select(.name == "'"$BUNDLE_NAME"'")' catalog-template.yaml)
+  CHANNEL_NAME="$CHANNEL" BUNDLE_NAME="$BUNDLE_NAME" IN_CHANNEL=$(yq eval '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(BUNDLE_NAME))' catalog-template.yaml)
 
   if [ -z "$IN_CHANNEL" ]; then
     echo "✗ Bundle not found in channel $CHANNEL"
