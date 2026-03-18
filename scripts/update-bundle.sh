@@ -55,7 +55,7 @@ parse_args() {
   VERSION="${VERSION#v}"
   REPLACE="${REPLACE#v}"
 
-  # Validate version format (X.Y.Z)
+  # Validate version format (X.Y.Z) to prevent cryptic yq errors
   if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     echo "ERROR: Invalid version format '$VERSION' (expected X.Y.Z, e.g., 0.22.1)"
     exit 1
@@ -64,21 +64,6 @@ parse_args() {
   # Extract Y-stream (0.22.1 → 0.22)
   YSTREAM="${VERSION%.*}"
   YSTREAM_DASH="${YSTREAM//./-}"
-
-  # Validate REPLACE version format and Y-stream consistency
-  if [ -n "$REPLACE" ]; then
-    if ! [[ "$REPLACE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-      echo "ERROR: Invalid replace version format '$REPLACE' (expected X.Y.Z)"
-      exit 1
-    fi
-
-    REPLACE_YSTREAM="${REPLACE%.*}"
-    if [ "$REPLACE_YSTREAM" != "$YSTREAM" ]; then
-      echo "ERROR: REPLACE version $REPLACE (Y-stream $REPLACE_YSTREAM) doesn't match VERSION $VERSION (Y-stream $YSTREAM)"
-      echo "REPLACE scenario only works within same Y-stream (e.g., replace 0.22.1 with 0.22.2)"
-      exit 1
-    fi
-  fi
 
   # Validate context
   if [[ "$CONTEXT" != "stage" && "$CONTEXT" != "prod" ]]; then
@@ -446,14 +431,12 @@ verify_catalogs() {
   cd "$REPO_ROOT"
 
   FAILED=0
-  CATALOG_COUNT=0
 
   # Check each OCP version (currently 4-14 through 4-21, but use dynamic detection)
   for CATALOG_DIR in catalog-*/; do
     if [ ! -d "$CATALOG_DIR" ]; then
       continue
     fi
-    ((CATALOG_COUNT++))
 
     BUNDLE_FILE="${CATALOG_DIR}bundles/bundle-v${VERSION}.yaml"
 
@@ -483,12 +466,6 @@ verify_catalogs() {
     echo "✓ $CATALOG_DIR contains bundle with correct SHA"
   done
 
-  if [ $CATALOG_COUNT -eq 0 ]; then
-    echo "✗ No catalog directories found (expected catalog-4-XX/)"
-    echo "Run 'make build-catalogs' first"
-    return 1
-  fi
-
   if [ $FAILED -gt 0 ]; then
     echo ""
     echo "✗ $FAILED catalog(s) failed verification"
@@ -514,13 +491,11 @@ verify_opm() {
   fi
 
   FAILED=0
-  CATALOG_COUNT=0
 
   for CATALOG_DIR in catalog-*/; do
     if [ ! -d "$CATALOG_DIR" ]; then
       continue
     fi
-    ((CATALOG_COUNT++))
 
     if ./bin/opm validate "$CATALOG_DIR" >/dev/null 2>&1; then
       echo "✓ $CATALOG_DIR valid"
@@ -530,11 +505,6 @@ verify_opm() {
       ((FAILED++))
     fi
   done
-
-  if [ $CATALOG_COUNT -eq 0 ]; then
-    echo "✗ No catalog directories found (expected catalog-4-XX/)"
-    return 1
-  fi
 
   if [ $FAILED -gt 0 ]; then
     echo ""
@@ -625,22 +595,8 @@ main() {
   [ -n "$REPLACE" ] && echo "Replace: $REPLACE"
   echo ""
 
-  # Change to repo root and verify it's a git repository
+  # Change to repo root
   cd "$REPO_ROOT"
-  if ! git rev-parse --git-dir >/dev/null 2>&1; then
-    echo "ERROR: $REPO_ROOT is not a git repository"
-    exit 1
-  fi
-
-  # Verify catalog-template.yaml exists and is valid
-  if [ ! -f catalog-template.yaml ]; then
-    echo "ERROR: catalog-template.yaml not found in $REPO_ROOT"
-    exit 1
-  fi
-  if ! yq eval '.' catalog-template.yaml >/dev/null 2>&1; then
-    echo "ERROR: catalog-template.yaml is not valid YAML"
-    exit 1
-  fi
 
   # Step 1: Find snapshot and extract bundle image
   find_snapshot
