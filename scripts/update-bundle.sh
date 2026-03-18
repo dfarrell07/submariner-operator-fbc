@@ -5,9 +5,9 @@
 # Usage: ./scripts/update-bundle.sh --version X.Y.Z [--snapshot name] [--replace X.Y.Z] [--context stage|prod]
 #
 # Scenarios:
-#   UPDATE: Rebuild with new SHA (most common) - Phase 1 IMPLEMENTED
-#   ADD: New Y-stream version - Phase 2 TODO
-#   REPLACE: Skip problematic version - Phase 3 TODO
+#   UPDATE: Rebuild with new SHA (most common)
+#   ADD: New Y-stream version
+#   REPLACE: Skip problematic version
 #
 
 set -euo pipefail
@@ -19,12 +19,15 @@ REPO_ROOT=$(realpath "${SCRIPT_DIR}/..")
 VERSION=""
 SNAPSHOT=""
 REPLACE=""
-CONTEXT="stage"
+CONTEXT="stage"  # Reserved for future stage/prod URL handling
 BUNDLE_IMAGE=""
 BUNDLE_SHA=""
 SCENARIO=""
 YSTREAM=""
 YSTREAM_DASH=""
+
+# Constants
+SKIPRANGE_BASE="0.18.0"  # Minimum version for skipRange (Submariner 0.18+)
 
 #------------------------------------------------------------------------------
 # parse_args - Parse command-line arguments
@@ -177,7 +180,6 @@ detect_scenario() {
 
 #------------------------------------------------------------------------------
 # update_template_add - ADD scenario: new channel + bundle
-# Phase 2 - IMPLEMENTED
 #------------------------------------------------------------------------------
 update_template_add() {
   echo "=== Adding New Bundle ==="
@@ -186,14 +188,6 @@ update_template_add() {
 
   BUNDLE_NAME="submariner.v${VERSION}"
   CHANNEL="stable-${YSTREAM}"
-
-  # Verify bundle doesn't already exist
-  EXISTING_BUNDLE=$(yq '.entries[] | select(.schema == "olm.bundle" and .name == "'"$BUNDLE_NAME"'")' catalog-template.yaml)
-  if [ -n "$EXISTING_BUNDLE" ]; then
-    echo "ERROR: Bundle $BUNDLE_NAME already exists in catalog"
-    echo "Use UPDATE scenario for rebuilds (remove --version if auto-detected incorrectly)"
-    exit 1
-  fi
 
   # Add bundle entry to catalog-template.yaml
   echo "Adding bundle entry..."
@@ -226,16 +220,17 @@ update_template_add() {
     # Update .tekton/images-mirror-set.yaml with new Y-stream version
     echo "Updating image mirror set for new Y-stream..."
     if [ -f .tekton/images-mirror-set.yaml ]; then
-      # Extract previous Y-stream version (defaultChannel before update)
-      PREV_YSTREAM_DASH=$(yq '.entries[] | select(.schema == "olm.channel").name' catalog-template.yaml | grep -v "^$CHANNEL$" | sed 's/stable-//' | sort -V | tail -1 | tr '.' '-')
+      # Extract previous Y-stream from existing mirror entries
+      # Look for pattern like "lighthouse-agent-0-22" to extract "0-22"
+      PREV_YSTREAM_DASH=$(grep -oP 'lighthouse-agent-\K[0-9]+-[0-9]+' .tekton/images-mirror-set.yaml | head -1)
 
       if [ -n "$PREV_YSTREAM_DASH" ]; then
         # Replace all component version suffixes
         sed -i "s/-${PREV_YSTREAM_DASH}/-${YSTREAM_DASH}/g" .tekton/images-mirror-set.yaml
         echo "✓ Updated image mirror set: -$PREV_YSTREAM_DASH → -$YSTREAM_DASH"
       else
-        echo "⚠️  WARNING: Could not detect previous Y-stream version for mirror update"
-        echo "   Manually verify .tekton/images-mirror-set.yaml"
+        echo "⚠️  WARNING: Could not detect previous Y-stream version in .tekton/images-mirror-set.yaml"
+        echo "   Manually update component version suffixes to -$YSTREAM_DASH"
       fi
     else
       echo "⚠️  WARNING: .tekton/images-mirror-set.yaml not found"
@@ -252,13 +247,13 @@ update_template_add() {
     echo "Adding as first entry in channel (no replaces)..."
     CHANNEL_ENTRY="
   name: $BUNDLE_NAME
-  skipRange: '>=0.18.0 <${VERSION#v}'
+  skipRange: '>=${SKIPRANGE_BASE} <${VERSION#v}'
 " yq '.entries[] |= select(.schema == "olm.channel") |= select(.name == "'"$CHANNEL"'").entries += env(CHANNEL_ENTRY)' -i catalog-template.yaml
     echo "✓ Added first entry to channel $CHANNEL"
   else
     # Subsequent entry (with replaces)
     REPLACES_BUNDLE_NAME=$(yq '.entries[] | select(.schema == "olm.channel" and .name == "'"$CHANNEL"'").entries[-1].name' catalog-template.yaml)
-    REPLACES_VERSION=$(echo "$REPLACES_BUNDLE_NAME" | sed 's/submariner.v//')
+    REPLACES_VERSION="${REPLACES_BUNDLE_NAME#submariner.v}"
 
     echo "Adding with replaces: $REPLACES_BUNDLE_NAME"
     SKIP_RANGE_VAL=">=${REPLACES_VERSION} <${VERSION#v}"
@@ -275,7 +270,6 @@ update_template_add() {
 
 #------------------------------------------------------------------------------
 # update_template_update - UPDATE scenario: SHA replacement
-# Phase 1 - IMPLEMENTED
 #------------------------------------------------------------------------------
 update_template_update() {
   echo "=== Updating Bundle SHA ==="
@@ -283,15 +277,6 @@ update_template_update() {
   cd "$REPO_ROOT"
 
   BUNDLE_NAME="submariner.v${VERSION}"
-
-  # Verify bundle exists
-  EXISTING_BUNDLE=$(yq '.entries[] | select(.schema == "olm.bundle" and .name == "'"$BUNDLE_NAME"'")' catalog-template.yaml)
-
-  if [ -z "$EXISTING_BUNDLE" ]; then
-    echo "ERROR: Bundle $BUNDLE_NAME not found in catalog"
-    echo "Use ADD scenario for new versions (remove --version if auto-detected incorrectly)"
-    exit 1
-  fi
 
   # Get current image to show diff
   CURRENT_IMAGE=$(yq '.entries[] | select(.schema == "olm.bundle" and .name == "'"$BUNDLE_NAME"'").image' catalog-template.yaml)
@@ -315,7 +300,6 @@ update_template_update() {
 
 #------------------------------------------------------------------------------
 # update_template_replace - REPLACE scenario: rename entries
-# Phase 3 - IMPLEMENTED
 #------------------------------------------------------------------------------
 update_template_replace() {
   echo "=== Replacing Bundle Version ==="
@@ -325,20 +309,6 @@ update_template_replace() {
   OLD_BUNDLE_NAME="submariner.v${REPLACE}"
   NEW_BUNDLE_NAME="submariner.v${VERSION}"
   CHANNEL="stable-${YSTREAM}"
-
-  # Verify old bundle exists
-  OLD_BUNDLE=$(yq '.entries[] | select(.schema == "olm.bundle" and .name == "'"$OLD_BUNDLE_NAME"'")' catalog-template.yaml)
-  if [ -z "$OLD_BUNDLE" ]; then
-    echo "ERROR: Cannot replace - old bundle $OLD_BUNDLE_NAME not found in catalog"
-    exit 1
-  fi
-
-  # Verify new bundle doesn't exist
-  NEW_BUNDLE=$(yq '.entries[] | select(.schema == "olm.bundle" and .name == "'"$NEW_BUNDLE_NAME"'")' catalog-template.yaml)
-  if [ -n "$NEW_BUNDLE" ]; then
-    echo "ERROR: Cannot replace - new bundle $NEW_BUNDLE_NAME already exists in catalog"
-    exit 1
-  fi
 
   echo "Replacing: $OLD_BUNDLE_NAME → $NEW_BUNDLE_NAME"
 
@@ -374,7 +344,6 @@ update_template_replace() {
   REPLACES_VALUE=$(yq '.entries[] | select(.schema == "olm.channel" and .name == "'"$CHANNEL"'").entries[] | select(.name == "'"$OLD_BUNDLE_NAME"'").replaces // ""' catalog-template.yaml)
 
   # Update skipRange pattern (e.g., <0.21.1 → <0.21.2)
-  OLD_VERSION_NUM="${REPLACE#v}"
   NEW_VERSION_NUM="${VERSION#v}"
 
   if [ -n "$REPLACES_VALUE" ]; then
@@ -385,7 +354,7 @@ update_template_replace() {
       NEW_SKIP_RANGE=">=${SKIP_BASE} <${NEW_VERSION_NUM}"
     else
       # Fallback if can't parse - use replaces version
-      REPLACES_VERSION=$(echo "$REPLACES_VALUE" | sed 's/submariner.v//')
+      REPLACES_VERSION="${REPLACES_VALUE#submariner.v}"
       NEW_SKIP_RANGE=">=${REPLACES_VERSION} <${NEW_VERSION_NUM}"
     fi
 
@@ -395,7 +364,7 @@ update_template_replace() {
     echo "✓ Updated channel entry (skipRange: $NEW_SKIP_RANGE)"
   else
     # No replaces - first entry in channel
-    NEW_SKIP_RANGE=">=0.18.0 <${NEW_VERSION_NUM}"
+    NEW_SKIP_RANGE=">=${SKIPRANGE_BASE} <${NEW_VERSION_NUM}"
 
     yq '(.entries[] | select(.schema == "olm.channel" and .name == "'"$CHANNEL"'").entries[] | select(.name == "'"$OLD_BUNDLE_NAME"'")) |= (.name = "'"$NEW_BUNDLE_NAME"'" | .skipRange = "'"$NEW_SKIP_RANGE"'")' -i catalog-template.yaml
 
