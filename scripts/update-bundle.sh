@@ -191,41 +191,49 @@ audit_bundle_urls() {
   local CONVERTIBLE_BUNDLES=()
   
   # Find all quay.io bundles
-  local QUAY_BUNDLES=$(yq '.entries[] | select(.schema == "olm.bundle" and (.image | contains("quay.io"))) | {name, image}' catalog-template.yaml -o json | jq -c '.')
-  
+  local QUAY_BUNDLES=$(yq '.entries[] | select(.schema == "olm.bundle" and (.image | contains("quay.io"))) | {"name": .name, "image": .image}' catalog-template.yaml -o json | jq -c '.')
+
   if [ -z "$QUAY_BUNDLES" ]; then
     echo "✓ No quay.io bundles found (all use registry.redhat.io)"
     echo ""
     return 0
   fi
-  
+
+
   local bundle_count=0
   local convertible_count=0
   local unreleased_count=0
-  
+
+
   while IFS= read -r bundle; do
-    [ -z "$bundle" ] && continue
-    
+
     local name=$(echo "$bundle" | jq -r '.name')
     local image=$(echo "$bundle" | jq -r '.image')
     local sha=$(echo "$image" | grep -oP 'sha256:\K[a-f0-9]+')
-    
-    ((bundle_count++))
-    
+
+    ((bundle_count++)) || true
+
+
     # Check if bundle exists at registry.redhat.io
     local prod_image="registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:$sha"
-    
-    if skopeo inspect "docker://$prod_image" >/dev/null 2>&1; then
+
+    # Temporarily disable exit-on-error to check image existence
+    set +e
+    timeout 10 skopeo inspect "docker://$prod_image" >/dev/null 2>&1
+    local exists=$?
+    set -e
+
+    if [ $exists -eq 0 ]; then
       echo "⚠️  $name: RELEASED but using quay.io URL"
       echo "   Current:  $image"
       echo "   Available: $prod_image"
       CONVERTIBLE_BUNDLES+=("$name")
       NEEDS_CONVERSION=true
-      ((convertible_count++))
+      ((convertible_count++)) || true
     else
       echo "ℹ️  $name: UNRELEASED (quay.io workspace URL)"
       UNRELEASED_BUNDLES+=("$name")
-      ((unreleased_count++))
+      ((unreleased_count++)) || true
     fi
   done <<< "$QUAY_BUNDLES"
   
