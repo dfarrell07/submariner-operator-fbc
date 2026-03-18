@@ -185,10 +185,10 @@ audit_bundle_urls() {
   echo "=== Auditing Bundle URLs ==="
   
   cd "$REPO_ROOT"
-  
+
   local NEEDS_CONVERSION=false
-  local UNRELEASED_BUNDLES=()
-  local CONVERTIBLE_BUNDLES=()
+  UNRELEASED_BUNDLES=()  # Global array for use by convert function
+  CONVERTIBLE_BUNDLES=()  # Global array for use by convert function
   
   # Find all quay.io bundles
   local QUAY_BUNDLES=$(yq '.entries[] | select(.schema == "olm.bundle" and (.image | contains("quay.io"))) | {"name": .name, "image": .image}' catalog-template.yaml -o json | jq -c '.')
@@ -249,11 +249,9 @@ audit_bundle_urls() {
   fi
   
   echo ""
-  
-  # Export arrays for use by other functions
-  export UNRELEASED_BUNDLES
-  export CONVERTIBLE_BUNDLES
-  
+
+  # Arrays are global and accessible by convert_released_bundles()
+
   return 0
 }
 
