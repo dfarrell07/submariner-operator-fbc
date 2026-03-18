@@ -1,6 +1,6 @@
-#! /bin/bash
+#!/bin/bash
 
-set -e
+set -euo pipefail
 
 if [[ $(basename "${PWD}") != "submariner-operator-fbc" ]]; then
   echo "error: Script must be run from the base of the repository."

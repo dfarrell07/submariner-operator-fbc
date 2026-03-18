@@ -1,12 +1,57 @@
 # Update Catalog Template to Production Bundle URL
 
-**When:** After prod release completes (must be done before quay.io URLs expire, but not time-critical)
+**When:** After prod release completes (not immediately urgent, but before
+quay.io URLs expire)
 
-**Why:** Prevents build failures from expired quay.io pre-release URLs by updating to permanent registry.redhat.io URLs
+**Why:** Bundle images are initially added with temporary quay.io workspace
+URLs. After production release, these must be updated to permanent
+registry.redhat.io URLs to prevent build failures when workspace URLs expire.
+
+**Priority:** Medium (complete within days/weeks after prod release, not immediately critical)
+
+## Background
+
+During the Konflux build process:
+
+1. **Stage/pre-release:** Bundles use temporary quay.io URLs (e.g.,
+   `quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-23@sha256:...`)
+2. **Production release:** Same bundle published to registry.redhat.io with
+   identical SHA
+3. **URL update needed:** Update template from quay.io → registry.redhat.io
+   before workspace URL expires
+
+The `render-catalog.sh` script automatically converts quay.io URLs to
+registry.redhat.io during catalog builds, so this update makes the template
+match the generated output.
 
 **Example:** See commit `8be62a2` - Updated 0.21.0 template to use released bundle URL
 
-## Prerequisites
+## Automated Workflow (Recommended)
+
+Use the `AUTO_CONVERT=true` flag to automatically convert released bundles:
+
+```bash
+make update-bundle VERSION=0.23.1 AUTO_CONVERT=true
+```
+
+**What the automation does:**
+
+1. Scans catalog-template.yaml for bundles with quay.io URLs
+2. Verifies each bundle is released (checks registry.redhat.io via skopeo with
+   30s timeout)
+3. Converts released bundles to production URLs (preserving SHA)
+4. Skips unreleased bundles (warns if found)
+5. Rebuilds and validates all catalogs
+6. Creates commit with URL changes
+
+**This is the preferred method.** The manual workflow below is only for
+special cases or troubleshooting.
+
+---
+
+## Manual Workflow (Special Cases Only)
+
+### Prerequisites
 
 - Prod release completed in submariner-release-management
 - Bundle already in catalog-template.yaml with quay.io URL
@@ -19,6 +64,7 @@ VERSION=0.21.2
 MINOR=${VERSION%.*}  # e.g., 0.21
 
 # Get prod bundle URL from release files
+# NOTE: Replace 'dfarrell07' with your GitHub username or use 'stolostron' for official repo
 REPO=https://raw.githubusercontent.com/dfarrell07/submariner-release-management
 PROD_URL=$(curl -s \
   $REPO/refs/heads/main/releases/${MINOR}/prod/submariner-${VERSION//./-}-*.yaml \
@@ -108,10 +154,11 @@ M  catalog-4-17/bundles/bundle-v${VERSION}.yaml
 M  catalog-4-18/bundles/bundle-v${VERSION}.yaml
 M  catalog-4-19/bundles/bundle-v${VERSION}.yaml
 M  catalog-4-20/bundles/bundle-v${VERSION}.yaml
+M  catalog-4-21/bundles/bundle-v${VERSION}.yaml
 ```
 
-**Note:** Example commit `8be62a2` has 7 files (pre-4-20). Current repo has 8 files: template +
-7 catalogs (4-14 through 4-20).
+**Note:** Example commit `8be62a2` has 7 files (pre-4-20, pre-4-21). Current repo has
+9 files: template + 8 catalogs (4-14 through 4-21).
 
 **IMPORTANT:** Catalog bundles should have **NO substantive changes**:
 
@@ -120,7 +167,7 @@ M  catalog-4-20/bundles/bundle-v${VERSION}.yaml
 
 **Why no URL changes in built catalogs?**
 
-Build script auto-converts all quay URLs → registry.redhat.io (`scripts/render-catalog.sh:137-141`):
+Build script auto-converts all quay URLs → registry.redhat.io (`scripts/render-catalog.sh:145`):
 
 | **Before this workflow**                     | **After this workflow**                                 |
 |----------------------------------------------|-------------------------------------------------------- |
@@ -187,7 +234,7 @@ Wait for CI checks (~5-15 min):
 gh pr checks
 ```
 
-All checks should pass (FBC builds for 4-16 through 4-20).
+All checks should pass (FBC builds for 4-14 through 4-21).
 
 Merge when passing:
 
