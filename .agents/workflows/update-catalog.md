@@ -6,49 +6,25 @@
 
 Before running any workflow (automated or manual):
 
-1. **Cluster Access:** Login to Konflux cluster for snapshot detection
-
+1. **Cluster Access:** Login to Konflux (read-only access sufficient)
    ```bash
    oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/
    ```
 
-   **Note:** Read-only access is sufficient for the automated workflow.
-
-2. **Network:** Disconnect from RH VPN (it blocks registry.redhat.io access)
-
-3. **Repository:** Run from repository root
-
-   ```bash
-   cd ~/konflux/submariner-operator-fbc
-   ```
-
-4. **Release Complete:** Ensure the Submariner bundle release completed in
-   submariner-release-management (stage or prod) before updating the FBC.
+2. **Network:** Disconnect from RH VPN (blocks registry.redhat.io)
+3. **Repository:** Run from root: `cd ~/konflux/submariner-operator-fbc`
+4. **Release Complete:** Verify Submariner release completed in submariner-release-management
 
 ## Automated Workflow (Recommended)
 
 For most use cases, use the automated script:
 
 ```bash
-# UPDATE: Rebuild existing version with new SHA (most common)
-# Use when: Konflux rebuilt the bundle with same version but new image SHA
-make update-bundle VERSION=0.21.2
-
-# ADD: Add new Y-stream version
-# Use when: First release of a new minor version (0.22.0, 0.23.0, etc.)
-make update-bundle VERSION=0.22.0
-
-# REPLACE: Skip broken version in upgrade path
-# Use when: Version 0.21.1 has critical bug, release 0.21.2 to replace it
-make update-bundle VERSION=0.21.2 REPLACE=0.21.1
-
-# AUTO_CONVERT: Convert quay.io URLs to registry.redhat.io
-# Use when: Production release completed, update template URLs
-make update-bundle VERSION=0.21.2 AUTO_CONVERT=true
-
-# SNAPSHOT: Use specific snapshot (bypass auto-detection)
-# Use when: Auto-detection fails or you need a specific build
-make update-bundle VERSION=0.21.2 SNAPSHOT=submariner-0-21-xxxxx
+make update-bundle VERSION=0.21.2                          # UPDATE: rebuild with new SHA (most common)
+make update-bundle VERSION=0.22.0                          # ADD: new Y-stream version
+make update-bundle VERSION=0.21.2 REPLACE=0.21.1           # REPLACE: skip broken version
+make update-bundle VERSION=0.21.2 AUTO_CONVERT=true        # CONVERT: quay.io → registry.redhat.io
+make update-bundle VERSION=0.21.2 SNAPSHOT=submariner-0-21-xxxxx  # SNAPSHOT: explicit build
 ```
 
 **What the script does automatically:**
@@ -75,11 +51,7 @@ Continue to [Step 4: Verify CI and Merge](#4-verify-ci-and-merge) for:
 
 ## Manual Workflow (Special Cases Only)
 
-Use this manual workflow only if you need to handle edge cases or troubleshoot the automation.
-
-### Manual Prerequisites
-
-Same as automated workflow (see above): cluster access and VPN disconnect.
+Use this only for edge cases or automation troubleshooting. Prerequisites same as automated workflow above.
 
 ## 1. Get Bundle Image and Snapshot
 
