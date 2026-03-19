@@ -35,14 +35,32 @@ script orchestrates a series of helper scripts to perform the following steps:
 This repository provides scripts to manage the catalog content incrementally. The `catalog-template.yaml` file is the source of
 truth for the catalog, and the scripts modify it directly.
 
-### Adding a Bundle
+### Updating the Catalog
 
-To add a new operator bundle to the catalog, use the `make add-bundle` target. This target takes the `BUNDLE_IMAGE` variable as an
-argument and will add the specified bundle to the `catalog-template.yaml`.
+To add or update operator bundles in the catalog, use the automated `update-bundle` workflow:
 
 ```bash
-make add-bundle BUNDLE_IMAGE=quay.io/my-bundle:latest
+# Update existing version with new SHA (most common)
+make update-bundle VERSION=0.22.1
+
+# Add new Y-stream version
+make update-bundle VERSION=0.23.0
+
+# Replace broken version
+make update-bundle VERSION=0.22.2 REPLACE=0.22.1
+
+# Auto-convert released bundles to production URLs
+make update-bundle VERSION=0.22.1 AUTO_CONVERT=true
 ```
+
+The `update-bundle` script automatically:
+- Finds the latest passing snapshot from Konflux
+- Detects the scenario (UPDATE/ADD/REPLACE)
+- Updates `catalog-template.yaml` with proper channel and bundle entries
+- Rebuilds and validates all catalogs
+- Creates a commit with metadata
+
+See [`.agents/workflows/update-catalog.md`](.agents/workflows/update-catalog.md) for detailed workflow documentation and troubleshooting.
 
 ### Fetching a Catalog for Reference
 
@@ -78,6 +96,7 @@ The following `make` targets are available for use:
 
 | Target | Description |
 | --- | --- |
+| `update-bundle` | Automated workflow to add/update operator bundles with scenario detection (UPDATE/ADD/REPLACE). |
 | `build-catalogs` | Builds the File-Based Catalogs (FBC) for all supported OpenShift versions. |
 | `validate-catalogs` | Validates the generated FBC using `opm validate` to ensure well-formed catalogs with correct references. |
 | `build-images` | Builds the OCI image for the generated catalog. |
@@ -92,8 +111,7 @@ The following `make` targets are available for use:
 
 - **Fix Bundle Version Inconsistency:** There is a known bug in some upstream bundles where the version in the image label (e.g.,
   `v0.21.0-rc0`) does not match the version in the internal CSV metadata (e.g., `v0.21.0`). This causes the `opm validate` command
-  to fail. A failing test case that demonstrates this issue can be found at `test/broken-test-add-bundles-from-file.sh`. This test
-  should be moved out of the `broken-` directory and into the main test suite once the upstream bundle is fixed.
+  to fail when validating those specific bundles.
 
 - **Channel Naming Convention:** We need to clarify the correct channel naming convention for the Submariner operator.
   - The `submariner-catalog-config-4.19.yaml` from the index container and the current downstream bundle both use `stable`.
