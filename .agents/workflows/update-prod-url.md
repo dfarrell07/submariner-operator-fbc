@@ -9,22 +9,8 @@ registry.redhat.io URLs to prevent build failures when workspace URLs expire.
 
 **Priority:** Medium (complete within days/weeks after prod release, not immediately critical)
 
-## Background
-
-During the Konflux build process:
-
-1. **Stage/pre-release:** Bundles use temporary quay.io URLs (e.g.,
-   `quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-23@sha256:...`)
-2. **Production release:** Same bundle published to registry.redhat.io with
-   identical SHA
-3. **URL update needed:** Update template from quay.io → registry.redhat.io
-   before workspace URL expires
-
-The `render-catalog.sh` script automatically converts quay.io URLs to
-registry.redhat.io during catalog builds, so this update makes the template
-match the generated output.
-
-**Example:** See commit `8be62a2` - Updated 0.21.0 template to use released bundle URL
+**Note:** The `render-catalog.sh` script auto-converts quay.io → registry.redhat.io during builds. This workflow
+updates the template source to match generated output, preventing future failures when temporary URLs expire.
 
 ## Automated Workflow (Recommended)
 
@@ -165,41 +151,14 @@ M  catalog-4-21/bundles/bundle-v${VERSION}.yaml
 - `catalog-template.yaml` - URL changes quay.io → registry.redhat.io (**source** change)
 - `catalog-4-*/bundles/bundle-v${VERSION}.yaml` - **ONLY** formatting/reordering (**output** unchanged)
 
-**Why no URL changes in built catalogs?**
+**Why no URL changes in built catalogs?** The build script auto-converts quay.io → registry.redhat.io
+(`scripts/render-catalog.sh:145`). By updating the template now, the build becomes a no-op, preventing future
+failures when quay.io URLs expire.
 
-Build script auto-converts all quay URLs → registry.redhat.io (`scripts/render-catalog.sh:145`):
-
-| **Before this workflow**                     | **After this workflow**                                 |
-|----------------------------------------------|-------------------------------------------------------- |
-| catalog-template.yaml has **quay.io** URL    | catalog-template.yaml has **registry.redhat.io** URL    |
-| Build sed **converts** → registry.redhat.io  | Build sed **no-op** → registry.redhat.io                |
-| ✓ Output catalogs have registry.redhat.io    | ✓ Output catalogs have registry.redhat.io (unchanged)   |
-
-This updates the source template to match what the build already produces, preventing future failures when quay.io URLs expire.
-
-Verify minimal diff (expect 4 lines changed per file - reordering only):
-
-```bash
-git diff catalog-4-20/bundles/bundle-v${VERSION}.yaml
-```
-
-Expected output - bundle image moved in relatedImages list (formatting change only):
-
-```diff
- relatedImages:
--  - image: registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:abc123...
--    name: ""
-   - image: registry.redhat.io/rhacm2/lighthouse-agent-rhel9@sha256:...
-     name: submariner-lighthouse-agent
-   ...
-+  - image: registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:abc123...
-+    name: ""
-   - image: registry.redhat.io/rhacm2/submariner-rhel9-operator@sha256:...
-```
-
-Each bundle file should show `2 insertions(+), 2 deletions(-)` - same content, different position.
-
-If you see URL changes or content differences, something is wrong - stop and investigate.
+Verify minimal changes:
+- `git diff` shows only formatting/reordering (no URL changes in built catalogs)
+- Each bundle file: `2 insertions(+), 2 deletions(-)` (relatedImages list reordered)
+- If you see URL changes or content differences, stop and investigate.
 
 ## 4. Create PR
 
