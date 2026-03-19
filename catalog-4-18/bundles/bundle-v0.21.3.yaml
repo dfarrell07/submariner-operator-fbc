@@ -1,0 +1,3 @@
+schema: olm.bundle
+name: submariner.v0.21.3
+image: quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-21@sha256:1112223334445556667778889990000aaabbbcccdddeeefff000111222333444
