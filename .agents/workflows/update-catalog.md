@@ -6,11 +6,13 @@
 
 Before running any workflow (automated or manual):
 
-1. **Cluster Access:** Login to Konflux cluster
+1. **Cluster Access:** Login to Konflux cluster for snapshot detection
 
    ```bash
    oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/
    ```
+
+   **Note:** Read-only access is sufficient for the automated workflow.
 
 2. **Network:** Disconnect from RH VPN (it blocks registry.redhat.io access)
 
@@ -20,27 +22,38 @@ Before running any workflow (automated or manual):
    cd ~/konflux/submariner-operator-fbc
    ```
 
+4. **Release Complete:** Ensure the Submariner bundle release completed in
+   submariner-release-management (stage or prod) before updating the FBC.
+
 ## Automated Workflow (Recommended)
 
 For most use cases, use the automated script:
 
 ```bash
 # UPDATE: Rebuild existing version with new SHA (most common)
+# Use when: Konflux rebuilt the bundle with same version but new image SHA
 make update-bundle VERSION=0.21.2
 
-# ADD: New Y-stream version
+# ADD: Add new Y-stream version
+# Use when: First release of a new minor version (0.22.0, 0.23.0, etc.)
 make update-bundle VERSION=0.22.0
 
-# REPLACE: Skip broken version
+# REPLACE: Skip broken version in upgrade path
+# Use when: Version 0.21.1 has critical bug, release 0.21.2 to replace it
 make update-bundle VERSION=0.21.2 REPLACE=0.21.1
 
-# Auto-convert released bundles to production URLs
+# AUTO_CONVERT: Convert quay.io URLs to registry.redhat.io
+# Use when: Production release completed, update template URLs
 make update-bundle VERSION=0.21.2 AUTO_CONVERT=true
+
+# SNAPSHOT: Use specific snapshot (bypass auto-detection)
+# Use when: Auto-detection fails or you need a specific build
+make update-bundle VERSION=0.21.2 SNAPSHOT=submariner-0-21-xxxxx
 ```
 
 **What the script does automatically:**
 
-1. Finds latest passing snapshot from Konflux (or uses explicit `--snapshot`)
+1. Finds latest passing snapshot from Konflux (or uses `SNAPSHOT=` parameter)
 2. Detects scenario (UPDATE/ADD/REPLACE) based on catalog state
 3. Updates `catalog-template.yaml` with bundle and channel entries
 4. Rebuilds all 8 OCP catalogs (4.14-4.21)
@@ -73,6 +86,7 @@ Same as automated workflow (see above): cluster access and VPN disconnect.
 ```bash
 # For version 0.21.2, replace: 0.X → 0.21, 0-X-Y → 0-21-2, 0-X → 0-21
 # Change /stage/ to /prod/ if updating from prod release
+# NOTE: Replace 'dfarrell07' with your GitHub username or use 'stolostron' for official repo
 REPO=https://raw.githubusercontent.com/dfarrell07/submariner-release-management
 SNAPSHOT=$(curl -s \
   $REPO/refs/heads/main/releases/0.X/stage/submariner-0-X-Y-*.yaml \
@@ -203,7 +217,8 @@ for VERSION in 14 15 16 17 18 19 20 21; do
 done
 ```
 
-All scenarios should show `TestPassed`. Record snapshot names from output above for FBC release.
+All scenarios should show `TestPassed`. The snapshot names from the output above will be
+needed when creating the FBC release in submariner-release-management.
 
 ## Follow-up: Update to Production Bundle URL
 

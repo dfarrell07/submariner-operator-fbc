@@ -51,7 +51,7 @@ special cases or troubleshooting.
 
 ## Manual Workflow (Special Cases Only)
 
-## Prerequisites
+### Prerequisites
 
 - Prod release completed in submariner-release-management
 - Bundle already in catalog-template.yaml with quay.io URL
@@ -64,6 +64,7 @@ VERSION=0.21.2
 MINOR=${VERSION%.*}  # e.g., 0.21
 
 # Get prod bundle URL from release files
+# NOTE: Replace 'dfarrell07' with your GitHub username or use 'stolostron' for official repo
 REPO=https://raw.githubusercontent.com/dfarrell07/submariner-release-management
 PROD_URL=$(curl -s \
   $REPO/refs/heads/main/releases/${MINOR}/prod/submariner-${VERSION//./-}-*.yaml \
@@ -153,10 +154,11 @@ M  catalog-4-17/bundles/bundle-v${VERSION}.yaml
 M  catalog-4-18/bundles/bundle-v${VERSION}.yaml
 M  catalog-4-19/bundles/bundle-v${VERSION}.yaml
 M  catalog-4-20/bundles/bundle-v${VERSION}.yaml
+M  catalog-4-21/bundles/bundle-v${VERSION}.yaml
 ```
 
-**Note:** Example commit `8be62a2` has 7 files (pre-4-20). Current repo has 8 files: template +
-7 catalogs (4-14 through 4-20).
+**Note:** Example commit `8be62a2` has 7 files (pre-4-20, pre-4-21). Current repo has
+9 files: template + 8 catalogs (4-14 through 4-21).
 
 **IMPORTANT:** Catalog bundles should have **NO substantive changes**:
 
@@ -165,7 +167,7 @@ M  catalog-4-20/bundles/bundle-v${VERSION}.yaml
 
 **Why no URL changes in built catalogs?**
 
-Build script auto-converts all quay URLs → registry.redhat.io (`scripts/render-catalog.sh:137-141`):
+Build script auto-converts all quay URLs → registry.redhat.io (`scripts/render-catalog.sh:145`):
 
 | **Before this workflow**                     | **After this workflow**                                 |
 |----------------------------------------------|-------------------------------------------------------- |

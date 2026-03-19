@@ -2,6 +2,10 @@
 
 This repository manages the File-Based Catalog (FBC) for the Submariner operator across multiple OpenShift Container Platform (OCP) versions.
 
+**What is FBC?** File-Based Catalogs are the modern format for distributing Kubernetes operators via OLM
+(Operator Lifecycle Manager). Unlike legacy index images, FBCs use declarative YAML files to define operator
+bundles, channels, and upgrade paths, enabling GitOps workflows and easier multi-version support.
+
 ## Overview
 
 This repository contains the templates, scripts, and configurations to
@@ -9,23 +13,50 @@ generate and manage the Submariner operator catalog for OCP versions 4.14
 through 4.21. The catalog is maintained using automated workflows that handle
 bundle updates, version management, and multi-version catalog generation.
 
+## Repository Structure
+
+```text
+submariner-operator-fbc/
+├── catalog-template.yaml       # Source template for all catalogs
+├── catalog-4-14/ ... 4-21/     # Generated catalogs (8 OCP versions)
+├── scripts/
+│   ├── update-bundle.sh        # Main automation for bundle updates
+│   ├── generate-catalog-template.sh
+│   ├── render-catalog.sh
+│   └── format-yaml.sh
+├── build/
+│   └── build.sh                # Orchestrates catalog generation
+├── .agents/workflows/          # Detailed workflow documentation
+└── test/                       # Test scripts for catalog validation
+```
+
+**Key files:**
+
+- `catalog-template.yaml` - Single source of truth for all bundle definitions
+- `catalog-4-*/ directories` - Generated FBC directories (DO NOT EDIT manually)
+- `drop-versions.json` - Defines minimum Submariner version per OCP version
+
 ## Quick Start
 
 **Update catalog with a new bundle:**
 
 ```bash
-# Most common: Update existing version with new SHA
+# Most common: Update existing version with new SHA (rebuild after Konflux build)
 make update-bundle VERSION=0.23.1
 
-# Add new Y-stream version
+# Add new Y-stream version (first release of 0.24.x)
 make update-bundle VERSION=0.24.0
+
+# Skip broken version (release 0.23.2 in place of problematic 0.23.1)
+make update-bundle VERSION=0.23.2 REPLACE=0.23.1
 ```
 
 **Prerequisites:**
 
-- `oc` CLI logged into Konflux cluster
-- Disconnect from RH VPN (it blocks registry.redhat.io access)
+- `oc` CLI logged into Konflux cluster (for snapshot detection)
+- Disconnect from RH VPN (blocks registry.redhat.io access)
 - Run from repository root directory
+- Submariner bundle already released in submariner-release-management
 
 See [Catalog Management](#catalog-management) for detailed workflows and
 [`.agents/workflows/update-catalog.md`](.agents/workflows/update-catalog.md)
@@ -33,8 +64,17 @@ for complete documentation.
 
 ## Catalog Generation
 
-The primary script for building the catalogs is `build/build.sh`, which is invoked by the `make build-catalogs` command. This
-script orchestrates a series of helper scripts to perform the following steps:
+The `make build-catalogs` command builds File-Based Catalogs for all 8 supported OCP versions (4.14-4.21). It uses
+`build/build.sh` to orchestrate the build process:
+
+**High-level process:**
+
+1. Clean previous artifacts and generate version-specific templates
+2. Render and decompose catalogs for each OCP version
+3. Replace development URLs with production URLs
+4. Format and validate all YAML files
+
+**Detailed steps:**
 
 1. **Clean Previous Artifacts:** Before starting the build, any existing `catalog-*` directories from previous runs are removed to
    ensure a clean build environment.
@@ -61,6 +101,9 @@ The catalog is managed through automated workflows that update the
 for all supported OCP versions (4.14-4.21).
 
 ### Updating the Catalog
+
+**When to update:** After a Submariner bundle release completes (stage or prod) in the
+submariner-release-management repository.
 
 Use the `update-bundle` target to add or update operator bundles:
 
@@ -111,10 +154,10 @@ of the management scripts.
 The following `make` targets are available for testing:
 
 - `make test-scripts`: Runs the main test script at `test/test.sh`, which executes a series of tests for the catalog management
-  scripts.
-- `make validate-catalog`: Validates the generated catalogs using `opm` to ensure they are well-formed and all references are
+  scripts. Use `SKIP_AUTH_TESTS=true make test-scripts` for local testing without authentication.
+- `make validate-catalogs`: Validates the generated catalogs using `opm` to ensure they are well-formed and all references are
   correct.
-- `make test-image`: Builds, runs, and tests the catalog image. This includes verifying that the image can be served correctly and
+- `make test-images`: Builds, runs, and tests the catalog image. This includes verifying that the image can be served correctly and
   that the package list is accurate.
 
 These tests are automatically executed on every push and pull request via GitHub Actions.
