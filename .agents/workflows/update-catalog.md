@@ -51,7 +51,11 @@ Continue to [Step 4: Verify CI and Merge](#4-verify-ci-and-merge) for:
 
 ## Manual Workflow (Special Cases Only)
 
-Use this only for edge cases or automation troubleshooting. Prerequisites same as automated workflow above.
+Use this only for edge cases or automation troubleshooting.
+
+**Prerequisites:** Same as automated workflow (cluster access, VPN disconnect, repo root), plus:
+- Ability to manually fetch snapshots from release files
+- Comfort editing YAML files directly
 
 ## 1. Get Bundle Image and Snapshot
 
@@ -140,18 +144,19 @@ Note: File count may vary if older OCP versions prune the bundle.
 Create branch and commit:
 
 ```bash
-# Branch: X.Y-stage or X.Y-prod (example: 21.2-stage)
-git checkout -b X.Y-stage
+# Branch naming: <major>.<minor>-stage or <major>.<minor>-prod
+# Example for version 0.21.2: 21.2-stage
+git checkout -b 21.2-stage
 git add catalog-template.yaml catalog-4-*/
-git commit -s -m "Update catalog with bundle v0.X.Y stage" -m "Snapshot: submariner-0-X-xxxxx"
-git push origin X.Y-stage
+git commit -s -m "Update catalog with bundle v0.21.2 stage" -m "Snapshot: submariner-0-21-abc123"
+git push origin 21.2-stage
 ```
 
 Create pull request:
 
 ```bash
-gh pr create --title "Update catalog with bundle v0.X.Y stage" \
-  --body "Snapshot: submariner-0-X-xxxxx"
+gh pr create --title "Update catalog with bundle v0.21.2 stage" \
+  --body "Snapshot: submariner-0-21-abc123"
 ```
 
 ## 4. Verify CI and Merge
