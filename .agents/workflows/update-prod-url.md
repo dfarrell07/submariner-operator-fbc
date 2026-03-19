@@ -134,13 +134,13 @@ vi catalog-template.yaml
 sed -i "s|quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-${MINOR//./-}@sha256:${PROD_SHA}|registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:${PROD_SHA}|g" catalog-template.yaml
 ```
 
-## 3. Build and Validate Catalogs
+## 3. Build, Validate, and Test Catalogs
 
-Build catalogs (~2-5 min):
+Build, validate, and test catalogs (~2-5 min):
 
 ```bash
 cd ~/konflux/submariner-operator-fbc
-make build-catalogs validate-catalogs
+make build-catalogs validate-catalogs test-scripts
 ```
 
 **Expected changes** (`git status --short`):

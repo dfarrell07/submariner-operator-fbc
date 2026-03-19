@@ -95,10 +95,10 @@ grep -A4 "build-args" .tekton/submariner-fbc-${NEW}-push.yaml
 **Why:** The bot creates basic `.tekton/` files but doesn't know which catalog directory to build or
 which OPM version to use. Without these args, the build fails with "missing INPUT_DIR build argument".
 
-## 5. Validate and Commit
+## 5. Validate, Test, and Commit
 
 ```bash
-make validate-catalogs
+make validate-catalogs test-scripts
 
 # Commit fix ON TOP of bot's commit
 git add drop-versions.json catalog-${NEW}/ .tekton/submariner-fbc-${NEW}-*.yaml

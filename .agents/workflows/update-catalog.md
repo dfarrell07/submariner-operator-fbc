@@ -150,11 +150,11 @@ Update bundle `name` and `image`:
 
 ## 3. Build, Validate, Create PR
 
-Build and validate catalogs (~2-5 min):
+Build, validate, and test catalogs (~2-5 min):
 
 ```bash
 cd ~/konflux/submariner-operator-fbc
-make build-catalogs validate-catalogs
+make build-catalogs validate-catalogs test-scripts
 ```
 
 Verify expected file changes (`git status --short`):

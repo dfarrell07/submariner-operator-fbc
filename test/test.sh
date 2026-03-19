@@ -8,6 +8,9 @@ REPO_ROOT_DIR=$(realpath "${SCRIPT_DIR}/..")
 # Run from the repo root
 cd "${REPO_ROOT_DIR}"
 
+# Save starting commit to reset after tests (integration tests create commits)
+STARTING_COMMIT=$(git rev-parse HEAD)
+
 echo "### Running all tests... ###"
 echo ""
 
@@ -26,7 +29,7 @@ fi
 
 # Run integration tests
 echo "=== Integration Tests ==="
-for test_script in ./test/test-*.sh; do
+for test_script in ./test/integration/test-*.sh ./test/test-*.sh; do
   if [[ "$test_script" == "./test/test.sh" ]]; then
       continue
   fi
@@ -37,5 +40,9 @@ done
 
 echo ""
 echo "### All tests complete ###"
+
+# Reset to starting commit (integration tests create test commits)
+echo "Resetting to starting commit..."
+git reset --hard "$STARTING_COMMIT" > /dev/null 2>&1
 
 ./scripts/reset-test-environment.sh
