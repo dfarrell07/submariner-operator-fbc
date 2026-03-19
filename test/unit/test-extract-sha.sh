@@ -55,6 +55,12 @@ test_extract_sha_empty_digest() {
   assert_equals "" "$(extract_sha "quay.io/repo/image@sha256:")" "Empty digest returns empty"
 }
 
+test_extract_sha_uppercase_hex() {
+  local sha_upper="7A23EB13E0197B4EAB7A645FF18C1ABD63A39234C55C0E19B8C1C39AA2FE6E99"
+  local result=$(extract_sha "quay.io/repo/image@sha256:$sha_upper")
+  assert_equals "" "$result" "Uppercase hex not supported (regex requires lowercase)"
+}
+
 #------------------------------------------------------------------------------
 # Run Tests
 #------------------------------------------------------------------------------

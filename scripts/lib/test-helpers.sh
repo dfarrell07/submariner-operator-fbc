@@ -89,7 +89,7 @@ assert_exit_code() {
 # Parameters: $1 = fixture filename (default: fixture-0-21.yaml)
 setup_fixture() {
   local fixture_file="${1:-fixture-0-21.yaml}"
-  local repo_root="${REPO_ROOT_DIR:-$(realpath $(dirname ${BASH_SOURCE[0]})/../..)}"
+  local repo_root="${REPO_ROOT_DIR:-$(realpath "$(dirname "${BASH_SOURCE[0]}")/../..")}"
   cp "${repo_root}/test/fixtures/${fixture_file}" catalog-template.yaml
 }
 

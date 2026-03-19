@@ -80,4 +80,4 @@ test_get_bundle_image_not_exists() {
 # Run Tests
 #------------------------------------------------------------------------------
 
-run_tests "test_bundle_*"
+run_tests "test_*"

@@ -107,7 +107,12 @@ export -f make
 echo "Running UPDATE workflow for version 0.21.2..."
 echo ""
 
+# Capture BEFORE state (must be done BEFORE update runs)
 ORIGINAL_SHA=$(yq eval '.entries[] | select(.schema == "olm.bundle" and .name == "submariner.v0.21.2") | .image' catalog-template.yaml | grep -oP 'sha256:\K[a-f0-9]{64}')
+CHANNEL_BEFORE=$(yq eval '.entries[] | select(.schema == "olm.channel" and .name == "stable-0.21") | .entries[] | select(.name == "submariner.v0.21.2")' catalog-template.yaml)
+REPLACES_BEFORE=$(echo "$CHANNEL_BEFORE" | yq eval '.replaces' -)
+SKIP_RANGE_BEFORE=$(echo "$CHANNEL_BEFORE" | yq eval '.skipRange' -)
+
 echo "Original SHA: ${ORIGINAL_SHA:0:12}..."
 echo "New SHA:      abc123def456..."
 echo ""
@@ -121,13 +126,6 @@ echo ""
 echo ""
 echo "Verifying UPDATE workflow..."
 echo ""
-
-# Capture channel state BEFORE for comparison
-CHANNEL_BEFORE=$(yq eval '.entries[] | select(.schema == "olm.channel" and .name == "stable-0.21") | .entries[] | select(.name == "submariner.v0.21.2")' catalog-template.yaml)
-REPLACES_BEFORE=$(echo "$CHANNEL_BEFORE" | yq eval '.replaces' -)
-SKIP_RANGE_BEFORE=$(echo "$CHANNEL_BEFORE" | yq eval '.skipRange' -)
-
-# Run the update (already done above at line 115, this is post-update verification)
 
 # 1. Bundle SHA updated (core UPDATE behavior)
 NEW_SHA=$(yq eval '.entries[] | select(.schema == "olm.bundle" and .name == "submariner.v0.21.2") | .image' catalog-template.yaml | grep -oP 'sha256:\K[a-f0-9]{64}')
