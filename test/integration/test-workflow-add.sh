@@ -2,7 +2,11 @@
 #
 # test-workflow-add.sh - Integration test for ADD scenario
 #
-# Tests adding a new Y-stream version (e.g., 0.24.0).
+# Scenario: First release of a new Submariner minor version (e.g., 0.24.0).
+# Creates a new upgrade channel and bundle entry from scratch.
+#
+# Why it matters: New Y-stream releases require creating new channels with proper
+# skipRange and upgrade paths. Without this, users cannot upgrade to new versions.
 #
 
 set -euo pipefail

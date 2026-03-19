@@ -105,8 +105,9 @@ test_get_latest_channel_entry_exists() {
   setup_fixture
   local latest=$(get_latest_channel_entry "stable-0.21")
   cleanup_fixture
-  # Channel has entries in reverse order: v0.21.2, v0.21.0
-  # Latest should be the last one in the array: v0.21.0
+  # Channel entries define upgrade path: [newest] → [older] → [oldest]
+  # get_latest_channel_entry() returns the last element in the channel's entries array,
+  # which represents the tail/oldest version in the upgrade path (v0.21.0)
   assert_equals "submariner.v0.21.0" "$latest" "Latest entry in stable-0.21 is v0.21.0"
 }
 

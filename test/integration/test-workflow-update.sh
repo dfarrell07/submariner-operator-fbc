@@ -2,7 +2,12 @@
 #
 # test-workflow-update.sh - Integration test for UPDATE scenario
 #
-# Tests updating an existing bundle with a new SHA (40% of use cases).
+# Scenario: Konflux rebuilds an existing bundle version with a new image SHA.
+# This happens when the bundle manifest or operator code changes but the
+# Submariner version stays the same (e.g., 0.21.2 rebuilt with security patch).
+#
+# Why it matters: The FBC must track the latest bundle SHA to ensure operators
+# install the most recent build. This is the most common scenario (~40% of updates).
 #
 
 set -euo pipefail
@@ -76,7 +81,7 @@ make() {
   case "$1" in
     build-catalogs)
       mkdir -p catalog-4-{14,15,16,17,18,19,20,21}/{bundles,channels}
-      for v in 14 15 16 17 18 19 20; do
+      for v in 14 15 16 17 18 19 20 21; do
         cat > "catalog-4-$v/bundles/bundle-v0.21.2.yaml" <<BUNDLE
 schema: olm.bundle
 name: submariner.v0.21.2

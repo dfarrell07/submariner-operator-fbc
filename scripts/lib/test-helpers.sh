@@ -39,8 +39,17 @@ assert_equals() {
 
 # Assert exit code matches expected
 # Supports two calling patterns:
-#   2-param: assert_exit_code EXPECTED_CODE "description" - uses $? from previous command
-#   3-param: assert_exit_code EXPECTED_CODE ACTUAL_CODE "description" - uses explicit exit code
+#
+#   2-param: assert_exit_code EXPECTED_CODE "description"
+#     - Uses $? from the immediately previous command
+#     - Example: some_function; assert_exit_code 0 "function succeeded"
+#
+#   3-param: assert_exit_code EXPECTED_CODE ACTUAL_CODE "description"
+#     - Uses explicit exit code (useful when $? is already captured)
+#     - Example: some_function; code=$?; assert_exit_code 0 "$code" "function succeeded"
+#
+# Note: For 2-param usage, assert_exit_code must be called immediately after
+# the command to test, as $? is overwritten by each subsequent command.
 assert_exit_code() {
   local expected_code="$1"
   local prev_exit_code=$?  # Capture immediately before any other commands
@@ -71,27 +80,6 @@ assert_exit_code() {
   fi
 }
 
-# Assert command fails (returns non-zero)
-# Parameters: $1 = command to run, $2 = optional description
-# Note: Runs command with set +e to prevent script exit
-assert_fails() {
-  local description="${1:-}"
-
-  TESTS_RUN=$((TESTS_RUN + 1))
-
-  # Get the actual exit code from the command (already run, captured in $?)
-  local actual_code=$?
-
-  if [ "$actual_code" -ne 0 ]; then
-    TESTS_PASSED=$((TESTS_PASSED + 1))
-    echo "  ✓ ${description:-Command fails as expected}"
-    return 0
-  else
-    TESTS_FAILED=$((TESTS_FAILED + 1))
-    echo "  ✗ ${description:-Command should have failed but succeeded}"
-    return 1
-  fi
-}
 
 #------------------------------------------------------------------------------
 # File Assertions

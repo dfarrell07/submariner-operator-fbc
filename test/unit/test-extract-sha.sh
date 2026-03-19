@@ -25,9 +25,9 @@ test_extract_sha_valid_quay() {
 }
 
 test_extract_sha_valid_registry_redhat() {
-  local url="registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:abc123def4567890123456789012345678901234567890123456789012345678"
+  local url="registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:abc123def456789012345678901234567890123456789012345678901234abcd"
   local result=$(extract_sha "$url")
-  assert_equals "abc123def4567890123456789012345678901234567890123456789012345678" "$result" "Extract SHA from registry.redhat.io URL"
+  assert_equals "abc123def456789012345678901234567890123456789012345678901234abcd" "$result" "Extract SHA from registry.redhat.io URL"
 }
 
 test_extract_sha_no_sha_tag_based() {

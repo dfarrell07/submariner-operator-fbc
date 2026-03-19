@@ -2,7 +2,12 @@
 #
 # test-workflow-replace.sh - Integration test for REPLACE scenario
 #
-# Tests replacing a problematic version by skipping it in the upgrade path.
+# Scenario: A released version has critical bugs and must be skipped in the
+# upgrade path. The next version (e.g., 0.21.3) replaces the broken one (0.21.2)
+# by updating skipRange to jump over it.
+#
+# Why it matters: Prevents users from installing broken versions while preserving
+# upgrade continuity. The broken version is removed from the catalog entirely.
 #
 
 set -euo pipefail
