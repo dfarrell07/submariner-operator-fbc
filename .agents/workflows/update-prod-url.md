@@ -9,8 +9,9 @@ registry.redhat.io URLs to prevent build failures when workspace URLs expire.
 
 **Priority:** Medium (complete within days/weeks after prod release, not immediately critical)
 
-**Note:** The `render-catalog.sh` script auto-converts quay.io → registry.redhat.io during builds. This workflow
-updates the template source to match generated output, preventing future failures when temporary URLs expire.
+**Context:** Bundles added from Konflux stage/pre-release builds use temporary quay.io workspace URLs. The
+`render-catalog.sh` script auto-converts these to registry.redhat.io during catalog builds. This workflow updates
+the template source to match generated output, preventing future failures when temporary quay.io URLs expire.
 
 ## Automated Workflow (Recommended)
 
@@ -157,7 +158,14 @@ failures when quay.io URLs expire.
 
 Verify minimal changes:
 - `git diff` shows only formatting/reordering (no URL changes in built catalogs)
-- Each bundle file: `2 insertions(+), 2 deletions(-)` (relatedImages list reordered)
+- Each bundle file: `2 insertions(+), 2 deletions(-)` - bundle image moved in relatedImages list:
+  ```diff
+   relatedImages:
+  -  - image: registry.redhat.io/.../submariner-operator-bundle@sha256:...
+     - image: registry.redhat.io/.../lighthouse-agent-rhel9@sha256:...
+     ...
+  +  - image: registry.redhat.io/.../submariner-operator-bundle@sha256:...
+  ```
 - If you see URL changes or content differences, stop and investigate.
 
 ## 4. Create PR
