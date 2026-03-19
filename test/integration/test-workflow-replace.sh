@@ -13,11 +13,13 @@ REPO_ROOT_DIR=$(realpath "${SCRIPT_DIR}/../..")
 source "${REPO_ROOT_DIR}/scripts/lib/test-helpers.sh"
 
 cd "${REPO_ROOT_DIR}"
-./scripts/reset-test-environment.sh
 
 echo ""
 echo "=== Integration Test: REPLACE Workflow ==="
 echo ""
+
+# Setup: Copy fixture to catalog-template.yaml
+cp test/fixtures/fixture-0-21.yaml catalog-template.yaml
 
 #------------------------------------------------------------------------------
 # Mocks

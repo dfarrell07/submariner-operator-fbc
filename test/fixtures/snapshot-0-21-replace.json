@@ -1,0 +1,22 @@
+{
+  "apiVersion": "appstudio.redhat.com/v1alpha1",
+  "kind": "Snapshot",
+  "metadata": {
+    "name": "submariner-0-21-def456",
+    "namespace": "submariner-tenant",
+    "creationTimestamp": "2026-03-19T12:00:00Z",
+    "annotations": {
+      "pac.test.appstudio.openshift.io/event-type": "push",
+      "test.appstudio.openshift.io/status": "[{\"scenario\":\"submariner-fbc-4-20-operator\",\"status\":\"TestPassed\"},{\"scenario\":\"submariner-fbc-4-20-standard\",\"status\":\"TestPassed\"}]"
+    }
+  },
+  "spec": {
+    "application": "submariner",
+    "components": [
+      {
+        "name": "submariner-bundle-0-21",
+        "containerImage": "quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-21@sha256:1112223334445556667778889990000aaabbbcccdddeeefff000111222333444"
+      }
+    ]
+  }
+}

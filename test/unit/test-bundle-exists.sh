@@ -39,34 +39,25 @@ test_bundle_exists_true() {
 
 test_bundle_exists_false() {
   setup_fixture
-  set +e
-  bundle_exists_in_template "submariner.v0.99.0"
-  local exit_code=$?
-  set -e
+  local exit_code=0
+  bundle_exists_in_template "submariner.v0.99.0" || exit_code=$?
   cleanup_fixture
-  [ $exit_code -eq 1 ]
-  assert_exit_code 0 "Bundle v0.99.0 does not exist"
+  assert_exit_code 1 "$exit_code" "Bundle v0.99.0 does not exist"
 }
 
 test_bundle_exists_empty_name() {
   setup_fixture
-  set +e
-  bundle_exists_in_template ""
-  local exit_code=$?
-  set -e
+  local exit_code=0
+  bundle_exists_in_template "" || exit_code=$?
   cleanup_fixture
-  [ $exit_code -eq 1 ]
-  assert_exit_code 0 "Empty bundle name returns error"
+  assert_exit_code 1 "$exit_code" "Empty bundle name returns error"
 }
 
 test_bundle_exists_no_file() {
   rm -f catalog-template.yaml
-  set +e
-  bundle_exists_in_template "submariner.v0.21.0"
-  local exit_code=$?
-  set -e
-  [ $exit_code -eq 1 ]
-  assert_exit_code 0 "Missing catalog-template.yaml returns error"
+  local exit_code=0
+  bundle_exists_in_template "submariner.v0.21.0" || exit_code=$?
+  assert_exit_code 1 "$exit_code" "Missing catalog-template.yaml returns error"
 }
 
 #------------------------------------------------------------------------------
@@ -75,27 +66,15 @@ test_bundle_exists_no_file() {
 
 test_get_bundle_entry_exists() {
   setup_fixture
-  local entry
-  entry=$(get_bundle_entry "submariner.v0.21.0")
+  local entry=$(get_bundle_entry "submariner.v0.21.0")
   cleanup_fixture
-
-  # Verify entry is not empty
-  if [ -z "$entry" ]; then
-    TESTS_RUN=$((TESTS_RUN + 1))
-    TESTS_FAILED=$((TESTS_FAILED + 1))
-    echo "  ✗ get_bundle_entry returns non-empty for existing bundle"
-    return 1
-  fi
-
-  TESTS_RUN=$((TESTS_RUN + 1))
-  TESTS_PASSED=$((TESTS_PASSED + 1))
-  echo "  ✓ get_bundle_entry returns non-empty for existing bundle"
+  [ -n "$entry" ]
+  assert_exit_code 0 "get_bundle_entry returns non-empty for existing bundle"
 }
 
 test_get_bundle_entry_not_exists() {
   setup_fixture
-  local entry
-  entry=$(get_bundle_entry "submariner.v0.99.0")
+  local entry=$(get_bundle_entry "submariner.v0.99.0")
   cleanup_fixture
   assert_equals "" "$entry" "get_bundle_entry returns empty for non-existent bundle"
 }
@@ -106,42 +85,25 @@ test_get_bundle_entry_not_exists() {
 
 test_get_bundle_image_exists() {
   setup_fixture
-  local image
-  image=$(get_bundle_image "submariner.v0.21.0")
+  local image=$(get_bundle_image "submariner.v0.21.0")
   cleanup_fixture
-
-  # Verify image contains expected SHA
-  if [[ "$image" != *"sha256:7a23eb13e0197b4eab7a645ff18c1abd63a39234c55c0e19b8c1c39aa2fe6e99"* ]]; then
-    TESTS_RUN=$((TESTS_RUN + 1))
-    TESTS_FAILED=$((TESTS_FAILED + 1))
-    echo "  ✗ get_bundle_image returns correct image URL"
-    echo "    Expected SHA: 7a23eb13e0197b4eab7a645ff18c1abd63a39234c55c0e19b8c1c39aa2fe6e99"
-    echo "    Actual image: $image"
-    return 1
-  fi
-
-  TESTS_RUN=$((TESTS_RUN + 1))
-  TESTS_PASSED=$((TESTS_PASSED + 1))
-  echo "  ✓ get_bundle_image returns correct image URL"
+  [[ "$image" == *"sha256:7a23eb13e0197b4eab7a645ff18c1abd63a39234c55c0e19b8c1c39aa2fe6e99"* ]]
+  assert_exit_code 0 "get_bundle_image returns correct image URL"
 }
 
 test_get_bundle_image_not_exists() {
   setup_fixture
-  local image
-  image=$(get_bundle_image "submariner.v0.99.0")
+  local image=$(get_bundle_image "submariner.v0.99.0")
   cleanup_fixture
   assert_equals "" "$image" "get_bundle_image returns empty for non-existent bundle"
 }
 
 test_get_bundle_image_empty_name() {
   setup_fixture
-  set +e
-  get_bundle_image "" 2>/dev/null
-  local exit_code=$?
-  set -e
+  local exit_code=0
+  get_bundle_image "" 2>/dev/null || exit_code=$?
   cleanup_fixture
-  [ $exit_code -eq 1 ]
-  assert_exit_code 0 "get_bundle_image returns error for empty name"
+  assert_exit_code 1 "$exit_code" "get_bundle_image returns error for empty name"
 }
 
 #------------------------------------------------------------------------------

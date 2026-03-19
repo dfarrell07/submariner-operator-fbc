@@ -38,12 +38,23 @@ assert_equals() {
 }
 
 # Assert exit code matches expected
-# Parameters: $1 = expected exit code, $2 = optional description
-# Note: Must be called immediately after the command to test
+# Supports two calling patterns:
+#   2-param: assert_exit_code EXPECTED_CODE "description" - uses $? from previous command
+#   3-param: assert_exit_code EXPECTED_CODE ACTUAL_CODE "description" - uses explicit exit code
 assert_exit_code() {
   local expected_code="$1"
-  local actual_code=$?
-  local description="${2:-}"
+  local prev_exit_code=$?  # Capture immediately before any other commands
+  local actual_code
+  local description
+
+  # Detect calling pattern: if $2 is numeric AND $3 exists, use 3-param form
+  if [[ "${2:-}" =~ ^[0-9]+$ ]] && [ -n "${3:-}" ]; then
+    actual_code="$2"
+    description="$3"
+  else
+    actual_code=$prev_exit_code
+    description="${2:-}"
+  fi
 
   TESTS_RUN=$((TESTS_RUN + 1))
 

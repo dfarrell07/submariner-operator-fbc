@@ -42,20 +42,17 @@ normalize_version() {
 #------------------------------------------------------------------------------
 
 test_normalize_version_with_v_prefix() {
-  local result
-  result=$(normalize_version "v0.21.2")
+  local result=$(normalize_version "v0.21.2")
   assert_equals "0.21.2" "$result" "Strip 'v' prefix from v0.21.2"
 }
 
 test_normalize_version_without_v_prefix() {
-  local result
-  result=$(normalize_version "0.21.2")
+  local result=$(normalize_version "0.21.2")
   assert_equals "0.21.2" "$result" "No change for version without 'v' prefix"
 }
 
 test_normalize_version_empty_string() {
-  local result
-  result=$(normalize_version "")
+  local result=$(normalize_version "")
   assert_equals "" "$result" "Empty string remains empty"
 }
 
@@ -64,20 +61,17 @@ test_normalize_version_empty_string() {
 #------------------------------------------------------------------------------
 
 test_extract_ystream_0_21_2() {
-  local result
-  result=$(extract_ystream "0.21.2")
+  local result=$(extract_ystream "0.21.2")
   assert_equals "0.21" "$result" "Extract Y-stream from 0.21.2"
 }
 
 test_extract_ystream_0_18_0() {
-  local result
-  result=$(extract_ystream "0.18.0")
+  local result=$(extract_ystream "0.18.0")
   assert_equals "0.18" "$result" "Extract Y-stream from 0.18.0"
 }
 
 test_extract_ystream_0_99_99() {
-  local result
-  result=$(extract_ystream "0.99.99")
+  local result=$(extract_ystream "0.99.99")
   assert_equals "0.99" "$result" "Extract Y-stream from 0.99.99"
 }
 
@@ -86,20 +80,17 @@ test_extract_ystream_0_99_99() {
 #------------------------------------------------------------------------------
 
 test_ystream_to_dash_0_21() {
-  local result
-  result=$(ystream_to_dash "0.21")
+  local result=$(ystream_to_dash "0.21")
   assert_equals "0-21" "$result" "Convert 0.21 to dashed format"
 }
 
 test_ystream_to_dash_0_18() {
-  local result
-  result=$(ystream_to_dash "0.18")
+  local result=$(ystream_to_dash "0.18")
   assert_equals "0-18" "$result" "Convert 0.18 to dashed format"
 }
 
 test_ystream_to_dash_0_99() {
-  local result
-  result=$(ystream_to_dash "0.99")
+  local result=$(ystream_to_dash "0.99")
   assert_equals "0-99" "$result" "Convert 0.99 to dashed format"
 }
 
@@ -119,13 +110,11 @@ test_version_processing_pipeline() {
   assert_exit_code 0 "Step 2: Validate 0.21.2"
 
   # Step 3: Extract Y-stream
-  local ystream
-  ystream=$(extract_ystream "$version")
+  local ystream=$(extract_ystream "$version")
   assert_equals "0.21" "$ystream" "Step 3: Extract Y-stream 0.21.2 → 0.21"
 
   # Step 4: Convert to dash
-  local ystream_dash
-  ystream_dash=$(ystream_to_dash "$ystream")
+  local ystream_dash=$(ystream_to_dash "$ystream")
   assert_equals "0-21" "$ystream_dash" "Step 4: Convert to dash 0.21 → 0-21"
 }
 
@@ -137,8 +126,9 @@ test_version_processing_invalid_version() {
   assert_equals "1.0.0" "$version" "Normalize v1.0.0 → 1.0.0"
 
   # Step 2: Validate (should fail)
-  validate_version_format "$version" 2>/dev/null
-  assert_exit_code 1 "Validation fails for invalid major version"
+  local exit_code=0
+  validate_version_format "$version" 2>/dev/null || exit_code=$?
+  assert_exit_code 1 "$exit_code" "Validation fails for invalid major version"
 }
 
 #------------------------------------------------------------------------------

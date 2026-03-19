@@ -43,34 +43,25 @@ test_channel_exists_true() {
 
 test_channel_exists_false() {
   setup_fixture
-  set +e
-  channel_exists "stable-0.99"
-  local exit_code=$?
-  set -e
+  local exit_code=0
+  channel_exists "stable-0.99" || exit_code=$?
   cleanup_fixture
-  [ $exit_code -eq 1 ]
-  assert_exit_code 0 "Channel stable-0.99 does not exist"
+  assert_exit_code 1 "$exit_code" "Channel stable-0.99 does not exist"
 }
 
 test_channel_exists_empty_name() {
   setup_fixture
-  set +e
-  channel_exists ""
-  local exit_code=$?
-  set -e
+  local exit_code=0
+  channel_exists "" || exit_code=$?
   cleanup_fixture
-  [ $exit_code -eq 1 ]
-  assert_exit_code 0 "Empty channel name returns error"
+  assert_exit_code 1 "$exit_code" "Empty channel name returns error"
 }
 
 test_channel_exists_no_file() {
   rm -f catalog-template.yaml
-  set +e
-  channel_exists "stable-0.21"
-  local exit_code=$?
-  set -e
-  [ $exit_code -eq 1 ]
-  assert_exit_code 0 "Missing catalog-template.yaml returns error"
+  local exit_code=0
+  channel_exists "stable-0.21" || exit_code=$?
+  assert_exit_code 1 "$exit_code" "Missing catalog-template.yaml returns error"
 }
 
 #------------------------------------------------------------------------------
@@ -79,37 +70,31 @@ test_channel_exists_no_file() {
 
 test_get_channel_entry_count_two_entries() {
   setup_fixture
-  local count
-  count=$(get_channel_entry_count "stable-0.21")
+  local count=$(get_channel_entry_count "stable-0.21")
   cleanup_fixture
   assert_equals "2" "$count" "Channel stable-0.21 has 2 entries"
 }
 
 test_get_channel_entry_count_empty_channel() {
   setup_empty_channel_fixture
-  local count
-  count=$(get_channel_entry_count "stable-0.22")
+  local count=$(get_channel_entry_count "stable-0.22")
   cleanup_fixture
   assert_equals "0" "$count" "Empty channel stable-0.22 has 0 entries"
 }
 
 test_get_channel_entry_count_not_exists() {
   setup_fixture
-  local count
-  count=$(get_channel_entry_count "stable-0.99")
+  local count=$(get_channel_entry_count "stable-0.99")
   cleanup_fixture
   assert_equals "" "$count" "Non-existent channel returns empty string"
 }
 
 test_get_channel_entry_count_empty_name() {
   setup_fixture
-  set +e
-  get_channel_entry_count "" 2>/dev/null
-  local exit_code=$?
-  set -e
+  local exit_code=0
+  get_channel_entry_count "" 2>/dev/null || exit_code=$?
   cleanup_fixture
-  [ $exit_code -eq 1 ]
-  assert_exit_code 0 "Empty channel name returns error"
+  assert_exit_code 1 "$exit_code" "Empty channel name returns error"
 }
 
 #------------------------------------------------------------------------------
@@ -118,8 +103,7 @@ test_get_channel_entry_count_empty_name() {
 
 test_get_latest_channel_entry_exists() {
   setup_fixture
-  local latest
-  latest=$(get_latest_channel_entry "stable-0.21")
+  local latest=$(get_latest_channel_entry "stable-0.21")
   cleanup_fixture
   # Channel has entries in reverse order: v0.21.2, v0.21.0
   # Latest should be the last one in the array: v0.21.0
@@ -128,29 +112,24 @@ test_get_latest_channel_entry_exists() {
 
 test_get_latest_channel_entry_empty_channel() {
   setup_empty_channel_fixture
-  local latest
-  latest=$(get_latest_channel_entry "stable-0.22")
+  local latest=$(get_latest_channel_entry "stable-0.22")
   cleanup_fixture
   assert_equals "" "$latest" "Empty channel returns empty string (not 'null')"
 }
 
 test_get_latest_channel_entry_not_exists() {
   setup_fixture
-  local latest
-  latest=$(get_latest_channel_entry "stable-0.99")
+  local latest=$(get_latest_channel_entry "stable-0.99")
   cleanup_fixture
   assert_equals "" "$latest" "Non-existent channel returns empty string"
 }
 
 test_get_latest_channel_entry_empty_name() {
   setup_fixture
-  set +e
-  get_latest_channel_entry "" 2>/dev/null
-  local exit_code=$?
-  set -e
+  local exit_code=0
+  get_latest_channel_entry "" 2>/dev/null || exit_code=$?
   cleanup_fixture
-  [ $exit_code -eq 1 ]
-  assert_exit_code 0 "Empty channel name returns error"
+  assert_exit_code 1 "$exit_code" "Empty channel name returns error"
 }
 
 #------------------------------------------------------------------------------

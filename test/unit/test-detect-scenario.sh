@@ -35,9 +35,6 @@ cleanup_fixture() {
 # Helper function to detect scenario based on catalog state
 #------------------------------------------------------------------------------
 
-# Simplified scenario detection logic (no globals, testable)
-# Parameters: $1 = bundle name, $2 = channel name, $3 = replace version (optional)
-# Returns: Scenario string (ADD, UPDATE, REPLACE, ERROR)
 detect_scenario_logic() {
   local bundle_name="$1"
   local channel_name="$2"
@@ -46,21 +43,16 @@ detect_scenario_logic() {
   local bundle_exists=""
   local channel_bundle_exists=""
 
-  # Check if bundle exists in bundles section
   if bundle_exists_in_template "$bundle_name"; then
     bundle_exists="yes"
   fi
 
-  # Check if bundle exists in channel
-  local channel_entry
-  channel_entry=$(yq eval ".entries[] | select(.schema == \"olm.channel\" and .name == \"$channel_name\") | .entries[] | select(.name == \"$bundle_name\") | .name" catalog-template.yaml)
+  local channel_entry=$(yq eval ".entries[] | select(.schema == \"olm.channel\" and .name == \"$channel_name\") | .entries[] | select(.name == \"$bundle_name\") | .name" catalog-template.yaml)
   if [ -n "$channel_entry" ]; then
     channel_bundle_exists="yes"
   fi
 
-  # Scenario detection
   if [ -n "$replace_version" ]; then
-    # REPLACE scenario requested
     local old_bundle="submariner.v${replace_version}"
     if ! bundle_exists_in_template "$old_bundle"; then
       echo "ERROR"
@@ -87,8 +79,7 @@ detect_scenario_logic() {
 
 test_scenario_add_new_version() {
   setup_0_21_fixture
-  local scenario
-  scenario=$(detect_scenario_logic "submariner.v0.22.0" "stable-0.22" "")
+  local scenario=$(detect_scenario_logic "submariner.v0.22.0" "stable-0.22" "")
   cleanup_fixture
   assert_equals "ADD" "$scenario" "Detect ADD for new version not in catalog"
 }
@@ -99,8 +90,7 @@ test_scenario_add_new_version() {
 
 test_scenario_update_existing_version() {
   setup_0_21_fixture
-  local scenario
-  scenario=$(detect_scenario_logic "submariner.v0.21.2" "stable-0.21" "")
+  local scenario=$(detect_scenario_logic "submariner.v0.21.2" "stable-0.21" "")
   cleanup_fixture
   assert_equals "UPDATE" "$scenario" "Detect UPDATE for existing version in catalog and channel"
 }
@@ -111,48 +101,25 @@ test_scenario_update_existing_version() {
 
 test_scenario_replace_valid() {
   setup_0_21_fixture
-  local scenario
-  scenario=$(detect_scenario_logic "submariner.v0.21.3" "stable-0.21" "0.21.2")
+  local scenario=$(detect_scenario_logic "submariner.v0.21.3" "stable-0.21" "0.21.2")
   cleanup_fixture
   assert_equals "REPLACE" "$scenario" "Detect REPLACE when old version exists and new doesn't"
 }
 
 test_scenario_replace_old_not_exists() {
   setup_0_21_fixture
-  set +e
-  detect_scenario_logic "submariner.v0.21.3" "stable-0.21" "0.21.99" 2>/dev/null
-  local result=$?
-  set -e
+  local exit_code=0
+  detect_scenario_logic "submariner.v0.21.3" "stable-0.21" "0.21.99" 2>/dev/null || exit_code=$?
   cleanup_fixture
-  if [ "$result" -ne 0 ]; then
-    TESTS_RUN=$((TESTS_RUN + 1))
-    TESTS_PASSED=$((TESTS_PASSED + 1))
-    echo "  ✓ REPLACE fails when old version doesn't exist"
-  else
-    TESTS_RUN=$((TESTS_RUN + 1))
-    TESTS_FAILED=$((TESTS_FAILED + 1))
-    echo "  ✗ REPLACE fails when old version doesn't exist"
-    return 1
-  fi
+  assert_exit_code 1 "$exit_code" "REPLACE fails when old version doesn't exist"
 }
 
 test_scenario_replace_new_exists() {
   setup_0_21_fixture
-  set +e
-  detect_scenario_logic "submariner.v0.21.2" "stable-0.21" "0.21.0" 2>/dev/null
-  local result=$?
-  set -e
+  local exit_code=0
+  detect_scenario_logic "submariner.v0.21.2" "stable-0.21" "0.21.0" 2>/dev/null || exit_code=$?
   cleanup_fixture
-  if [ "$result" -ne 0 ]; then
-    TESTS_RUN=$((TESTS_RUN + 1))
-    TESTS_PASSED=$((TESTS_PASSED + 1))
-    echo "  ✓ REPLACE fails when new version already exists"
-  else
-    TESTS_RUN=$((TESTS_RUN + 1))
-    TESTS_FAILED=$((TESTS_FAILED + 1))
-    echo "  ✗ REPLACE fails when new version already exists"
-    return 1
-  fi
+  assert_exit_code 1 "$exit_code" "REPLACE fails when new version already exists"
 }
 
 #------------------------------------------------------------------------------
@@ -161,24 +128,11 @@ test_scenario_replace_new_exists() {
 
 test_scenario_error_bundle_exists_but_not_in_channel() {
   setup_0_21_fixture
-  # Add a bundle but not to channel (simulate inconsistent state)
   yq eval '.entries += [{"name": "submariner.v0.21.5", "image": "test", "schema": "olm.bundle"}]' -i catalog-template.yaml
-
-  set +e
-  detect_scenario_logic "submariner.v0.21.5" "stable-0.21" "" 2>/dev/null
-  local result=$?
-  set -e
+  local exit_code=0
+  detect_scenario_logic "submariner.v0.21.5" "stable-0.21" "" 2>/dev/null || exit_code=$?
   cleanup_fixture
-  if [ "$result" -ne 0 ]; then
-    TESTS_RUN=$((TESTS_RUN + 1))
-    TESTS_PASSED=$((TESTS_PASSED + 1))
-    echo "  ✓ Detect ERROR for inconsistent state (bundle exists but not in channel)"
-  else
-    TESTS_RUN=$((TESTS_RUN + 1))
-    TESTS_FAILED=$((TESTS_FAILED + 1))
-    echo "  ✗ Detect ERROR for inconsistent state (bundle exists but not in channel)"
-    return 1
-  fi
+  assert_exit_code 1 "$exit_code" "ERROR for inconsistent state (bundle exists but not in channel)"
 }
 
 #------------------------------------------------------------------------------
