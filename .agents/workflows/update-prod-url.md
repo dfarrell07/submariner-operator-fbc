@@ -208,7 +208,7 @@ Wait for CI checks (~5-15 min):
 gh pr checks
 ```
 
-All checks should pass (FBC builds for 4-16 through 4-20).
+All checks should pass (FBC builds for 4-14 through 4-21).
 
 Merge when passing:
 

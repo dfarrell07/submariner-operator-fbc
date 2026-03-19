@@ -146,7 +146,7 @@ Wait for CI checks to complete (~5-15 min), then verify:
 gh pr checks
 ```
 
-CI tests FBC builds for OCP versions 4-16 through 4-20 with multiple scenarios (operator, standard). All checks must pass.
+CI tests FBC builds for OCP versions 4-14 through 4-21 with multiple scenarios (operator, standard). All checks must pass.
 
 Merge when passing:
 
@@ -161,7 +161,7 @@ Wait for Konflux builds (~15-30 min after merge).
 Verify OCP versions show `TestPassed`:
 
 ```bash
-for VERSION in 16 17 18 19 20; do
+for VERSION in 14 15 16 17 18 19 20 21; do
   SNAPSHOT=$(oc get snapshots -n submariner-tenant \
     --sort-by=.metadata.creationTimestamp \
     | grep "^submariner-fbc-4-$VERSION" | tail -1 | awk '{print $1}')
