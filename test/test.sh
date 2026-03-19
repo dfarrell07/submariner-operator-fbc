@@ -45,4 +45,4 @@ echo "### All tests complete ###"
 echo "Resetting to starting commit..."
 git reset --hard "$STARTING_COMMIT" > /dev/null 2>&1
 
-./scripts/reset-test-environment.sh
+./scripts/reset-test-environment.sh "$STARTING_COMMIT"
