@@ -68,8 +68,10 @@ previous catalog (e.g., `catalog-4-20`) and include only bundles >= MIN_SUB vers
 
 ## 4. Fix Tekton Build Args
 
-The bot's `.tekton/` files are missing required `build-args`. Add this block after `value: catalog.Dockerfile`
-and before `pipelineSpec:` in both files:
+**Why:** The bot creates basic `.tekton/` files but doesn't know which catalog directory to build or which OPM
+version to use. Without `build-args`, the build fails with "missing INPUT_DIR build argument".
+
+Add this block after `value: catalog.Dockerfile` and before `pipelineSpec:` in both `.tekton/` files:
 
 ```yaml
   - name: build-args
@@ -78,22 +80,15 @@ and before `pipelineSpec:` in both files:
     - OPM_IMAGE=registry.redhat.io/openshift4/ose-operator-registry-rhel9:v4.21  # ← Use your ${NEW_DOT}
 ```
 
-Edit both files:
+Edit and verify:
 
 ```bash
-# Reference working file for exact placement
-grep -B2 -A6 "dockerfile" .tekton/submariner-fbc-4-20-push.yaml | head -10
-
-# Edit both files - add build-args block after "value: catalog.Dockerfile" line
-vim .tekton/submariner-fbc-${NEW}-push.yaml
-vim .tekton/submariner-fbc-${NEW}-pull-request.yaml
+# Edit both files
+vim .tekton/submariner-fbc-${NEW}-push.yaml .tekton/submariner-fbc-${NEW}-pull-request.yaml
 
 # Verify
 grep -A4 "build-args" .tekton/submariner-fbc-${NEW}-push.yaml
 ```
-
-**Why:** The bot creates basic `.tekton/` files but doesn't know which catalog directory to build or
-which OPM version to use. Without these args, the build fails with "missing INPUT_DIR build argument".
 
 ## 5. Validate, Test, and Commit
 
@@ -123,11 +118,18 @@ git log --oneline -2
 
 ## 6. Merge the Fixed PR
 
-Wait for CI to pass, then merge:
+Wait for CI checks (~5-15 min), then verify:
 
 ```bash
-gh pr view  # Check status
-gh pr merge --squash  # Merge when ready
+gh pr checks
+```
+
+CI tests FBC builds for new OCP version. All checks must pass.
+
+Merge when passing:
+
+```bash
+gh pr merge --squash
 ```
 
 ## 7. Update Workflow Docs (this repo)
