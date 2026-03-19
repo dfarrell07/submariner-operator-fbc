@@ -8,6 +8,36 @@ fi
 
 OPM_IMAGE="quay.io/operator-framework/opm:latest"
 
+# Retry command up to 3 times with exponential backoff
+# Handles transient registry 503 errors that podman/skopeo retry but opm doesn't
+retry_command() {
+    local max_attempts=3
+    local timeout=2
+    local attempt=1
+    local exitCode=0
+
+    while [ $attempt -le $max_attempts ]; do
+        set +e
+        "$@"
+        exitCode=$?
+        set -e
+
+        if [ $exitCode -eq 0 ]; then
+            return 0
+        fi
+
+        if [ $attempt -lt $max_attempts ]; then
+            echo "    --> Attempt $attempt/$max_attempts failed (exit $exitCode). Retrying in ${timeout}s..."
+            sleep $timeout
+            timeout=$((timeout * 2))
+        fi
+        attempt=$((attempt + 1))
+    done
+
+    echo "    --> ERROR: Command failed after $max_attempts attempts"
+    return $exitCode
+}
+
 # Render older catalogs (OCP <= 4.16)
 echo "--> Rendering catalogs for OCP <= 4.16..."
 echo "    (These versions do not require any special rendering flags.)"
@@ -25,7 +55,7 @@ for catalog_template in ${old_catalog_templates}; do
   # For me, I have to be on my non-RH VPN for it to work (not RH VPN or no VPN).
   if grep -q "registry.redhat.io" "${catalog_template}"; then
     echo "    --> Found registry.redhat.io URL, using local opm with auth..."
-    DOCKER_CONFIG=~/.docker/ ./bin/opm alpha render-template basic "${catalog_template}" -o=yaml > "${output_catalog}"
+    retry_command bash -c "DOCKER_CONFIG=~/.docker/ ./bin/opm alpha render-template basic '${catalog_template}' -o=yaml > '${output_catalog}'"
   else
     echo "    --> No private registries detected, using podman..."
     podman run --rm -v "$(pwd)":/work:z -v /etc/containers:/etc/containers:ro -w /work "${OPM_IMAGE}" \
@@ -54,7 +84,7 @@ for catalog_template in ${new_catalog_templates}; do
   # For me, I have to be on my non-RH VPN for it to work (not RH VPN or no VPN).
   if grep -q "registry.redhat.io" "${catalog_template}"; then
     echo "    --> Found registry.redhat.io URL, using local opm with auth..."
-    DOCKER_CONFIG=~/.docker/ ./bin/opm alpha render-template basic "${catalog_template}" -o=yaml --migrate-level=bundle-object-to-csv-metadata > "${output_catalog}"
+    retry_command bash -c "DOCKER_CONFIG=~/.docker/ ./bin/opm alpha render-template basic '${catalog_template}' -o=yaml --migrate-level=bundle-object-to-csv-metadata > '${output_catalog}'"
   else
     echo "    --> No private registries detected, using podman..."
     podman run --rm -v "$(pwd)":/work:z -v /etc/containers:/etc/containers:ro -w /work "${OPM_IMAGE}" \
@@ -123,13 +153,14 @@ done
 
 echo "--> Decomposition complete."
 
-# Use oldest catalog to populate bundle names for reference
-oldest_catalog=$(find catalog-* -type d | head -1)
-
-for bundle in "${oldest_catalog}"/bundles/*.yaml; do
-  bundle_image=$(yq '.image' "${bundle}")
-  bundle_name=$(yq '.name' "${bundle}")
-done
+# Use oldest catalog to populate bundle names for reference (currently unused)
+# oldest_catalog=$(find catalog-* -type d | head -1)
+# shopt -s nullglob
+# for bundle in "${oldest_catalog}"/bundles/*.yaml; do
+#   bundle_image=$(yq '.image' "${bundle}")
+#   bundle_name=$(yq '.name' "${bundle}")
+# done
+# shopt -u nullglob
 
 echo "--> Sorting the main catalog-template.yaml file..."
 # Sort catalog
@@ -141,6 +172,16 @@ yq '.entries |=
 
 echo "--> Replacing development image URLs with production URLs..."
 # Replace the Konflux images with production images
-for file in catalog-*/bundles/*.yaml; do
-  sed -i -E 's%quay.io/redhat-user-workloads/[^:@]+%registry.redhat.io/rhacm2/submariner-operator-bundle%g' "${file}"
-done
+# Use nullglob to handle case where no bundles exist
+shopt -s nullglob
+bundle_files=(catalog-*/bundles/*.yaml)
+shopt -u nullglob
+
+if [ ${#bundle_files[@]} -eq 0 ]; then
+  echo "    --> No bundle files found, skipping URL replacement"
+else
+  for file in "${bundle_files[@]}"; do
+    sed -i -E 's%quay.io/redhat-user-workloads/[^:@]+%registry.redhat.io/rhacm2/submariner-operator-bundle%g' "${file}"
+  done
+  echo "    --> Replaced URLs in ${#bundle_files[@]} bundle files"
+fi
