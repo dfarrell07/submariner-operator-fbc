@@ -633,7 +633,11 @@ update_template_replace() {
   echo "Updating channel entry..."
 
   # Query channel entry once and extract both replaces and skipRange
-  CHANNEL_NAME="$CHANNEL" BUNDLE_NAME="$OLD_BUNDLE_NAME" OLD_CHANNEL_ENTRY=$(yq eval '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(BUNDLE_NAME)) | {"replaces": (.replaces // ""), "skipRange": .skipRange}' -o json catalog-template.yaml)
+  export CHANNEL_NAME="$CHANNEL"
+  export BUNDLE_NAME="$OLD_BUNDLE_NAME"
+  OLD_CHANNEL_ENTRY=$(yq eval '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(BUNDLE_NAME)) | {"replaces": (.replaces // ""), "skipRange": .skipRange}' -o json catalog-template.yaml)
+  unset CHANNEL_NAME BUNDLE_NAME
+
   if [ -z "$OLD_CHANNEL_ENTRY" ]; then
     echo "ERROR: Channel entry for $OLD_BUNDLE_NAME not found in $CHANNEL"
     exit 1
@@ -663,7 +667,12 @@ update_template_replace() {
   fi
 
   # Update channel entry with new name and skipRange (preserves replaces if present)
-  CHANNEL_NAME="$CHANNEL" OLD_NAME="$OLD_BUNDLE_NAME" NEW_NAME="$NEW_BUNDLE_NAME" SKIP_RANGE="$NEW_SKIP_RANGE" yq eval '(.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(OLD_NAME))) |= (.name = env(NEW_NAME) | .skipRange = env(SKIP_RANGE))' -i catalog-template.yaml
+  export CHANNEL_NAME="$CHANNEL"
+  export OLD_NAME="$OLD_BUNDLE_NAME"
+  export NEW_NAME="$NEW_BUNDLE_NAME"
+  export SKIP_RANGE="$NEW_SKIP_RANGE"
+  yq eval '(.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(OLD_NAME))) |= (.name = env(NEW_NAME) | .skipRange = env(SKIP_RANGE))' -i catalog-template.yaml
+  unset CHANNEL_NAME OLD_NAME NEW_NAME SKIP_RANGE
 
   echo "✓ Updated channel entry (skipRange: $NEW_SKIP_RANGE)"
 
@@ -676,17 +685,14 @@ update_template_replace() {
 verify_template() {
   echo "=== Verifying Template ==="
 
-  BUNDLE_NAME="submariner.v${VERSION}"
-  CHANNEL="stable-${YSTREAM}"
+  local BUNDLE_NAME="submariner.v${VERSION}"
+  local CHANNEL="stable-${YSTREAM}"
 
-  # Batch query: get bundle image and channel data in single yq call
-  VERIFY_DATA=$(BUNDLE_NAME="$BUNDLE_NAME" CHANNEL_NAME="$CHANNEL" yq eval -o json '{
-    "bundleImage": (.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image),
-    "inChannel": (.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(BUNDLE_NAME)) | .name)
-  }' catalog-template.yaml)
-
-  TEMPLATE_IMAGE=$(echo "$VERIFY_DATA" | jq -r '.bundleImage // ""')
-  IN_CHANNEL=$(echo "$VERIFY_DATA" | jq -r '.inChannel // ""')
+  # Query bundle image and channel data separately (yq JSON object construction is unreliable)
+  export BUNDLE_NAME
+  export CHANNEL_NAME="$CHANNEL"
+  TEMPLATE_IMAGE=$(yq eval '.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image' catalog-template.yaml)
+  IN_CHANNEL=$(yq eval '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(BUNDLE_NAME)) | .name' catalog-template.yaml)
 
   # Verify bundle exists
   if [ -z "$TEMPLATE_IMAGE" ]; then
@@ -720,10 +726,13 @@ verify_template() {
   # Verify bundle in channel
   if [ -z "$IN_CHANNEL" ]; then
     echo "✗ Bundle not found in channel $CHANNEL"
+    unset BUNDLE_NAME CHANNEL_NAME
     return 1
   fi
   echo "✓ Bundle exists in channel $CHANNEL"
   echo ""
+
+  unset BUNDLE_NAME CHANNEL_NAME
 }
 
 #------------------------------------------------------------------------------
