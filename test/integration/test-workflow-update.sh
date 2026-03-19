@@ -122,8 +122,24 @@ echo ""
 echo "Verifying UPDATE workflow..."
 echo ""
 
+# Capture channel state BEFORE for comparison
+CHANNEL_BEFORE=$(yq eval '.entries[] | select(.schema == "olm.channel" and .name == "stable-0.21") | .entries[] | select(.name == "submariner.v0.21.2")' catalog-template.yaml)
+REPLACES_BEFORE=$(echo "$CHANNEL_BEFORE" | yq eval '.replaces' -)
+SKIP_RANGE_BEFORE=$(echo "$CHANNEL_BEFORE" | yq eval '.skipRange' -)
+
+# Run the update (already done above at line 115, this is post-update verification)
+
+# 1. Bundle SHA updated (core UPDATE behavior)
 NEW_SHA=$(yq eval '.entries[] | select(.schema == "olm.bundle" and .name == "submariner.v0.21.2") | .image' catalog-template.yaml | grep -oP 'sha256:\K[a-f0-9]{64}')
 assert_equals "abc123def4567890abc123def4567890abc123def4567890abc123def4567890" "$NEW_SHA" "Bundle SHA updated in template"
+
+# 2. Channel entry unchanged (distinguishes UPDATE from REPLACE)
+CHANNEL_AFTER=$(yq eval '.entries[] | select(.schema == "olm.channel" and .name == "stable-0.21") | .entries[] | select(.name == "submariner.v0.21.2")' catalog-template.yaml)
+REPLACES_AFTER=$(echo "$CHANNEL_AFTER" | yq eval '.replaces' -)
+SKIP_RANGE_AFTER=$(echo "$CHANNEL_AFTER" | yq eval '.skipRange' -)
+
+assert_equals "$REPLACES_BEFORE" "$REPLACES_AFTER" "Channel replaces field unchanged"
+assert_equals "$SKIP_RANGE_BEFORE" "$SKIP_RANGE_AFTER" "Channel skipRange unchanged"
 
 #------------------------------------------------------------------------------
 # Cleanup

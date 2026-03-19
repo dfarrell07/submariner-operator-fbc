@@ -146,16 +146,8 @@ NEW_CHANNEL_ENTRY=$(yq eval '.entries[] | select(.schema == "olm.channel" and .n
 SKIP_RANGE=$(echo "$NEW_CHANNEL_ENTRY" | yq eval '.skipRange' -)
 REPLACES=$(echo "$NEW_CHANNEL_ENTRY" | yq eval '.replaces' -)
 
-# skipRange should skip up to 0.21.3 but not include 0.21.2 (replaced version)
-if [[ "$SKIP_RANGE" == *"<0.21.3"* ]] && [[ "$SKIP_RANGE" != *"0.21.2"* ]]; then
-  TESTS_RUN=$((TESTS_RUN + 1)); TESTS_PASSED=$((TESTS_PASSED + 1))
-  echo "  ✓ skipRange correctly excludes v0.21.2: $SKIP_RANGE"
-else
-  TESTS_RUN=$((TESTS_RUN + 1)); TESTS_FAILED=$((TESTS_FAILED + 1))
-  echo "  ✗ skipRange incorrect: $SKIP_RANGE"
-fi
-
-assert_equals "submariner.v0.21.0" "$REPLACES" "Replaces field updated to skip v0.21.2"
+assert_equals ">=0.20.0 <0.21.3" "$SKIP_RANGE" "skipRange excludes v0.21.2"
+assert_equals "submariner.v0.21.0" "$REPLACES" "Replaces field unchanged (inherits from v0.21.2)"
 
 #------------------------------------------------------------------------------
 # Cleanup

@@ -39,6 +39,22 @@ test_extract_sha_sha384_not_supported() {
   assert_equals "" "$result" "Return empty for SHA384 (only SHA256 supported)"
 }
 
+test_extract_sha_too_short() {
+  local result=$(extract_sha "quay.io/repo/image@sha256:abc123")
+  assert_equals "" "$result" "Reject SHA shorter than 64 chars"
+}
+
+test_extract_sha_too_long() {
+  local sha="7a23eb13e0197b4eab7a645ff18c1abd63a39234c55c0e19b8c1c39aa2fe6e997a23eb13e0197b4eab7a645ff18c1abd63a39234c55c0e19b8c1c39aa2fe6e99"  # 128 chars
+  local result=$(extract_sha "quay.io/repo/image@sha256:$sha")
+  local expected="7a23eb13e0197b4eab7a645ff18c1abd63a39234c55c0e19b8c1c39aa2fe6e99"  # First 64 chars
+  assert_equals "$expected" "$result" "Extract first 64 chars from longer string"
+}
+
+test_extract_sha_empty_digest() {
+  assert_equals "" "$(extract_sha "quay.io/repo/image@sha256:")" "Empty digest returns empty"
+}
+
 #------------------------------------------------------------------------------
 # Run Tests
 #------------------------------------------------------------------------------

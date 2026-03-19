@@ -56,8 +56,8 @@ assert_exit_code() {
   local actual_code
   local description
 
-  # Detect calling pattern: if $2 is numeric AND $3 exists, use 3-param form
-  if [[ "${2:-}" =~ ^[0-9]+$ ]] && [ -n "${3:-}" ]; then
+  # Detect calling pattern by parameter count (more reliable than regex)
+  if [ $# -eq 3 ]; then
     actual_code="$2"
     description="$3"
   else
