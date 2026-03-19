@@ -2,8 +2,21 @@
 
 **When:** Red Hat releases new OCP version and ACM announces support
 
-**Prerequisites:** konflux-release-data MR for new OCP version must be merged first. This triggers the
-Konflux bot to automatically create a PR in this repo with `.tekton/` pipeline files for the new component.
+## Prerequisites
+
+**External Dependency:**
+- konflux-release-data PR for new OCP version must be merged first
+- This triggers the Konflux bot to automatically create a PR in this repo with `.tekton/` pipeline files
+
+**Required Tools:**
+- `gh` (GitHub CLI, authenticated: `gh auth login`)
+- `oc` (OpenShift CLI, logged into Konflux cluster)
+- `make`, `jq`, `yq`, `grep`, `vim` (or preferred editor)
+- `git` (configured for signed commits)
+- Network access to registry.redhat.io (for catalog generation)
+
+**Optional Tools** (for troubleshooting):
+- `yamllint`, `skopeo`
 
 ## Setup
 
@@ -21,7 +34,7 @@ MIN_SUB=0.22           # Minimum Submariner version for this OCP
 
 ## 1. Checkout Bot's PR Branch
 
-After konflux-release-data MR merges, the Konflux bot creates a PR with `.tekton/` files for the new
+After konflux-release-data PR merges, the Konflux bot creates a PR with `.tekton/` files for the new
 component. The bot's PR is incomplete (missing `build-args`) - we'll fix it before merging.
 
 ```bash
@@ -34,7 +47,7 @@ git checkout "$BOT_BRANCH"
 git log --oneline -2  # Should show bot's commit on top
 ```
 
-**Note:** If the bot PR doesn't appear after ~10 minutes, check that the konflux-release-data MR was
+**Note:** If the bot PR doesn't appear after ~10 minutes, check that the konflux-release-data PR was
 merged and ArgoCD has synced the new Application/Component resources.
 
 ## 2. Update drop-versions.json
@@ -68,8 +81,12 @@ previous catalog (e.g., `catalog-4-20`) and include only bundles >= MIN_SUB vers
 
 ## 4. Fix Tekton Build Args
 
-The bot's `.tekton/` files are missing required `build-args`. Add this block after `value: catalog.Dockerfile`
-and before `pipelineSpec:` in both files:
+**Reminder:** Ensure `${NEW}` and `${NEW_DOT}` variables from Setup are still defined (run `echo $NEW` to verify). If starting a new shell, re-run Setup section.
+
+**Why:** The bot creates basic `.tekton/` files but doesn't know which catalog directory to build or which OPM
+version to use. Without `build-args`, the build fails with "missing INPUT_DIR build argument".
+
+Add this block after `value: catalog.Dockerfile` and before `pipelineSpec:` in both `.tekton/` files:
 
 ```yaml
   - name: build-args
@@ -78,27 +95,20 @@ and before `pipelineSpec:` in both files:
     - OPM_IMAGE=registry.redhat.io/openshift4/ose-operator-registry-rhel9:v4.21  # ← Use your ${NEW_DOT}
 ```
 
-Edit both files:
+Edit and verify:
 
 ```bash
-# Reference working file for exact placement
-grep -B2 -A6 "dockerfile" .tekton/submariner-fbc-4-20-push.yaml | head -10
-
-# Edit both files - add build-args block after "value: catalog.Dockerfile" line
-vim .tekton/submariner-fbc-${NEW}-push.yaml
-vim .tekton/submariner-fbc-${NEW}-pull-request.yaml
+# Edit both files
+vim .tekton/submariner-fbc-${NEW}-push.yaml .tekton/submariner-fbc-${NEW}-pull-request.yaml
 
 # Verify
 grep -A4 "build-args" .tekton/submariner-fbc-${NEW}-push.yaml
 ```
 
-**Why:** The bot creates basic `.tekton/` files but doesn't know which catalog directory to build or
-which OPM version to use. Without these args, the build fails with "missing INPUT_DIR build argument".
-
-## 5. Validate and Commit
+## 5. Validate, Test, and Commit
 
 ```bash
-make validate-catalogs
+make validate-catalogs test-scripts
 
 # Commit fix ON TOP of bot's commit
 git add drop-versions.json catalog-${NEW}/ .tekton/submariner-fbc-${NEW}-*.yaml
@@ -123,29 +133,76 @@ git log --oneline -2
 
 ## 6. Merge the Fixed PR
 
-Wait for CI to pass, then merge:
+Wait for CI checks (~5-15 min), then verify:
 
 ```bash
-gh pr view  # Check status
-gh pr merge --squash  # Merge when ready
+gh pr checks
+```
+
+CI tests FBC builds for all OCP versions (4-14 through new version) with multiple scenarios. All checks must pass.
+
+Merge when passing:
+
+```bash
+gh pr merge --squash
 ```
 
 ## 7. Update Workflow Docs (this repo)
 
 Update OCP version references in workflow files:
 
-**`.agents/workflows/update-catalog.md`:**
+**[`update-catalog.md`](update-catalog.md):**
 
-- Version range: `"4-16 through 4-20"` → include new version
-- Version loop: `for VERSION in 16 17 18 19 20` → add new version number
+- Version range: `"4-14 through 4-21"` → update to include new version
+- Version loop: `for VERSION in 14 15 16 17 18 19 20 21` → add new version number
 
-**`.agents/workflows/update-prod-url.md`:**
+**[`update-prod-url.md`](update-prod-url.md):**
 
-- Expected files list: `M  catalog-4-20/bundles/...` block → add new catalog line
-- Catalog count: `"7 catalogs (4-14 through 4-20)"` → update count and range
-- Version range: `"4-16 through 4-20"` → include new version
+- Expected files list: `M  catalog-4-21/bundles/...` block → add new catalog line
+- Catalog count: `"8 catalogs (4-14 through 4-21)"` → update count and range
+- Version range: `"4-14 through 4-21"` → update to include new version
 
 Commit as separate PR or include with other changes.
+
+**See also:** [Update FBC Catalog workflow](update-catalog.md) for ongoing catalog maintenance after new OCP version is added.
+
+## Troubleshooting
+
+### Bot PR Not Appearing
+
+**Error:** No PR created after 10+ minutes
+
+**Solutions:**
+- Verify konflux-release-data PR merged: Check ArgoCD sync status
+- Check bot is watching repo: `gh api repos/stolostron/submariner-operator-fbc/pulls --jq '.[].user.login'`
+- Manual trigger: Contact Konflux team if bot fails
+
+### Catalog Build Fails
+
+**Error:** `make build-catalogs` fails with "unknown version"
+
+**Solutions:**
+- Verify `drop-versions.json` updated before building
+- Check MIN_SUB value matches previous OCP + 1 Y-stream
+- Run `jq . drop-versions.json` to validate JSON syntax
+
+### CI Checks Fail
+
+**Error:** build-args fix didn't resolve pipeline failure
+
+**Solutions:**
+- Check `.tekton/` file syntax: `yamllint .tekton/submariner-fbc-${NEW}-*.yaml`
+- Verify INPUT_DIR matches actual catalog directory name
+- Check OPM_IMAGE version exists: `skopeo list-tags docker://registry.redhat.io/openshift4/ose-operator-registry-rhel9`
+
+### Konflux Snapshots Not Appearing
+
+**Error:** No snapshots after 45+ minutes
+
+**Solutions:**
+- Check Konflux UI for build errors
+- Verify pipeline triggered: `oc get pipelineruns -n submariner-tenant | grep submariner-fbc-${NEW}`
+- Check component created: `oc get components -n submariner-tenant | grep submariner-fbc-${NEW}`
 
 ## Done When
 
