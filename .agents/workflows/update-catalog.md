@@ -7,6 +7,7 @@
 Before running any workflow (automated or manual):
 
 1. **Cluster Access:** Login to Konflux cluster
+
    ```bash
    oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/
    ```
@@ -14,6 +15,7 @@ Before running any workflow (automated or manual):
 2. **Network:** Disconnect from RH VPN (it blocks registry.redhat.io access)
 
 3. **Repository:** Run from repository root
+
    ```bash
    cd ~/konflux/submariner-operator-fbc
    ```
@@ -37,6 +39,7 @@ make update-bundle VERSION=0.21.2 AUTO_CONVERT=true
 ```
 
 **What the script does automatically:**
+
 1. Finds latest passing snapshot from Konflux (or uses explicit `--snapshot`)
 2. Detects scenario (UPDATE/ADD/REPLACE) based on catalog state
 3. Updates `catalog-template.yaml` with bundle and channel entries
@@ -48,6 +51,7 @@ make update-bundle VERSION=0.21.2 AUTO_CONVERT=true
 **After the script completes successfully:**
 
 Continue to [Step 4: Verify CI and Merge](#4-verify-ci-and-merge) for:
+
 - Pushing changes
 - Creating pull request
 - Waiting for CI validation
@@ -60,10 +64,9 @@ Continue to [Step 4: Verify CI and Merge](#4-verify-ci-and-merge) for:
 
 Use this manual workflow only if you need to handle edge cases or troubleshoot the automation.
 
-## Prerequisites
+### Manual Prerequisites
 
-- Cluster access: `oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`
-- Disconnect from RH VPN (blocks registry.redhat.io access)
+Same as automated workflow (see above): cluster access and VPN disconnect.
 
 ## 1. Get Bundle Image and Snapshot
 
@@ -173,7 +176,8 @@ Wait for CI checks to complete (~5-15 min), then verify:
 gh pr checks
 ```
 
-CI tests FBC builds for OCP versions 4-14 through 4-21 with multiple scenarios (operator, standard). All checks must pass.
+CI tests FBC builds for OCP versions 4-14 through 4-21 with multiple
+scenarios (operator, standard). All checks must pass.
 
 Merge when passing:
 
@@ -203,7 +207,9 @@ All scenarios should show `TestPassed`. Record snapshot names from output above 
 
 ## Follow-up: Update to Production Bundle URL
 
-After a prod release completes, update catalog-template.yaml from temporary quay.io URLs to permanent registry.redhat.io URLs. This must be done before quay.io URLs expire to prevent build failures. See:
+After a prod release completes, update catalog-template.yaml from temporary
+quay.io URLs to permanent registry.redhat.io URLs. This must be done before
+quay.io URLs expire to prevent build failures. See:
 
 - [Update Catalog Template to Production Bundle URL](update-prod-url.md)
 
@@ -216,6 +222,7 @@ Not time-critical immediately after release, but required eventually.
 **Error:** `No push-event snapshot found for version X.Y`
 
 **Solutions:**
+
 - Verify the release completed in submariner-release-management
 - Check you're logged into the correct Konflux cluster
 - Provide explicit snapshot: `make update-bundle VERSION=X.Y.Z SNAPSHOT=submariner-X-Y-xxxxx`
@@ -225,6 +232,7 @@ Not time-critical immediately after release, but required eventually.
 **Error:** `Failed to access registry.redhat.io`
 
 **Solutions:**
+
 - Disconnect from RH VPN (it blocks registry.redhat.io)
 - Check network connectivity
 - Verify you're not behind a firewall blocking registry access
@@ -234,6 +242,7 @@ Not time-critical immediately after release, but required eventually.
 **Error:** `opm validate` fails on generated catalogs
 
 **Solutions:**
+
 - Check for bundle version mismatches (see README TODOs)
 - Verify bundle image is accessible
 - Run `make validate-catalogs` to see specific errors
@@ -244,6 +253,7 @@ Not time-critical immediately after release, but required eventually.
 **Error:** Template SHA doesn't match catalogs
 
 **Solutions:**
+
 - Ensure you ran `make build-catalogs` after template changes
 - Check that `scripts/render-catalog.sh` completed successfully
 - Verify no manual edits to generated catalog-4-* files
@@ -253,6 +263,7 @@ Not time-critical immediately after release, but required eventually.
 **Error:** Cannot create commit (no changes staged)
 
 **Solutions:**
+
 - Verify template was actually modified
 - Check that catalogs were rebuilt
 - Ensure you're in the repository root

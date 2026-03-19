@@ -4,11 +4,15 @@ This repository manages the File-Based Catalog (FBC) for the Submariner operator
 
 ## Overview
 
-This repository contains the templates, scripts, and configurations to generate and manage the Submariner operator catalog for OCP versions 4.14 through 4.21. The catalog is maintained using automated workflows that handle bundle updates, version management, and multi-version catalog generation.
+This repository contains the templates, scripts, and configurations to
+generate and manage the Submariner operator catalog for OCP versions 4.14
+through 4.21. The catalog is maintained using automated workflows that handle
+bundle updates, version management, and multi-version catalog generation.
 
 ## Quick Start
 
 **Update catalog with a new bundle:**
+
 ```bash
 # Most common: Update existing version with new SHA
 make update-bundle VERSION=0.23.1
@@ -18,11 +22,14 @@ make update-bundle VERSION=0.24.0
 ```
 
 **Prerequisites:**
+
 - `oc` CLI logged into Konflux cluster
 - Disconnect from RH VPN (it blocks registry.redhat.io access)
 - Run from repository root directory
 
-See [Catalog Management](#catalog-management) for detailed workflows and [`.agents/workflows/update-catalog.md`](.agents/workflows/update-catalog.md) for complete documentation.
+See [Catalog Management](#catalog-management) for detailed workflows and
+[`.agents/workflows/update-catalog.md`](.agents/workflows/update-catalog.md)
+for complete documentation.
 
 ## Catalog Generation
 
@@ -49,7 +56,9 @@ script orchestrates a series of helper scripts to perform the following steps:
 
 ## Catalog Management
 
-The catalog is managed through automated workflows that update the `catalog-template.yaml` source file and regenerate version-specific catalogs for all supported OCP versions (4.14-4.21).
+The catalog is managed through automated workflows that update the
+`catalog-template.yaml` source file and regenerate version-specific catalogs
+for all supported OCP versions (4.14-4.21).
 
 ### Updating the Catalog
 
@@ -73,7 +82,9 @@ make update-bundle VERSION=0.23.1 SNAPSHOT=submariner-0-23-xxxxx
 ```
 
 **What the automation does:**
-1. Finds the latest passing snapshot from Konflux cluster (or uses provided snapshot)
+
+1. Finds the latest passing snapshot from Konflux cluster (or uses provided
+   snapshot)
 2. Detects scenario automatically (UPDATE/ADD/REPLACE) based on catalog state
 3. Updates `catalog-template.yaml` with correct bundle and channel entries
 4. Rebuilds all 8 OCP-specific catalogs (4.14-4.21)
@@ -81,13 +92,16 @@ make update-bundle VERSION=0.23.1 SNAPSHOT=submariner-0-23-xxxxx
 6. Creates a signed commit with scenario metadata
 
 **After running the automation:**
+
 - Review the commit: `git show`
 - Push changes: `git push origin <branch>`
 - Create PR: `gh pr create`
 - Wait for CI validation (~5-15 min)
 - Merge when passing
 
-See [`.agents/workflows/update-catalog.md`](.agents/workflows/update-catalog.md) for detailed workflow documentation, troubleshooting, and manual workflows for edge cases.
+See [`.agents/workflows/update-catalog.md`](.agents/workflows/update-catalog.md)
+for detailed workflow documentation, troubleshooting, and manual workflows for
+edge cases.
 
 ## Testing
 
