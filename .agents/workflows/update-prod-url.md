@@ -6,6 +6,27 @@
 
 **Example:** See commit `8be62a2` - Updated 0.21.0 template to use released bundle URL
 
+## Automated Workflow (Recommended)
+
+Use the `--auto-convert` flag to automatically convert released bundles:
+
+```bash
+make update-bundle VERSION=0.21.2 AUTO_CONVERT=true
+```
+
+The script automatically:
+- Detects bundles with quay.io URLs
+- Verifies if bundles are released (via skopeo check to registry.redhat.io)
+- Converts released bundles to production URLs
+- Validates SHA matches across all catalogs
+- Creates commit with changes
+
+**This is the preferred method** - the manual workflow below is only for special cases or troubleshooting.
+
+---
+
+## Manual Workflow (Special Cases Only)
+
 ## Prerequisites
 
 - Prod release completed in submariner-release-management

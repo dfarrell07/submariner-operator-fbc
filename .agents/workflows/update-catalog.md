@@ -2,6 +2,39 @@
 
 **When:** After stage or prod release completes
 
+## Automated Workflow (Recommended)
+
+For most use cases, use the automated script:
+
+```bash
+# UPDATE: Rebuild existing version with new SHA (most common)
+make update-bundle VERSION=0.21.2
+
+# ADD: New Y-stream version
+make update-bundle VERSION=0.22.0
+
+# REPLACE: Skip broken version
+make update-bundle VERSION=0.21.2 REPLACE=0.21.1
+
+# Auto-convert released bundles to production URLs
+make update-bundle VERSION=0.21.2 AUTO_CONVERT=true
+```
+
+The script automatically handles:
+- Finding latest passing snapshot from Konflux
+- Detecting scenario (UPDATE/ADD/REPLACE)
+- Updating catalog-template.yaml
+- Rebuilding and validating all catalogs
+- Creating commit with metadata
+
+**Then continue to [Step 4](#4-verify-ci-and-merge) to push and create PR.**
+
+---
+
+## Manual Workflow (Special Cases Only)
+
+Use this manual workflow only if you need to handle edge cases or troubleshoot the automation.
+
 ## Prerequisites
 
 - Cluster access: `oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`
