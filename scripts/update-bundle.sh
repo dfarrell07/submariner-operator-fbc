@@ -177,7 +177,11 @@ add_bundle_to_channel() {
   if [ "$entries_in_channel" -eq 0 ]; then
     # First entry in channel (no replaces)
     echo "Adding as first entry in channel (no replaces)..."
-    BUNDLE_NAME="$bundle_name" SKIP_RANGE=">=${skiprange_base} <${version}" CHANNEL_NAME="$channel_name" yq eval '(.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries) += [{"name": env(BUNDLE_NAME), "skipRange": env(SKIP_RANGE)}]' -i catalog-template.yaml
+    # Use jq workaround for yq += bug with complex YAML structures
+    yq eval -o=json '.' catalog-template.yaml | \
+      jq --arg channel "$channel_name" --arg bundle "$bundle_name" --arg skip ">=${skiprange_base} <${version}" \
+        '(.entries[] | select(.schema == "olm.channel" and .name == $channel) | .entries) += [{name: $bundle, skipRange: $skip}]' | \
+      yq eval -P '.' - > catalog-template.yaml.tmp && mv catalog-template.yaml.tmp catalog-template.yaml
     echo "✓ Added first entry to channel $channel_name"
   else
     # Subsequent entry (with replaces)
@@ -192,7 +196,11 @@ add_bundle_to_channel() {
     local replaces_version="${replaces_bundle_name#submariner.v}"
 
     echo "Adding with replaces: $replaces_bundle_name"
-    BUNDLE_NAME="$bundle_name" REPLACES_NAME="$replaces_bundle_name" SKIP_RANGE=">=${replaces_version} <${version}" CHANNEL_NAME="$channel_name" yq eval '(.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries) += [{"name": env(BUNDLE_NAME), "replaces": env(REPLACES_NAME), "skipRange": env(SKIP_RANGE)}]' -i catalog-template.yaml
+    # Use jq workaround for yq += bug with complex YAML structures
+    yq eval -o=json '.' catalog-template.yaml | \
+      jq --arg channel "$channel_name" --arg bundle "$bundle_name" --arg replaces "$replaces_bundle_name" --arg skip ">=${replaces_version} <${version}" \
+        '(.entries[] | select(.schema == "olm.channel" and .name == $channel) | .entries) += [{name: $bundle, replaces: $replaces, skipRange: $skip}]' | \
+      yq eval -P '.' - > catalog-template.yaml.tmp && mv catalog-template.yaml.tmp catalog-template.yaml
     echo "✓ Added entry to channel $channel_name (skipRange: >=${replaces_version} <${version})"
   fi
 }
