@@ -49,6 +49,7 @@ special cases or troubleshooting.
 # For version 0.21.2
 VERSION=0.21.2
 MINOR=${VERSION%.*}  # e.g., 0.21
+Y_STREAM=${MINOR#*.}  # e.g., 21 (for bundle naming)
 
 # Get prod bundle URL from release files
 # NOTE: Replace 'dfarrell07' with your GitHub username or use 'stolostron' for official repo
@@ -118,7 +119,7 @@ vi catalog-template.yaml
 
 ```bash
 # Replace quay URL with registry.redhat.io URL (keeping SHA)
-sed -i "s|quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-${MINOR//./-}@sha256:${PROD_SHA}|registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:${PROD_SHA}|g" catalog-template.yaml
+sed -i "s|quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-${Y_STREAM}@sha256:${PROD_SHA}|registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:${PROD_SHA}|g" catalog-template.yaml
 ```
 
 ## 3. Build, Validate, and Test Catalogs
@@ -173,13 +174,13 @@ Verify minimal changes:
 Create branch and commit:
 
 ```bash
-# Branch: X.Y-prod-url (example: 21.2-prod-url)
-git checkout -b ${VERSION}-prod-url
+# Branch naming: <major>.<minor>-prod-url (example for 0.21.2: 21.2-prod-url)
+git checkout -b 21.2-prod-url
 git add catalog-template.yaml catalog-4-*/
-git commit -s -m "Update catalog template to prod bundle URL for v${VERSION}" \
+git commit -s -m "Update catalog template to prod bundle URL for v0.21.2" \
   -m "Changes quay.io pre-release URL to registry.redhat.io production URL." \
   -m "Same SHA digest, prevents quay.io expiration."
-git push origin ${VERSION}-prod-url
+git push origin 21.2-prod-url
 ```
 
 Create pull request:

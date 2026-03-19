@@ -32,14 +32,21 @@ make update-bundle VERSION=0.21.2 SNAPSHOT=submariner-0-21-xxxxx  # SNAPSHOT: ex
 1. Finds latest passing snapshot from Konflux (or uses `SNAPSHOT=` parameter)
 2. Detects scenario (UPDATE/ADD/REPLACE) based on catalog state
 3. Updates `catalog-template.yaml` with bundle and channel entries
-4. Rebuilds all 8 OCP catalogs (4.14-4.21)
+4. Rebuilds all 8 OCP catalogs (4-14 through 4-21)
 5. Runs `opm validate` on all catalogs
 6. Formats YAML files
 7. Creates signed commit with scenario metadata
 
 **After the script completes successfully:**
 
-Continue to [Step 4: Verify CI and Merge](#4-verify-ci-and-merge) for:
+The script will create a signed commit. Review the changes:
+
+```bash
+git show  # Review the commit created by the script
+git status --short  # Verify expected files changed (9 files for UPDATE, 17 for ADD)
+```
+
+Then continue to [Step 4: Verify CI and Merge](#4-verify-ci-and-merge) for:
 
 - Pushing changes
 - Creating pull request
