@@ -1,11 +1,28 @@
 # Submariner Operator FBC
 
-This repository manages the File-Based Catalog (FBC) for the `submariner` operator.
+This repository manages the File-Based Catalog (FBC) for the Submariner operator across multiple OpenShift Container Platform (OCP) versions.
 
 ## Overview
 
-This repository contains the necessary templates, scripts, and configurations to generate and manage the Submariner operator
-catalog for various OpenShift versions.
+This repository contains the templates, scripts, and configurations to generate and manage the Submariner operator catalog for OCP versions 4.14 through 4.21. The catalog is maintained using automated workflows that handle bundle updates, version management, and multi-version catalog generation.
+
+## Quick Start
+
+**Update catalog with a new bundle:**
+```bash
+# Most common: Update existing version with new SHA
+make update-bundle VERSION=0.23.1
+
+# Add new Y-stream version
+make update-bundle VERSION=0.24.0
+```
+
+**Prerequisites:**
+- `oc` CLI logged into Konflux cluster
+- Disconnect from RH VPN (it blocks registry.redhat.io access)
+- Run from repository root directory
+
+See [Catalog Management](#catalog-management) for detailed workflows and [`.agents/workflows/update-catalog.md`](.agents/workflows/update-catalog.md) for complete documentation.
 
 ## Catalog Generation
 
@@ -32,47 +49,45 @@ script orchestrates a series of helper scripts to perform the following steps:
 
 ## Catalog Management
 
-This repository provides scripts to manage the catalog content incrementally. The `catalog-template.yaml` file is the source of
-truth for the catalog, and the scripts modify it directly.
+The catalog is managed through automated workflows that update the `catalog-template.yaml` source file and regenerate version-specific catalogs for all supported OCP versions (4.14-4.21).
 
 ### Updating the Catalog
 
-To add or update operator bundles in the catalog, use the automated `update-bundle` workflow:
+Use the `update-bundle` target to add or update operator bundles:
 
 ```bash
-# Update existing version with new SHA (most common)
-make update-bundle VERSION=0.22.1
+# UPDATE: Rebuild existing version with new SHA (most common use case)
+make update-bundle VERSION=0.23.1
 
-# Add new Y-stream version
-make update-bundle VERSION=0.23.0
+# ADD: Add new Y-stream version with new channel
+make update-bundle VERSION=0.24.0
 
-# Replace broken version
-make update-bundle VERSION=0.22.2 REPLACE=0.22.1
+# REPLACE: Skip problematic version in upgrade path
+make update-bundle VERSION=0.23.2 REPLACE=0.23.1
 
-# Auto-convert released bundles to production URLs
-make update-bundle VERSION=0.22.1 AUTO_CONVERT=true
+# AUTO-CONVERT: Convert quay.io pre-release URLs to registry.redhat.io production URLs
+make update-bundle VERSION=0.23.1 AUTO_CONVERT=true
+
+# EXPLICIT SNAPSHOT: Use specific snapshot instead of auto-detection
+make update-bundle VERSION=0.23.1 SNAPSHOT=submariner-0-23-xxxxx
 ```
 
-The `update-bundle` script automatically:
-- Finds the latest passing snapshot from Konflux
-- Detects the scenario (UPDATE/ADD/REPLACE)
-- Updates `catalog-template.yaml` with proper channel and bundle entries
-- Rebuilds and validates all catalogs
-- Creates a commit with metadata
+**What the automation does:**
+1. Finds the latest passing snapshot from Konflux cluster (or uses provided snapshot)
+2. Detects scenario automatically (UPDATE/ADD/REPLACE) based on catalog state
+3. Updates `catalog-template.yaml` with correct bundle and channel entries
+4. Rebuilds all 8 OCP-specific catalogs (4.14-4.21)
+5. Validates catalogs with `opm validate`
+6. Creates a signed commit with scenario metadata
 
-See [`.agents/workflows/update-catalog.md`](.agents/workflows/update-catalog.md) for detailed workflow documentation and troubleshooting.
+**After running the automation:**
+- Review the commit: `git show`
+- Push changes: `git push origin <branch>`
+- Create PR: `gh pr create`
+- Wait for CI validation (~5-15 min)
+- Merge when passing
 
-### Fetching a Catalog for Reference
-
-To fetch the Submariner operator catalog from a specific OpenShift version for reference, use the
-`scripts/fetch-catalog-containerized.sh` script. This script takes the OpenShift version and the package name as arguments.
-
-```bash
-./scripts/fetch-catalog-containerized.sh 4.19 submariner
-```
-
-This will produce a file like `submariner-catalog-config-4.19.yaml` which you can use as a reference for the required fields when
-adding a new bundle.
+See [`.agents/workflows/update-catalog.md`](.agents/workflows/update-catalog.md) for detailed workflow documentation, troubleshooting, and manual workflows for edge cases.
 
 ## Testing
 
@@ -92,20 +107,32 @@ These tests are automatically executed on every push and pull request via GitHub
 
 ## Makefile Targets
 
-The following `make` targets are available for use:
+### Primary Targets
+
+| Target | Description | Usage |
+| --- | --- | --- |
+| `update-bundle` | Automated workflow to add/update operator bundles with scenario detection | `make update-bundle VERSION=0.23.1` |
+| `build-catalogs` | Builds File-Based Catalogs for all 8 supported OCP versions (4.14-4.21) | `make build-catalogs` |
+| `validate-catalogs` | Validates all generated catalogs using `opm validate` | `make validate-catalogs` |
+| `test-scripts` | Runs the test suite (build, generate-template, format tests) | `make test-scripts` |
+| `clean` | Removes build artifacts and temporary files | `make clean` |
+
+### Container Image Targets
 
 | Target | Description |
 | --- | --- |
-| `update-bundle` | Automated workflow to add/update operator bundles with scenario detection (UPDATE/ADD/REPLACE). |
-| `build-catalogs` | Builds the File-Based Catalogs (FBC) for all supported OpenShift versions. |
-| `validate-catalogs` | Validates the generated FBC using `opm validate` to ensure well-formed catalogs with correct references. |
-| `build-images` | Builds the OCI image for the generated catalog. |
-| `run-images` | Runs the built catalog OCI image in the background on port 50051. |
-| `test-images` | Tests the built catalog OCI image, verifying availability and package list. |
-| `stop-images` | Stops any running catalog OCI image instances. |
-| `test-scripts` | Executes the main test script (`test/test.sh`) for catalog management scripts. |
-| `clean` | Removes build artifacts and temporary files including `bin/` and `catalog-template-4-*.yaml`. |
-| `opm` | Installs the `opm` (Operator Package Manager) binary. |
+| `build-images` | Builds the OCI image for the generated catalog |
+| `run-images` | Runs the catalog OCI image in the background on port 50051 |
+| `test-images` | Tests the running catalog image (availability and package list) |
+| `stop-images` | Stops any running catalog OCI image instances |
+
+### Development Targets
+
+| Target | Description |
+| --- | --- |
+| `opm` | Installs the `opm` (Operator Package Manager) binary v1.56.0 |
+| `grpcurl` | Installs the `grpcurl` tool v1.9.3 for testing |
+| `validate-markdown` | Validates all Markdown documentation files |
 
 ## TODOs
 
