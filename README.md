@@ -1,12 +1,11 @@
 # Submariner Operator FBC
 
-This repository manages the File-Based Catalog (FBC) for the Submariner operator across multiple OpenShift Container Platform (OCP) versions.
-
-This repository manages File-Based Catalogs (FBC) for the Submariner operator across OCP versions 4.14-4.21
+This repository manages File-Based Catalogs (FBC) for the Submariner operator across OCP versions 4-14 through 4-21
 using automated GitOps workflows.
 
-**What is FBC?** Modern YAML-based format for distributing Kubernetes operators via OLM, replacing legacy
-index images.
+**What is FBC?** Modern declarative YAML format for distributing Kubernetes operators via OLM. Unlike legacy index
+images, FBCs define operator bundles, channels, and upgrade paths as files, enabling GitOps workflows and
+multi-version support.
 
 ## Repository Structure
 
@@ -32,7 +31,10 @@ submariner-operator-fbc/
     └── test-*.sh               # Legacy integration tests
 ```
 
-**Note:** `catalog-4-*/` directories are generated - DO NOT EDIT manually. Edit `catalog-template.yaml` instead.
+**Key files:**
+- `catalog-template.yaml` - Single source of truth for all bundle definitions (edit this, not generated catalogs)
+- `drop-versions.json` - Defines minimum Submariner version per OCP version (controls bundle pruning)
+- `catalog-4-*/` - Generated FBC directories (DO NOT EDIT manually)
 
 ## Quick Start
 
@@ -51,10 +53,10 @@ make update-bundle VERSION=0.23.2 REPLACE=0.23.1
 
 **Prerequisites:**
 
-- `oc` CLI logged into Konflux cluster (for snapshot detection)
-- Disconnect from RH VPN (blocks registry.redhat.io access)
-- Run from repository root directory
-- Submariner bundle already released in submariner-release-management
+- Cluster access: Login to Konflux with `oc` CLI (read-only access sufficient)
+- Network: Disconnect from RH VPN (blocks registry.redhat.io)
+- Repository: Run from root directory
+- Release complete: Submariner bundle released in submariner-release-management
 
 See [Catalog Management](#catalog-management) for detailed workflows and
 [`.agents/workflows/update-catalog.md`](.agents/workflows/update-catalog.md)
@@ -62,7 +64,7 @@ for complete documentation.
 
 ## Catalog Generation
 
-The `make build-catalogs` command generates FBC directories for all 8 supported OCP versions (4.14-4.21):
+The `make build-catalogs` command generates FBC directories for all 8 supported OCP versions (4-14 through 4-21):
 
 1. Generates version-specific templates from `catalog-template.yaml` using `drop-versions.json` to prune bundles below the minimum supported version
 2. Renders templates with `opm` tool (OCP 4.17+ require `--migrate-level` flag) and decomposes into file-based catalog structure
@@ -75,7 +77,7 @@ For implementation details, see `build/build.sh` and `scripts/`.
 
 The catalog is managed through automated workflows that update the
 `catalog-template.yaml` source file and regenerate version-specific catalogs
-for all supported OCP versions (4.14-4.21).
+for all supported OCP versions (4-14 through 4-21).
 
 ### Updating the Catalog
 
@@ -107,7 +109,7 @@ make update-bundle VERSION=0.23.1 SNAPSHOT=submariner-0-23-xxxxx
    snapshot)
 2. Detects scenario automatically (UPDATE/ADD/REPLACE) based on catalog state
 3. Updates `catalog-template.yaml` with correct bundle and channel entries
-4. Rebuilds all 8 OCP-specific catalogs (4.14-4.21)
+4. Rebuilds all 8 OCP-specific catalogs (4-14 through 4-21)
 5. Validates catalogs with `opm validate`
 6. Creates a signed commit with scenario metadata
 
@@ -132,10 +134,10 @@ Comprehensive test coverage with **52 tests** organized into unit and integratio
 - `make test-images` - Tests catalog image functionality
 
 **Test organization:**
-- `test/unit/` - Pure function testing (`catalog-functions.sh` library)
-- `test/integration/` - Workflow scenarios (ADD/UPDATE/REPLACE)
+- `test/unit/` - 38 unit tests across 5 files (SHA extraction, version validation, bundle/channel queries, scenario detection)
+- `test/integration/` - 14 integration tests across 3 workflow files (ADD/UPDATE/REPLACE scenarios)
 - `test/fixtures/` - Test data (catalog templates, snapshot JSON)
-- `test/test-*.sh` - Build and format validation
+- `test/test-*.sh` - Legacy integration tests (build, format validation)
 
 **Test libraries:**
 - `scripts/lib/catalog-functions.sh` - Reusable FBC manipulation functions
@@ -150,7 +152,7 @@ All tests run automatically on every push/PR via GitHub Actions. Use `SKIP_AUTH_
 | Target | Description | Usage |
 | --- | --- | --- |
 | `update-bundle` | Automated workflow to add/update operator bundles with scenario detection | `make update-bundle VERSION=0.23.1` |
-| `build-catalogs` | Builds File-Based Catalogs for all 8 supported OCP versions (4.14-4.21) | `make build-catalogs` |
+| `build-catalogs` | Builds File-Based Catalogs for all 8 supported OCP versions (4-14 through 4-21) | `make build-catalogs` |
 | `validate-catalogs` | Validates all generated catalogs using `opm validate` | `make validate-catalogs` |
 | `test-scripts` | Runs the test suite (build, generate-template, format tests) | `make test-scripts` |
 | `clean` | Removes build artifacts and temporary files | `make clean` |
