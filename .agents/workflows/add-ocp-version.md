@@ -124,7 +124,7 @@ Wait for CI checks (~5-15 min), then verify:
 gh pr checks
 ```
 
-CI tests FBC builds for new OCP version. All checks must pass.
+CI tests FBC builds for all OCP versions (4-14 through new version) with multiple scenarios. All checks must pass.
 
 Merge when passing:
 
