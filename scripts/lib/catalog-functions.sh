@@ -120,6 +120,13 @@ get_latest_channel_entry() {
   [ -z "$channel_name" ] && return 1
   [ -f "catalog-template.yaml" ] || return 1
   # Handle empty channels: return empty string instead of "null"
-  CHANNEL_NAME="$channel_name" yq eval '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries | if length > 0 then .[-1].name else "" end' catalog-template.yaml
+  # Get entries array, check if length > 0, then get last element, otherwise return empty
+  local entries
+  entries=$(CHANNEL_NAME="$channel_name" yq eval '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries' catalog-template.yaml)
+  if [ -z "$entries" ] || [ "$entries" = "[]" ] || [ "$entries" = "null" ]; then
+    echo ""
+  else
+    echo "$entries" | yq eval '.[-1].name' -
+  fi
   return 0
 }

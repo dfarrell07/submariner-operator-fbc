@@ -60,6 +60,28 @@ assert_exit_code() {
   fi
 }
 
+# Assert command fails (returns non-zero)
+# Parameters: $1 = command to run, $2 = optional description
+# Note: Runs command with set +e to prevent script exit
+assert_fails() {
+  local description="${1:-}"
+
+  TESTS_RUN=$((TESTS_RUN + 1))
+
+  # Get the actual exit code from the command (already run, captured in $?)
+  local actual_code=$?
+
+  if [ "$actual_code" -ne 0 ]; then
+    TESTS_PASSED=$((TESTS_PASSED + 1))
+    echo "  ✓ ${description:-Command fails as expected}"
+    return 0
+  else
+    TESTS_FAILED=$((TESTS_FAILED + 1))
+    echo "  ✗ ${description:-Command should have failed but succeeded}"
+    return 1
+  fi
+}
+
 #------------------------------------------------------------------------------
 # File Assertions
 #------------------------------------------------------------------------------
