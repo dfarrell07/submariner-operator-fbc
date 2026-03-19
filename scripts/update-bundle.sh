@@ -34,32 +34,69 @@ SKIPRANGE_BASE="0.18.0"  # Minimum version for skipRange (Submariner 0.18+)
 #------------------------------------------------------------------------------
 
 # Extract SHA from image URL
+# Parameters: $1 = image URL with @sha256:...
+# Returns: SHA hex string (without sha256: prefix), or empty if not found
 extract_sha() {
   local image="$1"
+  [ -z "$image" ] && return 0
   echo "$image" | grep -oP 'sha256:\K[a-f0-9]+' || echo ""
 }
 
+# Validate version format (X.Y.Z)
+# Parameters: $1 = version string
+# Returns: 0 if valid, 1 if invalid
+validate_version_format() {
+  local version="$1"
+  [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+}
+
+# Check if bundle exists in template
+# Parameters: $1 = bundle name
+# Returns: 0 if exists, 1 if not
+bundle_exists_in_template() {
+  local bundle_name="$1"
+  [ -z "$bundle_name" ] && return 1
+  [ -f "catalog-template.yaml" ] || return 1
+  [ -n "$(get_bundle_entry "$bundle_name")" ]
+}
+
 # Get bundle entry from catalog template
+# Parameters: $1 = bundle name
+# Returns: Full bundle entry YAML, or empty if not found
 get_bundle_entry() {
   local bundle_name="$1"
+  [ -z "$bundle_name" ] && return 0
+  [ -f "catalog-template.yaml" ] || return 0
   BUNDLE_NAME="$bundle_name" yq eval '.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME))' catalog-template.yaml
 }
 
 # Get bundle image from catalog template
+# Parameters: $1 = bundle name
+# Returns: Image URL with SHA, or empty if not found
 get_bundle_image() {
   local bundle_name="$1"
+  [ -z "$bundle_name" ] && return 0
+  [ -f "catalog-template.yaml" ] || return 0
   BUNDLE_NAME="$bundle_name" yq eval '.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image' catalog-template.yaml
 }
 
 # Update bundle image in catalog template
+# Parameters: $1 = bundle name, $2 = new image URL
+# Side effects: Modifies catalog-template.yaml
 update_bundle_image() {
   local bundle_name="$1" new_image="$2"
+  [ -z "$bundle_name" ] || [ -z "$new_image" ] && return 1
+  [ -f "catalog-template.yaml" ] || return 1
   BUNDLE_NAME="$bundle_name" NEW_IMAGE="$new_image" yq eval '(.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image) = env(NEW_IMAGE)' -i catalog-template.yaml
 }
 
-# Check if bundle exists in channel
+# Get bundle entry from channel
+# Parameters: $1 = channel name, $2 = bundle name
+# Returns: Channel entry YAML, or empty if not found
 get_channel_bundle_entry() {
   local channel_name="$1" bundle_name="$2"
+  [ -z "$channel_name" ] || [ -z "$bundle_name" ] && return 0
+  [ -f "catalog-template.yaml" ] || return 0
   CHANNEL_NAME="$channel_name" BUNDLE_NAME="$bundle_name" yq eval '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(BUNDLE_NAME))' catalog-template.yaml
 }
 
@@ -224,9 +261,10 @@ audit_bundle_urls() {
   local NEEDS_CONVERSION=false
   UNRELEASED_BUNDLES=()  # Global array for use by convert function
   CONVERTIBLE_BUNDLES=()  # Global array for use by convert function
-  
+
   # Find all quay.io bundles
-  local QUAY_BUNDLES=$(yq '.entries[] | select(.schema == "olm.bundle" and (.image | contains("quay.io"))) | {"name": .name, "image": .image}' catalog-template.yaml -o json | jq -c '.')
+  local QUAY_BUNDLES
+  QUAY_BUNDLES=$(yq '.entries[] | select(.schema == "olm.bundle" and (.image | contains("quay.io"))) | {"name": .name, "image": .image}' catalog-template.yaml -o json | jq -c '.')
 
   if [ -z "$QUAY_BUNDLES" ]; then
     echo "✓ No quay.io bundles found (all use registry.redhat.io)"
@@ -240,9 +278,12 @@ audit_bundle_urls() {
 
   while IFS= read -r bundle; do
     [ -z "$bundle" ] && continue
-    local name=$(echo "$bundle" | jq -r '.name')
-    local image=$(echo "$bundle" | jq -r '.image')
-    local sha=$(extract_sha "$image")
+    local name
+    local image
+    local sha
+    name=$(echo "$bundle" | jq -r '.name')
+    image=$(echo "$bundle" | jq -r '.image')
+    sha=$(extract_sha "$image")
 
     bundle_count=$((bundle_count + 1))
 
@@ -301,9 +342,12 @@ convert_released_bundles() {
   
   for name in "${CONVERTIBLE_BUNDLES[@]}"; do
     # Get current image
-    local current_image=$(get_bundle_image "$name")
-    local sha=$(extract_sha "$current_image")
-    local new_image="registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:$sha"
+    local current_image
+    local sha
+    local new_image
+    current_image=$(get_bundle_image "$name")
+    sha=$(extract_sha "$current_image")
+    new_image="registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:$sha"
 
     # Update template
     update_bundle_image "$name" "$new_image"
@@ -355,7 +399,8 @@ update_template_add() {
 
       if [ -n "$PREV_YSTREAM_DASH" ]; then
         # Check for unreleased bundles from previous Y-stream before updating mirrors
-        local OLD_YSTREAM_BUNDLES=$(BUNDLE_PATTERN="submariner-bundle-${PREV_YSTREAM_DASH}" yq eval '.entries[] | select(.schema == "olm.bundle" and (.image | contains(env(BUNDLE_PATTERN))))' catalog-template.yaml)
+        local OLD_YSTREAM_BUNDLES
+        OLD_YSTREAM_BUNDLES=$(BUNDLE_PATTERN="submariner-bundle-${PREV_YSTREAM_DASH}" yq eval '.entries[] | select(.schema == "olm.bundle" and (.image | contains(env(BUNDLE_PATTERN))))' catalog-template.yaml)
 
         if [ -n "$OLD_YSTREAM_BUNDLES" ]; then
           echo ""
