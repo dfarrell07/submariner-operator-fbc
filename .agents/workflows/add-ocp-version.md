@@ -136,18 +136,20 @@ gh pr merge --squash
 
 Update OCP version references in workflow files:
 
-**`.agents/workflows/update-catalog.md`:**
+**[`update-catalog.md`](update-catalog.md):**
 
 - Version range: `"4-14 through 4-21"` → update to include new version
 - Version loop: `for VERSION in 14 15 16 17 18 19 20 21` → add new version number
 
-**`.agents/workflows/update-prod-url.md`:**
+**[`update-prod-url.md`](update-prod-url.md):**
 
 - Expected files list: `M  catalog-4-21/bundles/...` block → add new catalog line
 - Catalog count: `"8 catalogs (4-14 through 4-21)"` → update count and range
 - Version range: `"4-14 through 4-21"` → update to include new version
 
 Commit as separate PR or include with other changes.
+
+**See also:** [Update FBC Catalog workflow](update-catalog.md) for ongoing catalog maintenance after new OCP version is added.
 
 ## Done When
 

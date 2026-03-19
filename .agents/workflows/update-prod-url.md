@@ -217,3 +217,7 @@ gh pr merge --squash
 - Can be batched with other catalog updates before expiration
 - Only applies to current Konflux workflow - early bundles (0.17.x, 0.18.x) were added directly with
   registry.redhat.io URLs before Konflux and don't need this step
+
+## See Also
+
+- [Update FBC Catalog with New Bundle](update-catalog.md) - Main workflow for adding/updating bundles (this workflow typically follows that one)
