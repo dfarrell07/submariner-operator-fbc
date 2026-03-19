@@ -23,11 +23,18 @@ submariner-operator-fbc/
 │   ├── update-bundle.sh        # Main automation for bundle updates
 │   ├── generate-catalog-template.sh
 │   ├── render-catalog.sh
-│   └── format-yaml.sh
+│   ├── format-yaml.sh
+│   └── lib/
+│       ├── catalog-functions.sh   # Pure functions for FBC manipulation
+│       └── test-helpers.sh        # Test assertion helpers
 ├── build/
 │   └── build.sh                # Orchestrates catalog generation
 ├── .agents/workflows/          # Detailed workflow documentation
-└── test/                       # Test scripts for catalog validation
+└── test/
+    ├── unit/                   # Unit tests (pure function testing)
+    ├── integration/            # Integration tests (workflow scenarios)
+    ├── fixtures/               # Test data (catalog templates, snapshots)
+    └── test-*.sh               # Legacy integration tests
 ```
 
 **Key files:**
@@ -148,19 +155,40 @@ edge cases.
 
 ## Testing
 
-The repository includes a comprehensive set of tests and GitHub Actions to ensure the integrity of the catalog and the functionality
-of the management scripts.
+The repository includes comprehensive test coverage with **52 tests** organized into unit and integration test suites, plus GitHub Actions for continuous validation.
+
+### Test Structure
+
+**Test libraries:**
+- `scripts/lib/catalog-functions.sh` - 26 extracted pure functions for FBC manipulation (SHA extraction, version validation, bundle/channel queries, scenario detection)
+- `scripts/lib/test-helpers.sh` - Bash test framework with assertion helpers (`assert_equals`, `assert_exit_code`, fixture setup/cleanup)
+
+**Test organization:**
+- `test/unit/` - **38 unit tests** across 5 test files testing pure functions in isolation:
+  - `test-extract-sha.sh` - SHA256 extraction from container image URLs (8 tests)
+  - `test-validate-version.sh` - Version format validation and boundary cases (9 tests)
+  - `test-bundle-exists.sh` - Bundle query functions (7 tests)
+  - `test-channel-exists.sh` - Channel query and validation (8 tests)
+  - `test-detect-scenario.sh` - Scenario detection (ADD/UPDATE/REPLACE) (6 tests)
+
+- `test/integration/` - **14 integration tests** across 3 workflow test files:
+  - `test-workflow-add.sh` - ADD scenario (new Y-stream version) (7 assertions)
+  - `test-workflow-update.sh` - UPDATE scenario (SHA rebuild) (3 assertions)
+  - `test-workflow-replace.sh` - REPLACE scenario (skip broken version) (4 assertions)
+
+- `test/fixtures/` - Test data files (catalog templates, snapshot JSON files)
+
+- `test/test-*.sh` - Legacy integration tests (build, fetch-catalog, generate-template, yq-format)
+
+### Running Tests
 
 The following `make` targets are available for testing:
 
-- `make test-scripts`: Runs the main test script at `test/test.sh`, which executes a series of tests for the catalog management
-  scripts. Use `SKIP_AUTH_TESTS=true make test-scripts` for local testing without authentication.
-- `make validate-catalogs`: Validates the generated catalogs using `opm` to ensure they are well-formed and all references are
-  correct.
-- `make test-images`: Builds, runs, and tests the catalog image. This includes verifying that the image can be served correctly and
-  that the package list is accurate.
+- `make test-scripts`: Runs all tests via `test/test.sh` orchestrator (52 tests: unit tests first for fast feedback, then integration tests). Use `SKIP_AUTH_TESTS=true make test-scripts` for local testing without authentication.
+- `make validate-catalogs`: Validates the generated catalogs using `opm` to ensure they are well-formed and all references are correct.
+- `make test-images`: Builds, runs, and tests the catalog image. This includes verifying that the image can be served correctly and that the package list is accurate.
 
-These tests are automatically executed on every push and pull request via GitHub Actions.
+All tests are automatically executed on every push and pull request via GitHub Actions.
 
 ## Makefile Targets
 
