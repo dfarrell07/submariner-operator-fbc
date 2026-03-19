@@ -67,16 +67,18 @@ Use this only for edge cases or automation troubleshooting.
 ## 1. Get Bundle Image and Snapshot
 
 ```bash
-# For version 0.21.2, replace: 0.X → 0.21, 0-X-Y → 0-21-2, 0-X → 0-21
-# Change /stage/ to /prod/ if updating from prod release
-# NOTE: Replace 'dfarrell07' with your GitHub username or use 'stolostron' for official repo
+# Version notation:
+#   0.X.Y = Semver (e.g., 0.21.2) - used in bundle/channel names
+#   0-X-Y = Dashed (e.g., 0-21-2) - used in URLs and snapshot names
+#   0-X   = Y-stream (e.g., 0-21) - used in component names
+# Example for version 0.21.2:
 REPO=https://raw.githubusercontent.com/dfarrell07/submariner-release-management
 SNAPSHOT=$(curl -s \
-  $REPO/refs/heads/main/releases/0.X/stage/submariner-0-X-Y-*.yaml \
+  $REPO/refs/heads/main/releases/0.21/stage/submariner-0-21-2-*.yaml \
   | grep "snapshot:" | head -1 | awk '{print $2}')
 echo "Snapshot: $SNAPSHOT"
 oc get snapshot $SNAPSHOT -n submariner-tenant \
-  -o jsonpath='{.spec.components[?(@.name=="submariner-bundle-0-X")].containerImage}'
+  -o jsonpath='{.spec.components[?(@.name=="submariner-bundle-0-21")].containerImage}'
 ```
 
 Copy snapshot name above for commit message in Step 3.
@@ -111,9 +113,11 @@ Update `image` in existing bundle:
 
 ### Scenario C: Replace version
 
-Skip problematic version by releasing next version in its place.
+Skip problematic version by releasing next version in its place (e.g., 0.21.1 has critical bug, release 0.21.2 to replace it).
 
-Update channel entry `name` and `skipRange`:
+Update both channel AND bundle entries (they must reference the same version):
+
+**Channel entry** - Update `name` and `skipRange`:
 
 ```yaml
       - name: submariner.v0.21.2        # was v0.21.1
@@ -121,7 +125,7 @@ Update channel entry `name` and `skipRange`:
         skipRange: '>=0.21.0 <0.21.2'   # was <0.21.1
 ```
 
-Update bundle `name` and `image`:
+**Bundle entry** - Update `name` and `image` (must match channel entry name):
 
 ```yaml
   - name: submariner.v0.21.2            # was v0.21.1
