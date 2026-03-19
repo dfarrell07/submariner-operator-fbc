@@ -82,93 +82,20 @@ assert_exit_code() {
 
 
 #------------------------------------------------------------------------------
-# File Assertions
+# Fixture Helpers
 #------------------------------------------------------------------------------
 
-# Assert file exists
-# Parameters: $1 = file path, $2 = optional description
-assert_file_exists() {
-  local file_path="$1"
-  local description="${2:-File exists: $file_path}"
-
-  TESTS_RUN=$((TESTS_RUN + 1))
-
-  if [ -f "$file_path" ]; then
-    TESTS_PASSED=$((TESTS_PASSED + 1))
-    echo "  ✓ $description"
-    return 0
-  else
-    TESTS_FAILED=$((TESTS_FAILED + 1))
-    echo "  ✗ $description"
-    echo "    File not found: $file_path"
-    return 1
-  fi
+# Setup test fixture by copying fixture file to catalog-template.yaml
+# Parameters: $1 = fixture filename (default: fixture-0-21.yaml)
+setup_fixture() {
+  local fixture_file="${1:-fixture-0-21.yaml}"
+  local repo_root="${REPO_ROOT_DIR:-$(realpath $(dirname ${BASH_SOURCE[0]})/../..)}"
+  cp "${repo_root}/test/fixtures/${fixture_file}" catalog-template.yaml
 }
 
-# Assert file contains string
-# Parameters: $1 = file path, $2 = search string, $3 = optional description
-assert_file_contains() {
-  local file_path="$1"
-  local search_string="$2"
-  local description="${3:-File contains: $search_string}"
-
-  TESTS_RUN=$((TESTS_RUN + 1))
-
-  if [ ! -f "$file_path" ]; then
-    TESTS_FAILED=$((TESTS_FAILED + 1))
-    echo "  ✗ $description"
-    echo "    File not found: $file_path"
-    return 1
-  fi
-
-  if grep -qF "$search_string" "$file_path"; then
-    TESTS_PASSED=$((TESTS_PASSED + 1))
-    echo "  ✓ $description"
-    return 0
-  else
-    TESTS_FAILED=$((TESTS_FAILED + 1))
-    echo "  ✗ $description"
-    echo "    String not found in $file_path: '$search_string'"
-    return 1
-  fi
-}
-
-#------------------------------------------------------------------------------
-# JSON Assertions
-#------------------------------------------------------------------------------
-
-# Assert JSON field matches expected value
-# Parameters: $1 = JSON string, $2 = jq path, $3 = expected value, $4 = optional description
-assert_json_field() {
-  local json="$1"
-  local path="$2"
-  local expected="$3"
-  local description="${4:-JSON field $path = $expected}"
-
-  TESTS_RUN=$((TESTS_RUN + 1))
-
-  local actual
-  actual=$(echo "$json" | jq -r "$path" 2>/dev/null)
-  local jq_status=$?
-
-  if [ $jq_status -ne 0 ]; then
-    TESTS_FAILED=$((TESTS_FAILED + 1))
-    echo "  ✗ $description"
-    echo "    jq parse error for path: $path"
-    return 1
-  fi
-
-  if [ "$expected" = "$actual" ]; then
-    TESTS_PASSED=$((TESTS_PASSED + 1))
-    echo "  ✓ $description"
-    return 0
-  else
-    TESTS_FAILED=$((TESTS_FAILED + 1))
-    echo "  ✗ $description"
-    echo "    Expected: '$expected'"
-    echo "    Actual:   '$actual'"
-    return 1
-  fi
+# Cleanup test fixture
+cleanup_fixture() {
+  rm -f catalog-template.yaml
 }
 
 #------------------------------------------------------------------------------

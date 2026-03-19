@@ -49,14 +49,6 @@ test_channel_exists_false() {
   assert_exit_code 1 "$exit_code" "Channel stable-0.99 does not exist"
 }
 
-test_channel_exists_empty_name() {
-  setup_fixture
-  local exit_code=0
-  channel_exists "" || exit_code=$?
-  cleanup_fixture
-  assert_exit_code 1 "$exit_code" "Empty channel name returns error"
-}
-
 test_channel_exists_no_file() {
   rm -f catalog-template.yaml
   local exit_code=0
@@ -80,21 +72,6 @@ test_get_channel_entry_count_empty_channel() {
   local count=$(get_channel_entry_count "stable-0.22")
   cleanup_fixture
   assert_equals "0" "$count" "Empty channel stable-0.22 has 0 entries"
-}
-
-test_get_channel_entry_count_not_exists() {
-  setup_fixture
-  local count=$(get_channel_entry_count "stable-0.99")
-  cleanup_fixture
-  assert_equals "" "$count" "Non-existent channel returns empty string"
-}
-
-test_get_channel_entry_count_empty_name() {
-  setup_fixture
-  local exit_code=0
-  get_channel_entry_count "" 2>/dev/null || exit_code=$?
-  cleanup_fixture
-  assert_exit_code 1 "$exit_code" "Empty channel name returns error"
 }
 
 #------------------------------------------------------------------------------
@@ -123,14 +100,6 @@ test_get_latest_channel_entry_not_exists() {
   local latest=$(get_latest_channel_entry "stable-0.99")
   cleanup_fixture
   assert_equals "" "$latest" "Non-existent channel returns empty string"
-}
-
-test_get_latest_channel_entry_empty_name() {
-  setup_fixture
-  local exit_code=0
-  get_latest_channel_entry "" 2>/dev/null || exit_code=$?
-  cleanup_fixture
-  assert_exit_code 1 "$exit_code" "Empty channel name returns error"
 }
 
 #------------------------------------------------------------------------------

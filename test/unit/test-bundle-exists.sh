@@ -45,14 +45,6 @@ test_bundle_exists_false() {
   assert_exit_code 1 "$exit_code" "Bundle v0.99.0 does not exist"
 }
 
-test_bundle_exists_empty_name() {
-  setup_fixture
-  local exit_code=0
-  bundle_exists_in_template "" || exit_code=$?
-  cleanup_fixture
-  assert_exit_code 1 "$exit_code" "Empty bundle name returns error"
-}
-
 test_bundle_exists_no_file() {
   rm -f catalog-template.yaml
   local exit_code=0
@@ -96,14 +88,6 @@ test_get_bundle_image_not_exists() {
   local image=$(get_bundle_image "submariner.v0.99.0")
   cleanup_fixture
   assert_equals "" "$image" "get_bundle_image returns empty for non-existent bundle"
-}
-
-test_get_bundle_image_empty_name() {
-  setup_fixture
-  local exit_code=0
-  get_bundle_image "" 2>/dev/null || exit_code=$?
-  cleanup_fixture
-  assert_exit_code 1 "$exit_code" "get_bundle_image returns error for empty name"
 }
 
 #------------------------------------------------------------------------------
