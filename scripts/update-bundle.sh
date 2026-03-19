@@ -30,6 +30,40 @@ YSTREAM_DASH=""
 SKIPRANGE_BASE="0.18.0"  # Minimum version for skipRange (Submariner 0.18+)
 
 #------------------------------------------------------------------------------
+# Helper Functions
+#------------------------------------------------------------------------------
+
+# Extract SHA from image URL
+extract_sha() {
+  local image="$1"
+  echo "$image" | grep -oP 'sha256:\K[a-f0-9]+' || echo ""
+}
+
+# Get bundle entry from catalog template
+get_bundle_entry() {
+  local bundle_name="$1"
+  BUNDLE_NAME="$bundle_name" yq eval '.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME))' catalog-template.yaml
+}
+
+# Get bundle image from catalog template
+get_bundle_image() {
+  local bundle_name="$1"
+  BUNDLE_NAME="$bundle_name" yq eval '.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image' catalog-template.yaml
+}
+
+# Update bundle image in catalog template
+update_bundle_image() {
+  local bundle_name="$1" new_image="$2"
+  BUNDLE_NAME="$bundle_name" NEW_IMAGE="$new_image" yq eval '(.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image) = env(NEW_IMAGE)' -i catalog-template.yaml
+}
+
+# Check if bundle exists in channel
+get_channel_bundle_entry() {
+  local channel_name="$1" bundle_name="$2"
+  CHANNEL_NAME="$channel_name" BUNDLE_NAME="$bundle_name" yq eval '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(BUNDLE_NAME))' catalog-template.yaml
+}
+
+#------------------------------------------------------------------------------
 # parse_args - Parse command-line arguments
 #------------------------------------------------------------------------------
 parse_args() {
@@ -114,7 +148,7 @@ find_snapshot() {
   echo "✓ Bundle image: $BUNDLE_IMAGE"
 
   # Extract SHA
-  BUNDLE_SHA=$(echo "$BUNDLE_IMAGE" | grep -oP 'sha256:\K[a-f0-9]+')
+  BUNDLE_SHA=$(extract_sha "$BUNDLE_IMAGE")
   if [ -z "$BUNDLE_SHA" ]; then
     echo "ERROR: Could not extract SHA from bundle image"
     exit 1
@@ -133,16 +167,17 @@ detect_scenario() {
 
   # Check if bundle entry exists
   BUNDLE_NAME="submariner.v${VERSION}"
-  BUNDLE_EXISTS=$(BUNDLE_NAME="$BUNDLE_NAME" yq eval '.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME))' catalog-template.yaml)
+  BUNDLE_EXISTS=$(get_bundle_entry "$BUNDLE_NAME")
 
   # Check if version exists in any channel
-  CHANNEL_EXISTS=$(BUNDLE_NAME="$BUNDLE_NAME" yq eval '.entries[] | select(.schema == "olm.channel") | .entries[] | select(.name == env(BUNDLE_NAME))' catalog-template.yaml)
+  CHANNEL="stable-${YSTREAM}"
+  CHANNEL_EXISTS=$(get_channel_bundle_entry "$CHANNEL" "$BUNDLE_NAME")
 
   # Scenario detection logic
   if [ -n "$REPLACE" ]; then
     # User explicitly requested REPLACE scenario
     OLD_BUNDLE_NAME="submariner.v${REPLACE}"
-    OLD_BUNDLE_EXISTS=$(BUNDLE_NAME="$OLD_BUNDLE_NAME" yq eval '.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME))' catalog-template.yaml)
+    OLD_BUNDLE_EXISTS=$(get_bundle_entry "$OLD_BUNDLE_NAME")
 
     if [ -z "$OLD_BUNDLE_EXISTS" ]; then
       echo "ERROR: Cannot replace - version $REPLACE not found in catalog"
@@ -207,9 +242,9 @@ audit_bundle_urls() {
     [ -z "$bundle" ] && continue
     local name=$(echo "$bundle" | jq -r '.name')
     local image=$(echo "$bundle" | jq -r '.image')
-    local sha=$(echo "$image" | grep -oP 'sha256:\K[a-f0-9]+')
+    local sha=$(extract_sha "$image")
 
-    ((bundle_count++)) || true
+    bundle_count=$((bundle_count + 1))
 
     # Check if bundle exists at registry.redhat.io
     local prod_image="registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:$sha"
@@ -226,11 +261,11 @@ audit_bundle_urls() {
       echo "   Available: $prod_image"
       CONVERTIBLE_BUNDLES+=("$name")
       NEEDS_CONVERSION=true
-      ((convertible_count++)) || true
+      convertible_count=$((convertible_count + 1))
     else
       echo "ℹ️  $name: UNRELEASED (quay.io workspace URL)"
       UNRELEASED_BUNDLES+=("$name")
-      ((unreleased_count++)) || true
+      unreleased_count=$((unreleased_count + 1))
     fi
   done <<< "$QUAY_BUNDLES"
   
@@ -266,13 +301,13 @@ convert_released_bundles() {
   
   for name in "${CONVERTIBLE_BUNDLES[@]}"; do
     # Get current image
-    local current_image=$(BUNDLE_NAME="$name" yq eval '.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image' catalog-template.yaml)
-    local sha=$(echo "$current_image" | grep -oP 'sha256:\K[a-f0-9]+')
+    local current_image=$(get_bundle_image "$name")
+    local sha=$(extract_sha "$current_image")
     local new_image="registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:$sha"
 
     # Update template
-    BUNDLE_NAME="$name" NEW_IMAGE="$new_image" yq eval '(.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image) = env(NEW_IMAGE)' catalog-template.yaml -i
-    
+    update_bundle_image "$name" "$new_image"
+
     echo "✓ $name: quay.io → registry.redhat.io"
   done
   
@@ -335,8 +370,8 @@ update_template_add() {
           echo ""
 
           # Give user a chance to abort
-          echo "   Continuing in 5 seconds (Ctrl-C to abort)..."
-          sleep 5 || exit 1
+          echo "   Press Enter to continue (or Ctrl-C to abort)..."
+          read -r -t 5 || true
           echo ""
         fi
 
@@ -387,8 +422,9 @@ update_template_update() {
   BUNDLE_NAME="submariner.v${VERSION}"
 
   # Get current image to show diff
-  CURRENT_IMAGE=$(BUNDLE_NAME="$BUNDLE_NAME" yq eval '.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image' catalog-template.yaml)
-  CURRENT_SHA=$(echo "$CURRENT_IMAGE" | grep -oP 'sha256:\K[a-f0-9]+' || echo "unknown")
+  CURRENT_IMAGE=$(get_bundle_image "$BUNDLE_NAME")
+  CURRENT_SHA=$(extract_sha "$CURRENT_IMAGE")
+  [ -z "$CURRENT_SHA" ] && CURRENT_SHA="unknown"
 
   echo "Current SHA: ${CURRENT_SHA:0:12}..."
   echo "New SHA:     ${BUNDLE_SHA:0:12}..."
@@ -400,7 +436,7 @@ update_template_update() {
 
   # Update image SHA in catalog-template.yaml
   echo "Updating bundle image..."
-  BUNDLE_NAME="$BUNDLE_NAME" BUNDLE_IMAGE="$BUNDLE_IMAGE" yq eval '(.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image) = env(BUNDLE_IMAGE)' -i catalog-template.yaml
+  update_bundle_image "$BUNDLE_NAME" "$BUNDLE_IMAGE"
 
   echo "✓ Updated $BUNDLE_NAME SHA in catalog-template.yaml"
   echo ""
@@ -421,8 +457,9 @@ update_template_replace() {
   echo "Replacing: $OLD_BUNDLE_NAME → $NEW_BUNDLE_NAME"
 
   # Get old bundle image to show diff
-  OLD_IMAGE=$(BUNDLE_NAME="$OLD_BUNDLE_NAME" yq eval '.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image' catalog-template.yaml)
-  OLD_SHA=$(echo "$OLD_IMAGE" | grep -oP 'sha256:\K[a-f0-9]+' || echo "unknown")
+  OLD_IMAGE=$(get_bundle_image "$OLD_BUNDLE_NAME")
+  OLD_SHA=$(extract_sha "$OLD_IMAGE")
+  [ -z "$OLD_SHA" ] && OLD_SHA="unknown"
 
   echo "Old SHA: ${OLD_SHA:0:12}..."
   echo "New SHA: ${BUNDLE_SHA:0:12}..."
@@ -434,7 +471,7 @@ update_template_replace() {
   OLD_NAME="$OLD_BUNDLE_NAME" NEW_NAME="$NEW_BUNDLE_NAME" yq eval '(.entries[] | select(.schema == "olm.bundle" and .name == env(OLD_NAME)) | .name) = env(NEW_NAME)' -i catalog-template.yaml
 
   # Then update the image
-  BUNDLE_NAME="$NEW_BUNDLE_NAME" BUNDLE_IMAGE="$BUNDLE_IMAGE" yq eval '(.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image) = env(BUNDLE_IMAGE)' -i catalog-template.yaml
+  update_bundle_image "$NEW_BUNDLE_NAME" "$BUNDLE_IMAGE"
 
   echo "✓ Updated bundle entry"
 
@@ -501,8 +538,8 @@ verify_template() {
   echo "✓ Bundle entry exists"
 
   # Verify SHA matches
-  TEMPLATE_IMAGE=$(BUNDLE_NAME="$BUNDLE_NAME" yq eval '.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image' catalog-template.yaml)
-  TEMPLATE_SHA=$(echo "$TEMPLATE_IMAGE" | grep -oP 'sha256:\K[a-f0-9]+')
+  TEMPLATE_IMAGE=$(get_bundle_image "$BUNDLE_NAME")
+  TEMPLATE_SHA=$(extract_sha "$TEMPLATE_IMAGE")
 
   if [ "$TEMPLATE_SHA" != "$BUNDLE_SHA" ]; then
     echo "✗ SHA mismatch!"
@@ -514,7 +551,7 @@ verify_template() {
 
   # Verify bundle in channel
   CHANNEL="stable-${YSTREAM}"
-  IN_CHANNEL=$(CHANNEL_NAME="$CHANNEL" BUNDLE_NAME="$BUNDLE_NAME" yq eval '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(BUNDLE_NAME))' catalog-template.yaml)
+  IN_CHANNEL=$(get_channel_bundle_entry "$CHANNEL" "$BUNDLE_NAME")
 
   if [ -z "$IN_CHANNEL" ]; then
     echo "✗ Bundle not found in channel $CHANNEL"
@@ -549,7 +586,8 @@ verify_catalogs() {
     fi
 
     # Verify SHA in generated bundle
-    CATALOG_SHA=$(grep "^image:" "$BUNDLE_FILE" | head -1 | grep -oP 'sha256:\K[a-f0-9]+' || echo "")
+    CATALOG_IMAGE=$(grep "^image:" "$BUNDLE_FILE" | head -1 | awk '{print $2}')
+    CATALOG_SHA=$(extract_sha "$CATALOG_IMAGE")
 
     if [ -z "$CATALOG_SHA" ]; then
       echo "✗ Could not extract SHA from $BUNDLE_FILE"
@@ -671,8 +709,8 @@ Generated by:
   git add catalog-template.yaml catalog-*/ 2>/dev/null || true
 
   # Stage .tekton if it changed (ADD scenario updates image mirror set)
-  if [ -f .tekton/images-mirror-set.yaml ] && ! git diff --quiet .tekton/images-mirror-set.yaml 2>/dev/null; then
-    git add .tekton/images-mirror-set.yaml
+  if [ -f ".tekton/images-mirror-set.yaml" ] && ! git diff --quiet ".tekton/images-mirror-set.yaml" 2>/dev/null; then
+    git add ".tekton/images-mirror-set.yaml"
   fi
 
   # Create commit
