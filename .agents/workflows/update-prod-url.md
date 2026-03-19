@@ -218,6 +218,35 @@ gh pr merge --squash
 - Only applies to current Konflux workflow - early bundles (0.17.x, 0.18.x) were added directly with
   registry.redhat.io URLs before Konflux and don't need this step
 
+## Troubleshooting
+
+### Bundle not found in production
+
+**Error:** `Could not find production bundle URL in release files`
+
+**Solutions:**
+- Verify prod release completed in submariner-release-management
+- Check REPO variable points to correct GitHub repo/branch
+- Confirm VERSION matches an actual released version
+
+### SHAs don't match
+
+**Error:** `SHAs don't match! Current: ... Prod: ...`
+
+**Solutions:**
+- Verify you're updating the correct bundle version
+- Check that template hasn't been manually edited with wrong SHA
+- Confirm production release matches the bundle in template
+
+### sed command doesn't match any URLs
+
+**Error:** Template unchanged after sed command (Step 2)
+
+**Solutions:**
+- Verify Y_STREAM extraction is correct (should be "21" for version 0.21.2)
+- Check template actually contains quay.io URLs (not already converted)
+- Run `grep quay.io catalog-template.yaml` to verify URLs exist
+
 ## See Also
 
 - [Update FBC Catalog with New Bundle](update-catalog.md) - Main workflow for adding/updating bundles (this workflow typically follows that one)

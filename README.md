@@ -36,6 +36,19 @@ submariner-operator-fbc/
 - `drop-versions.json` - Defines minimum Submariner version per OCP version (controls bundle pruning)
 - `catalog-4-*/` - Generated FBC directories (DO NOT EDIT manually)
 
+## Which Workflow Do I Need?
+
+**Choose based on your task:**
+
+1. **Adding or updating Submariner bundles** (most common)
+   → Use [update-catalog.md](.agents/workflows/update-catalog.md) - Add new versions or rebuild with new image SHAs
+
+2. **Converting staged URLs to production** (after prod release)
+   → Use [update-prod-url.md](.agents/workflows/update-prod-url.md) - Update template from quay.io to registry.redhat.io
+
+3. **Adding support for new OCP version** (when Red Hat releases new OpenShift)
+   → Use [add-ocp-version.md](.agents/workflows/add-ocp-version.md) - Configure catalog for new OCP version
+
 ## Quick Start
 
 **Update catalog with a new bundle:**
@@ -58,9 +71,14 @@ make update-bundle VERSION=0.23.2 REPLACE=0.23.1
 - Repository: Run from root directory
 - Release complete: Submariner bundle released in submariner-release-management
 
-See [Catalog Management](#catalog-management) for detailed workflows and
-[`.agents/workflows/update-catalog.md`](.agents/workflows/update-catalog.md)
-for complete documentation.
+**After automation completes:**
+
+The script creates a signed commit with catalog changes. Review with `git show`, then push and create a PR.
+See [`.agents/workflows/update-catalog.md#4-verify-ci-and-merge`](.agents/workflows/update-catalog.md#4-verify-ci-and-merge)
+for complete PR/merge workflow.
+
+**Need manual workflow or troubleshooting?** See [`.agents/workflows/update-catalog.md`](.agents/workflows/update-catalog.md)
+for detailed step-by-step documentation.
 
 ## Catalog Generation
 
