@@ -2,16 +2,11 @@
 
 This repository manages the File-Based Catalog (FBC) for the Submariner operator across multiple OpenShift Container Platform (OCP) versions.
 
-**What is FBC?** File-Based Catalogs are the modern format for distributing Kubernetes operators via OLM
-(Operator Lifecycle Manager). Unlike legacy index images, FBCs use declarative YAML files to define operator
-bundles, channels, and upgrade paths, enabling GitOps workflows and easier multi-version support.
+This repository manages File-Based Catalogs (FBC) for the Submariner operator across OCP versions 4.14-4.21
+using automated GitOps workflows.
 
-## Overview
-
-This repository contains the templates, scripts, and configurations to
-generate and manage the Submariner operator catalog for OCP versions 4.14
-through 4.21. The catalog is maintained using automated workflows that handle
-bundle updates, version management, and multi-version catalog generation.
+**What is FBC?** Modern YAML-based format for distributing Kubernetes operators via OLM, replacing legacy
+index images.
 
 ## Repository Structure
 
@@ -37,11 +32,7 @@ submariner-operator-fbc/
     └── test-*.sh               # Legacy integration tests
 ```
 
-**Key files:**
-
-- `catalog-template.yaml` - Single source of truth for all bundle definitions
-- `catalog-4-*/ directories` - Generated FBC directories (DO NOT EDIT manually)
-- `drop-versions.json` - Defines minimum Submariner version per OCP version
+**Note:** `catalog-4-*/` directories are generated - DO NOT EDIT manually. Edit `catalog-template.yaml` instead.
 
 ## Quick Start
 
@@ -71,35 +62,14 @@ for complete documentation.
 
 ## Catalog Generation
 
-The `make build-catalogs` command builds File-Based Catalogs for all 8 supported OCP versions (4.14-4.21). It uses
-`build/build.sh` to orchestrate the build process:
+The `make build-catalogs` command generates FBC directories for all 8 supported OCP versions (4.14-4.21):
 
-**High-level process:**
+1. Generates version-specific templates from `catalog-template.yaml` using `drop-versions.json` to prune bundles below the minimum supported version
+2. Renders templates with `opm` tool (OCP 4.17+ require `--migrate-level` flag) and decomposes into file-based catalog structure
+3. Replaces dev URLs (`quay.io/redhat-user-workloads/...`) with production URLs (`registry.redhat.io/...`)
+4. Validates and formats all YAML files
 
-1. Clean previous artifacts and generate version-specific templates
-2. Render and decompose catalogs for each OCP version
-3. Replace development URLs with production URLs
-4. Format and validate all YAML files
-
-**Detailed steps:**
-
-1. **Clean Previous Artifacts:** Before starting the build, any existing `catalog-*` directories from previous runs are removed to
-   ensure a clean build environment.
-2. **Generate Version-Specific Templates:** The `scripts/generate-catalog-template.sh` script takes the main `catalog-template.yaml`
-   as a base. For each supported OCP version defined in `drop-versions.json` (where keys are OCP versions and values are the minimum
-   supported Submariner versions), it creates a version-specific template (e.g., `catalog-template-4-19.yaml`). It then prunes
-   (removes) older bundles and channels from each of these templates according to the versions specified in `drop-versions.json`. This
-   pruning also includes removing the `replaces` field from channels that end up with only one bundle.
-3. **Render and Decompose Catalogs:** The `scripts/render-catalog.sh` script processes each of the version-specific templates (e.g.,
-   `catalog-template-4-19.yaml`) generated in the previous step. For each template, it first uses the `opm` tool to render it into a
-   temporary, monolithic `catalog-4-19.yaml` file. Note that OCP versions >= 4.17 require an additional `--migrate-level` flag during
-   rendering for compatibility. It then immediately decomposes this monolithic file, splitting it into a standard file-based catalog
-   structure (directories for bundles, channels, and the package file) inside the `catalog-4-19/` directory. The temporary monolithic
-   file is deleted upon completion.
-4. **Sort Catalog Entries:** The main `catalog-template.yaml` file's entries are sorted for consistent ordering.
-5. **Replace Image URLs:** Development image URLs (e.g., `quay.io/redhat-user-workloads/...`) are replaced with production Red Hat
-   URLs (e.g., `registry.redhat.io/...`) to prepare the catalog for production environments.
-6. **Format:** The `scripts/format-yaml.sh` script ensures all YAML files are consistently formatted using `yq`.
+For implementation details, see `build/build.sh` and `scripts/`.
 
 ## Catalog Management
 
@@ -155,40 +125,23 @@ edge cases.
 
 ## Testing
 
-The repository includes comprehensive test coverage with **52 tests** organized into unit and integration test suites, plus GitHub Actions for continuous validation.
+Comprehensive test coverage with **52 tests** organized into unit and integration suites:
 
-### Test Structure
-
-**Test libraries:**
-- `scripts/lib/catalog-functions.sh` - 26 extracted pure functions for FBC manipulation (SHA extraction, version validation, bundle/channel queries, scenario detection)
-- `scripts/lib/test-helpers.sh` - Bash test framework with assertion helpers (`assert_equals`, `assert_exit_code`, fixture setup/cleanup)
+- `make test-scripts` - All tests (unit tests first for fast feedback, then integration tests)
+- `make validate-catalogs` - Validates generated catalogs with `opm`
+- `make test-images` - Tests catalog image functionality
 
 **Test organization:**
-- `test/unit/` - **38 unit tests** across 5 test files testing pure functions in isolation:
-  - `test-extract-sha.sh` - SHA256 extraction from container image URLs (8 tests)
-  - `test-validate-version.sh` - Version format validation and boundary cases (9 tests)
-  - `test-bundle-exists.sh` - Bundle query functions (7 tests)
-  - `test-channel-exists.sh` - Channel query and validation (8 tests)
-  - `test-detect-scenario.sh` - Scenario detection (ADD/UPDATE/REPLACE) (6 tests)
+- `test/unit/` - Pure function testing (`catalog-functions.sh` library)
+- `test/integration/` - Workflow scenarios (ADD/UPDATE/REPLACE)
+- `test/fixtures/` - Test data (catalog templates, snapshot JSON)
+- `test/test-*.sh` - Build and format validation
 
-- `test/integration/` - **14 integration tests** across 3 workflow test files:
-  - `test-workflow-add.sh` - ADD scenario (new Y-stream version) (7 assertions)
-  - `test-workflow-update.sh` - UPDATE scenario (SHA rebuild) (3 assertions)
-  - `test-workflow-replace.sh` - REPLACE scenario (skip broken version) (4 assertions)
+**Test libraries:**
+- `scripts/lib/catalog-functions.sh` - Reusable FBC manipulation functions
+- `scripts/lib/test-helpers.sh` - Test assertion framework (`assert_equals`, `assert_exit_code`, fixtures)
 
-- `test/fixtures/` - Test data files (catalog templates, snapshot JSON files)
-
-- `test/test-*.sh` - Legacy integration tests (build, fetch-catalog, generate-template, yq-format)
-
-### Running Tests
-
-The following `make` targets are available for testing:
-
-- `make test-scripts`: Runs all tests via `test/test.sh` orchestrator (52 tests: unit tests first for fast feedback, then integration tests). Use `SKIP_AUTH_TESTS=true make test-scripts` for local testing without authentication.
-- `make validate-catalogs`: Validates the generated catalogs using `opm` to ensure they are well-formed and all references are correct.
-- `make test-images`: Builds, runs, and tests the catalog image. This includes verifying that the image can be served correctly and that the package list is accurate.
-
-All tests are automatically executed on every push and pull request via GitHub Actions.
+All tests run automatically on every push/PR via GitHub Actions. Use `SKIP_AUTH_TESTS=true make test-scripts` for local testing without authentication.
 
 ## Makefile Targets
 
@@ -219,38 +172,8 @@ All tests are automatically executed on every push and pull request via GitHub A
 | `grpcurl` | Installs the `grpcurl` tool v1.9.3 for testing |
 | `validate-markdown` | Validates all Markdown documentation files |
 
-## TODOs
+## Known Issues
 
-- **Fix Bundle Version Inconsistency:** There is a known bug in some upstream bundles where the version in the image label (e.g.,
-  `v0.21.0-rc0`) does not match the version in the internal CSV metadata (e.g., `v0.21.0`). This causes the `opm validate` command
-  to fail when validating those specific bundles.
+- **Bundle Version Mismatch:** Some upstream bundles have image labels that don't match internal CSV versions (e.g., `v0.21.0-rc0` vs `v0.21.0`), causing `opm validate` failures.
 
-- **Channel Naming Convention:** We need to clarify the correct channel naming convention for the Submariner operator.
-  - The `submariner-catalog-config-4.19.yaml` from the index container and the current downstream bundle both use `stable`.
-
-    ```text
-    submariner-catalog-config-4.19.yaml:
-    entries:
-    - defaultChannel: stable-0.20
-    ```
-
-    ```text
-    distgit/containers/submariner-operator-bundle/render_vars.in:
-    export BUNDLE_DEFAULT_CHANNEL="stable-${CI_X_VERSION}.${CI_Y_VERSION}"
-    export BUNDLE_CHANNELS="stable-${CI_X_VERSION}.${CI_Y_VERSION}"
-    ```
-
-  - However, the upstream bundle uses `alpha`.
-
-    ```text
-    bundle.Dockerfile.konflux:
-    LABEL operators.operatorframework.io.bundle.channel.default.v1=alpha-0.21
-    ```
-
-    ```text
-    bundle.Dockerfile:
-    LABEL operators.operatorframework.io.bundle.channels.v1=alpha-0.21
-    LABEL operators.operatorframework.io.bundle.channel.default.v1=alpha-0.21
-    ```
-
-  We need to determine which channel (`alpha` or `stable`) should be used consistently.
+- **Channel Naming:** Need to unify on `alpha` (upstream `bundle.Dockerfile`) vs `stable` (downstream `render_vars.in` and `submariner-catalog-config-4.19.yaml`) channel naming convention.
