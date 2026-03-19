@@ -667,12 +667,11 @@ update_template_replace() {
   fi
 
   # Update channel entry with new name and skipRange (preserves replaces if present)
-  export CHANNEL_NAME="$CHANNEL"
-  export OLD_NAME="$OLD_BUNDLE_NAME"
-  export NEW_NAME="$NEW_BUNDLE_NAME"
-  export SKIP_RANGE="$NEW_SKIP_RANGE"
-  yq eval '(.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(OLD_NAME))) |= (.name = env(NEW_NAME) | .skipRange = env(SKIP_RANGE))' -i catalog-template.yaml
-  unset CHANNEL_NAME OLD_NAME NEW_NAME SKIP_RANGE
+  # Use jq workaround for yq |= bug with complex YAML structures
+  yq eval -o=json '.' catalog-template.yaml | \
+    jq --arg channel "$CHANNEL" --arg old_name "$OLD_BUNDLE_NAME" --arg new_name "$NEW_BUNDLE_NAME" --arg skip "$NEW_SKIP_RANGE" \
+      '(.entries[] | select(.schema == "olm.channel" and .name == $channel) | .entries[] | select(.name == $old_name)) |= (.name = $new_name | .skipRange = $skip)' | \
+    yq eval -P '.' - > catalog-template.yaml.tmp && mv catalog-template.yaml.tmp catalog-template.yaml
 
   echo "✓ Updated channel entry (skipRange: $NEW_SKIP_RANGE)"
 
