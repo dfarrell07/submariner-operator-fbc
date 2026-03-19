@@ -17,13 +17,13 @@
 #   make update-bundle VERSION=0.22.0
 #
 #   # REPLACE: Skip broken version (release 0.21.2 instead of 0.21.1)
-#   make update-bundle VERSION=0.21.2 --replace 0.21.1
+#   make update-bundle VERSION=0.21.2 REPLACE=0.21.1
 #
 #   # Explicit snapshot (rarely needed - script auto-finds latest passing)
-#   make update-bundle VERSION=0.21.2 --snapshot submariner-0-21-abc123
+#   make update-bundle VERSION=0.21.2 SNAPSHOT=submariner-0-21-abc123
 #
 #   # Convert old quay.io bundles to registry.redhat.io (maintenance)
-#   make update-bundle VERSION=0.21.2 --auto-convert
+#   make update-bundle VERSION=0.21.2 AUTO_CONVERT=true
 #
 # Scenarios (auto-detected):
 #   UPDATE: Version exists in catalog, rebuild with new SHA
