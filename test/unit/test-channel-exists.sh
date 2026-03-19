@@ -15,22 +15,6 @@ source "${REPO_ROOT_DIR}/scripts/lib/catalog-functions.sh"
 source "${REPO_ROOT_DIR}/scripts/lib/test-helpers.sh"
 
 #------------------------------------------------------------------------------
-# Setup
-#------------------------------------------------------------------------------
-
-setup_fixture() {
-  cp "${REPO_ROOT_DIR}/test/fixtures/fixture-0-21.yaml" catalog-template.yaml
-}
-
-setup_empty_channel_fixture() {
-  cp "${REPO_ROOT_DIR}/test/fixtures/fixture-0-22-empty.yaml" catalog-template.yaml
-}
-
-cleanup_fixture() {
-  rm -f catalog-template.yaml
-}
-
-#------------------------------------------------------------------------------
 # Test Cases - channel_exists
 #------------------------------------------------------------------------------
 
@@ -43,17 +27,15 @@ test_channel_exists_true() {
 
 test_channel_exists_false() {
   setup_fixture
-  local exit_code=0
-  channel_exists "stable-0.99" || exit_code=$?
+  channel_exists "stable-0.99" || code=$?
   cleanup_fixture
-  assert_exit_code 1 "$exit_code" "Channel stable-0.99 does not exist"
+  assert_exit_code 1 "$code" "Channel stable-0.99 does not exist"
 }
 
 test_channel_exists_no_file() {
   rm -f catalog-template.yaml
-  local exit_code=0
-  channel_exists "stable-0.21" || exit_code=$?
-  assert_exit_code 1 "$exit_code" "Missing catalog-template.yaml returns error"
+  channel_exists "stable-0.21" || code=$?
+  assert_exit_code 1 "$code" "Missing catalog-template.yaml returns error"
 }
 
 #------------------------------------------------------------------------------
@@ -68,7 +50,7 @@ test_get_channel_entry_count_two_entries() {
 }
 
 test_get_channel_entry_count_empty_channel() {
-  setup_empty_channel_fixture
+  setup_fixture fixture-0-22-empty.yaml
   local count=$(get_channel_entry_count "stable-0.22")
   cleanup_fixture
   assert_equals "0" "$count" "Empty channel stable-0.22 has 0 entries"
@@ -89,7 +71,7 @@ test_get_latest_channel_entry_exists() {
 }
 
 test_get_latest_channel_entry_empty_channel() {
-  setup_empty_channel_fixture
+  setup_fixture fixture-0-22-empty.yaml
   local latest=$(get_latest_channel_entry "stable-0.22")
   cleanup_fixture
   assert_equals "" "$latest" "Empty channel returns empty string (not 'null')"

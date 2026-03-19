@@ -33,9 +33,8 @@ test_validate_version_valid_0_21_2() {
 #------------------------------------------------------------------------------
 
 test_validate_version_too_old_0_17_6() {
-  local exit_code=0
-  validate_version_format "0.17.6" 2>/dev/null || exit_code=$?
-  assert_exit_code 1 "$exit_code" "Reject version 0.17.6 (< 0.18.0)"
+  validate_version_format "0.17.6" 2>/dev/null || code=$?
+  assert_exit_code 1 "$code" "Reject version 0.17.6 (< 0.18.0)"
 }
 
 #------------------------------------------------------------------------------
@@ -43,39 +42,33 @@ test_validate_version_too_old_0_17_6() {
 #------------------------------------------------------------------------------
 
 test_validate_version_invalid_major_version() {
-  local exit_code=0
-  validate_version_format "1.0.0" 2>/dev/null || exit_code=$?
-  assert_exit_code 1 "$exit_code" "Reject major version != 0 (1.0.0)"
+  validate_version_format "1.0.0" 2>/dev/null || code=$?
+  assert_exit_code 1 "$code" "Reject major version != 0 (1.0.0)"
 }
 
 test_validate_version_invalid_missing_patch() {
-  local exit_code=0
-  validate_version_format "0.21" 2>/dev/null || exit_code=$?
-  assert_exit_code 1 "$exit_code" "Reject version without patch (0.21)"
+  validate_version_format "0.21" 2>/dev/null || code=$?
+  assert_exit_code 1 "$code" "Reject version without patch (0.21)"
 }
 
 test_validate_version_invalid_extra_components() {
-  local exit_code=0
-  validate_version_format "0.21.2.1" 2>/dev/null || exit_code=$?
-  assert_exit_code 1 "$exit_code" "Reject version with extra components (0.21.2.1)"
+  validate_version_format "0.21.2.1" 2>/dev/null || code=$?
+  assert_exit_code 1 "$code" "Reject version with extra components (0.21.2.1)"
 }
 
 test_validate_version_empty_string() {
-  local exit_code=0
-  validate_version_format "" 2>/dev/null || exit_code=$?
-  assert_exit_code 1 "$exit_code" "Reject empty string"
+  validate_version_format "" 2>/dev/null || code=$?
+  assert_exit_code 1 "$code" "Reject empty string"
 }
 
 test_validate_version_non_numeric_minor() {
-  local exit_code=0
-  validate_version_format "0.abc.0" 2>/dev/null || exit_code=$?
-  assert_exit_code 1 "$exit_code" "Reject non-numeric minor (0.abc.0)"
+  validate_version_format "0.abc.0" 2>/dev/null || code=$?
+  assert_exit_code 1 "$code" "Reject non-numeric minor (0.abc.0)"
 }
 
 test_validate_version_non_numeric_patch() {
-  local exit_code=0
-  validate_version_format "0.21.xyz" 2>/dev/null || exit_code=$?
-  assert_exit_code 1 "$exit_code" "Reject non-numeric patch (0.21.xyz)"
+  validate_version_format "0.21.xyz" 2>/dev/null || code=$?
+  assert_exit_code 1 "$code" "Reject non-numeric patch (0.21.xyz)"
 }
 
 #------------------------------------------------------------------------------

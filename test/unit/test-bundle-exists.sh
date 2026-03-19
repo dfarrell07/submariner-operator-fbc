@@ -15,18 +15,6 @@ source "${REPO_ROOT_DIR}/scripts/lib/catalog-functions.sh"
 source "${REPO_ROOT_DIR}/scripts/lib/test-helpers.sh"
 
 #------------------------------------------------------------------------------
-# Setup
-#------------------------------------------------------------------------------
-
-setup_fixture() {
-  cp "${REPO_ROOT_DIR}/test/fixtures/fixture-0-21.yaml" catalog-template.yaml
-}
-
-cleanup_fixture() {
-  rm -f catalog-template.yaml
-}
-
-#------------------------------------------------------------------------------
 # Test Cases - bundle_exists_in_template
 #------------------------------------------------------------------------------
 
@@ -39,17 +27,15 @@ test_bundle_exists_true() {
 
 test_bundle_exists_false() {
   setup_fixture
-  local exit_code=0
-  bundle_exists_in_template "submariner.v0.99.0" || exit_code=$?
+  bundle_exists_in_template "submariner.v0.99.0" || code=$?
   cleanup_fixture
-  assert_exit_code 1 "$exit_code" "Bundle v0.99.0 does not exist"
+  assert_exit_code 1 "$code" "Bundle v0.99.0 does not exist"
 }
 
 test_bundle_exists_no_file() {
   rm -f catalog-template.yaml
-  local exit_code=0
-  bundle_exists_in_template "submariner.v0.21.0" || exit_code=$?
-  assert_exit_code 1 "$exit_code" "Missing catalog-template.yaml returns error"
+  bundle_exists_in_template "submariner.v0.21.0" || code=$?
+  assert_exit_code 1 "$code" "Missing catalog-template.yaml returns error"
 }
 
 #------------------------------------------------------------------------------
