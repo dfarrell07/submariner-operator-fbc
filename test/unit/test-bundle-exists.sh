@@ -65,7 +65,7 @@ test_get_bundle_image_exists() {
   setup_fixture
   local image=$(get_bundle_image "submariner.v0.21.0")
   cleanup_fixture
-  local expected="registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:7a23eb13e0197b4eab7a645ff18c1abd63a39234c55c0e19b8c1c39aa2fe6e99"
+  local expected="registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:e533406d832461cd8889f5e95569ea9f8dbbd57b51dcd08b56050ba1e3775ad0"
   assert_equals "$expected" "$image" "get_bundle_image returns correct image URL"
 }
 
