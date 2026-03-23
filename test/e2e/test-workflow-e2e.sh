@@ -95,8 +95,8 @@ Y_STREAM="0-22"
 echo "Finding latest snapshot for version ${TEST_VERSION}..."
 SNAPSHOT=$(oc get snapshots -n submariner-tenant \
   --sort-by=.metadata.creationTimestamp \
-  | grep "^submariner-${Y_STREAM}" \
-  | grep "push" \
+  -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.metadata.annotations.pac\.test\.appstudio\.openshift\.io/event-type}{"\n"}{end}' \
+  | grep "^submariner-${Y_STREAM}.*push$" \
   | tail -1 \
   | awk '{print $1}')
 
