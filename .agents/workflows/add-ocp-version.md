@@ -2,8 +2,21 @@
 
 **When:** Red Hat releases new OCP version and ACM announces support
 
-**Prerequisites:** konflux-release-data PR for new OCP version must be merged first. This triggers the
-Konflux bot to automatically create a PR in this repo with `.tekton/` pipeline files for the new component.
+## Prerequisites
+
+**External Dependency:**
+- konflux-release-data PR for new OCP version must be merged first
+- This triggers the Konflux bot to automatically create a PR in this repo with `.tekton/` pipeline files
+
+**Required Tools:**
+- `gh` (GitHub CLI, authenticated: `gh auth login`)
+- `oc` (OpenShift CLI, logged into Konflux cluster)
+- `make`, `jq`, `grep`, `vim` (or preferred editor)
+- `git` (configured for signed commits)
+- Network access to registry.redhat.io (for catalog generation)
+
+**Optional Tools** (for troubleshooting):
+- `yamllint`, `skopeo`
 
 ## Setup
 

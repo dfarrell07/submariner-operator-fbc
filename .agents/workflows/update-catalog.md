@@ -4,10 +4,18 @@
 
 ## Prerequisites
 
-- Konflux access: `oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`
+**Access & Environment:**
+- Konflux cluster access: `oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`
 - Off VPN (registry.redhat.io blocks RH VPN)
 - Repo root: `cd ~/konflux/submariner-operator-fbc`
+- GitHub repository write permissions (for creating PRs)
 - Release completed in submariner-release-management
+
+**Required Tools:**
+- `oc` (OpenShift CLI)
+- `gh` (GitHub CLI, authenticated: `gh auth login`)
+- `make`, `curl`, `jq`, `grep`, `awk`, `sed`
+- `git` (configured for signed commits)
 
 ## Automated Workflow (Recommended)
 

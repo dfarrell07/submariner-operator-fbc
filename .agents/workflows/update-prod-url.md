@@ -4,9 +4,20 @@
 
 **Why:** Bundle images are initially added with temporary quay.io workspace URLs. After production release, these should be updated to permanent registry.redhat.io URLs in the template source to match the generated catalogs.
 
-**Note:** The `update-bundle.sh` script **automatically converts released bundles** from quay.io → registry.redhat.io during normal updates. This workflow is only needed to sync older bundles in the template that were added before auto-conversion was implemented.
+**Do you need this workflow?**
 
-**Context:** The `render-catalog.sh` script auto-converts quay.io URLs to registry.redhat.io during catalog builds (lines 173-187). The `update-bundle.sh` script now also auto-converts released bundles via `audit_bundle_urls()` and `convert_released_bundles()` functions. This manual workflow updates the template source for bundles that predate these automation features.
+The `update-bundle.sh` script **automatically converts released bundles** from quay.io → registry.redhat.io when you run `make update-bundle`. After running that command, check your template:
+
+```bash
+grep -c "quay.io" catalog-template.yaml  # Should return 0 if all converted
+```
+
+**You need this manual workflow only if:**
+- Running `grep "quay.io" catalog-template.yaml` shows quay.io URLs still present
+- You're working with bundles added before the auto-conversion feature (pre-0.22.x)
+- The automated conversion failed for some bundles
+
+**Context:** The `render-catalog.sh` script auto-converts quay.io URLs to registry.redhat.io during catalog builds (lines 173-187), and `update-bundle.sh` does the same via `audit_bundle_urls()` and `convert_released_bundles()` functions. This manual workflow is a fallback for edge cases.
 
 ---
 
@@ -14,8 +25,14 @@
 
 ### Prerequisites
 
+**Release State:**
 - Prod release completed in submariner-release-management
 - Bundle already in catalog-template.yaml with quay.io URL
+
+**Required Tools:**
+- `curl`, `jq`, `grep`, `awk`, `sed` (text processing)
+- `gh` (GitHub CLI, authenticated)
+- `make`, `git` (repository management)
 
 ## 1. Get Production Bundle URL and SHA
 
