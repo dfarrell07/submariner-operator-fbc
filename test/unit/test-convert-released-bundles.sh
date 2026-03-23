@@ -259,7 +259,5 @@ entries:
 # Run all tests
 run_tests "test_"
 
-# Print summary
-print_test_summary
 
 exit $((TESTS_FAILED > 0 ? 1 : 0))

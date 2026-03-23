@@ -255,7 +255,5 @@ run_tests "test_"
 # Cleanup
 rm -rf "$MOCK_BIN_DIR"
 
-# Print summary
-print_test_summary
 
 exit $((TESTS_FAILED > 0 ? 1 : 0))
