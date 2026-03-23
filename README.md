@@ -150,25 +150,44 @@ edge cases.
 
 ## Testing
 
-Comprehensive test coverage with **52 tests** organized into unit and integration suites:
+Comprehensive test coverage with **52 tests** organized into three levels:
 
-- `make test-scripts` - All tests (unit tests first for fast feedback, then integration tests)
+- `make test-scripts` - Fast tests (unit + integration, ~6-7s) - **runs in CI**
+- `make test-e2e` - End-to-end tests (real cluster/network, ~5-15min) - **manual only**
 - `make validate-catalogs` - Validates generated catalogs with `opm`
 - `make test-images` - Tests catalog image functionality
 
 **Test organization:**
 
-- `test/unit/` - 38 unit tests across 5 files (SHA extraction, version validation, bundle/channel queries, scenario detection)
-- `test/integration/` - 14 integration tests across 3 workflow files (ADD/UPDATE/REPLACE scenarios)
-- `test/fixtures/` - Test data (catalog templates, snapshot JSON)
-- `test/test-*.sh` - Legacy integration tests (build, format validation)
+- `test/unit/` - 38 unit tests across 7 files (pure function testing, no external deps)
+- `test/integration/` - 14 integration tests across 3 files (workflow testing, mocked external deps)
+- `test/e2e/` - End-to-end tests (real Konflux cluster, real registries, real builds)
+- `test/fixtures/` - Test data (catalog templates, snapshot JSON, historical SHAs)
+
+**Test levels explained:**
+
+1. **Unit tests** (`test/unit/`) - Fast (~2s), isolated, pure functions
+   - SHA extraction, version parsing, bundle/channel queries
+   - Run automatically on every push/PR
+
+2. **Integration tests** (`test/integration/`) - Fast (~4.5s), workflows with strategic mocking
+   - ADD/UPDATE/REPLACE scenarios
+   - Mock external deps (oc, skopeo, network)
+   - Use real catalogs, real opm validate
+   - Run automatically on every push/PR
+
+3. **End-to-end tests** (`test/e2e/`) - Slow (~5-15min), real external dependencies
+   - Requires: `oc login`, network access, registry auth
+   - Real Konflux snapshots, real skopeo inspects, real catalog builds
+   - NOT run in CI - manual pre-release validation only
+   - Run with: `make test-e2e`
 
 **Test libraries:**
 
 - `scripts/lib/catalog-functions.sh` - Reusable FBC manipulation functions
-- `scripts/lib/test-helpers.sh` - Test assertion framework (`assert_equals`, `assert_exit_code`, fixtures)
+- `scripts/lib/test-helpers.sh` - Test assertion framework
 
-All tests run automatically on every push/PR via GitHub Actions. Use `SKIP_AUTH_TESTS=true make test-scripts` for local testing without authentication.
+Use `SKIP_AUTH_TESTS=true make test-scripts` for local testing without cluster access.
 
 ## Makefile Targets
 

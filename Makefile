@@ -124,6 +124,19 @@ test-scripts: opm
 	./test/test.sh
 test-script: test-scripts
 
+.PHONY: test-e2e
+test-e2e: opm
+	@echo "Running end-to-end tests (slow, requires cluster/network)..."
+	@if [ -d "./test/e2e" ]; then \
+		for test_script in ./test/e2e/test-*.sh; do \
+			if [ -f "$$test_script" ]; then \
+				echo ""; \
+				echo "Running: $$test_script"; \
+				"$$test_script"; \
+			fi; \
+		done; \
+	fi
+
 .PHONY: validate-markdown md
 validate-markdown:
 	npx markdownlint-cli2 ".agents/workflows/*.md" "*.md"

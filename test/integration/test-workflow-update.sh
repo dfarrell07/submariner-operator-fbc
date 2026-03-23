@@ -26,6 +26,19 @@ echo ""
 # Save current commit to restore after test (update-bundle.sh creates commits)
 BEFORE_TEST_COMMIT=$(git rev-parse HEAD)
 
+# Setup cleanup trap to restore clean state on exit
+cleanup() {
+  # Reset to commit before test (removes any commits created by update-bundle.sh)
+  git reset --hard "$BEFORE_TEST_COMMIT" > /dev/null 2>&1 || true
+
+  # Clean up mock binaries
+  [ -n "${MOCK_BIN_DIR:-}" ] && rm -rf "$MOCK_BIN_DIR" || true
+
+  # Restore clean git state
+  ./scripts/reset-test-environment.sh "$BEFORE_TEST_COMMIT" > /dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
 # Setup: Copy fixture to catalog-template.yaml
 cp test/fixtures/fixture-0-21.yaml catalog-template.yaml
 
@@ -80,19 +93,17 @@ chmod +x "$MOCK_BIN_DIR/timeout"
 
 export PATH="$MOCK_BIN_DIR:$PATH"
 
+# Mock make to keep tests fast (don't rebuild catalogs)
 make() {
   case "$1" in
     build-catalogs)
-      mkdir -p catalog-4-{14,15,16,17,18,19,20,21}/{bundles,channels}
-      for v in 14 15 16 17 18 19 20 21; do
-        cat > "catalog-4-$v/bundles/bundle-v0.21.2.yaml" <<BUNDLE
-schema: olm.bundle
-name: submariner.v0.21.2
-image: quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-21@sha256:abc123def4567890abc123def4567890abc123def4567890abc123def4567890
-BUNDLE
-      done
+      # Skip slow catalog build - we'll validate real catalogs instead
+      return 0
       ;;
-    validate-catalogs) ;;
+    validate-catalogs)
+      # Skip - we'll validate real catalogs manually
+      return 0
+      ;;
     opm)
       mkdir -p bin
       echo -e '#!/bin/bash\nexit 0' > bin/opm
@@ -100,6 +111,17 @@ BUNDLE
       ;;
     *) command make "$@" ;;
   esac
+}
+export -f make
+
+# Helper to validate real production catalogs
+validate_catalogs() {
+  echo "Validating real catalog-4-16..."
+  if [ -d "catalog-4-16" ]; then
+    ${OPM:-bin/opm} validate catalog-4-16/
+  else
+    echo "Warning: catalog-4-16 not found, skipping validation"
+  fi
 }
 export -f make
 
@@ -146,14 +168,10 @@ assert_equals "$SKIP_RANGE_BEFORE" "$SKIP_RANGE_AFTER" "Channel skipRange unchan
 # Cleanup
 #------------------------------------------------------------------------------
 
-# Reset to commit before test (removes any commits created by update-bundle.sh)
-git reset --hard "$BEFORE_TEST_COMMIT" > /dev/null 2>&1
-
-[ -n "${MOCK_BIN_DIR:-}" ] && rm -rf "$MOCK_BIN_DIR"
-./scripts/reset-test-environment.sh "$BEFORE_TEST_COMMIT" > /dev/null 2>&1
 
 #------------------------------------------------------------------------------
 # Summary
+# Note: Cleanup handled by trap at exit
 #------------------------------------------------------------------------------
 
 echo ""
