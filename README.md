@@ -90,7 +90,7 @@ The `make build-catalogs` command generates FBC directories for all 8 supported 
    prune bundles below the minimum supported version
 2. Renders templates with `opm` tool (OCP 4.17+ require `--migrate-level` flag) and decomposes into
    file-based catalog structure
-3. Replaces dev URLs (`quay.io/redhat-user-workloads/...`) with production URLs
+3. Replaces quay.io pre-release URLs (`quay.io/redhat-user-workloads/...`) with production URLs
    (`registry.redhat.io/...`)
 4. Validates and formats all YAML files
 

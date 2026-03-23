@@ -25,9 +25,8 @@ VERSION=0.22.1
 MINOR=${VERSION%.*}  # e.g., 0.22
 Y_STREAM=${MINOR#*.}  # e.g., 22 (for bundle naming)
 
-# Get prod bundle URL from release files
-# NOTE: Replace 'dfarrell07' with your GitHub username or use 'stolostron' for official repo
-REPO=https://raw.githubusercontent.com/dfarrell07/submariner-release-management
+# Get prod bundle URL from release files (from official stolostron repository)
+REPO=https://raw.githubusercontent.com/stolostron/submariner-release-management
 PROD_URL=$(curl -s \
   $REPO/refs/heads/main/releases/${MINOR}/prod/submariner-${VERSION//./-}-*.yaml \
   | grep "bundleImage:" | head -1 | awk '{print $2}')

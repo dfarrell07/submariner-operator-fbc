@@ -2,7 +2,7 @@
 
 **When:** Red Hat releases new OCP version and ACM announces support
 
-**Prerequisites:** konflux-release-data MR for new OCP version must be merged first. This triggers the
+**Prerequisites:** konflux-release-data PR for new OCP version must be merged first. This triggers the
 Konflux bot to automatically create a PR in this repo with `.tekton/` pipeline files for the new component.
 
 ## Setup
@@ -21,7 +21,7 @@ MIN_SUB=0.22           # Minimum Submariner version for this OCP
 
 ## 1. Checkout Bot's PR Branch
 
-After konflux-release-data MR merges, the Konflux bot creates a PR with `.tekton/` files for the new
+After konflux-release-data PR merges, the Konflux bot creates a PR with `.tekton/` files for the new
 component. The bot's PR is incomplete (missing `build-args`) - we'll fix it before merging.
 
 ```bash
@@ -34,7 +34,7 @@ git checkout "$BOT_BRANCH"
 git log --oneline -2  # Should show bot's commit on top
 ```
 
-**Note:** If the bot PR doesn't appear after ~10 minutes, check that the konflux-release-data MR was
+**Note:** If the bot PR doesn't appear after ~10 minutes, check that the konflux-release-data PR was
 merged and ArgoCD has synced the new Application/Component resources.
 
 ## 2. Update drop-versions.json
@@ -158,7 +158,7 @@ Commit as separate PR or include with other changes.
 **Error:** No PR created after 10+ minutes
 
 **Solutions:**
-- Verify konflux-release-data MR merged: Check ArgoCD sync status
+- Verify konflux-release-data PR merged: Check ArgoCD sync status
 - Check bot is watching repo: `gh api repos/stolostron/submariner-operator-fbc/pulls --jq '.[].user.login'`
 - Manual trigger: Contact Konflux team if bot fails
 

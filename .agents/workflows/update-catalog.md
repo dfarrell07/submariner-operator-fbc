@@ -67,7 +67,7 @@ Use this only for edge cases or automation troubleshooting.
 #   0-X-Y = Dashed (e.g., 0-21-2) - used in URLs and snapshot names
 #   0-X   = Y-stream (e.g., 0-21) - used in component names
 # Example for version 0.21.2:
-REPO=https://raw.githubusercontent.com/dfarrell07/submariner-release-management
+REPO=https://raw.githubusercontent.com/stolostron/submariner-release-management
 SNAPSHOT=$(curl -s \
   $REPO/refs/heads/main/releases/0.21/stage/submariner-0-21-2-*.yaml \
   | grep "snapshot:" | head -1 | awk '{print $2}')
