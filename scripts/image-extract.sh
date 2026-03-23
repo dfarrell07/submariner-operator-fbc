@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# Exit immediately if a command fails
-set -e
+# Exit immediately if a command fails, on undefined variables, and in pipelines
+set -euo pipefail
 
 if [[ "${SKIP_AUTH_TESTS:-false}" = "true" ]]; then
   echo "Skipping image-extract.sh as SKIP_AUTH_TESTS is set to true."

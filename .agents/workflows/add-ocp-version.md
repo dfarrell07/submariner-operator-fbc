@@ -151,6 +151,44 @@ Commit as separate PR or include with other changes.
 
 **See also:** [Update FBC Catalog workflow](update-catalog.md) for ongoing catalog maintenance after new OCP version is added.
 
+## Troubleshooting
+
+### Bot PR Not Appearing
+
+**Error:** No PR created after 10+ minutes
+
+**Solutions:**
+- Verify konflux-release-data MR merged: Check ArgoCD sync status
+- Check bot is watching repo: `gh api repos/stolostron/submariner-operator-fbc/pulls --jq '.[].user.login'`
+- Manual trigger: Contact Konflux team if bot fails
+
+### Catalog Build Fails
+
+**Error:** `make build-catalogs` fails with "unknown version"
+
+**Solutions:**
+- Verify `drop-versions.json` updated before building
+- Check MIN_SUB value matches previous OCP + 1 Y-stream
+- Run `jq . drop-versions.json` to validate JSON syntax
+
+### CI Checks Fail
+
+**Error:** build-args fix didn't resolve pipeline failure
+
+**Solutions:**
+- Check `.tekton/` file syntax: `yamllint .tekton/submariner-fbc-${NEW}-*.yaml`
+- Verify INPUT_DIR matches actual catalog directory name
+- Check OPM_IMAGE version exists: `skopeo list-tags docker://registry.redhat.io/openshift4/ose-operator-registry-rhel9`
+
+### Konflux Snapshots Not Appearing
+
+**Error:** No snapshots after 45+ minutes
+
+**Solutions:**
+- Check Konflux UI for build errors
+- Verify pipeline triggered: `oc get pipelineruns -n submariner-tenant | grep submariner-fbc-${NEW}`
+- Check component created: `oc get components -n submariner-tenant | grep submariner-fbc-${NEW}`
+
 ## Done When
 
 - Fixed PR merged (bot's tekton files + your fix commit)
