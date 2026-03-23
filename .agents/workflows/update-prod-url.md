@@ -255,4 +255,5 @@ gh pr merge --squash
 
 ## See Also
 
-- [Update FBC Catalog with New Bundle](update-catalog.md) - Main workflow for adding/updating bundles (this workflow typically follows that one)
+- [Update FBC Catalog with New Bundle](update-catalog.md) - Main workflow for adding/updating bundles
+  (this workflow typically follows that one)

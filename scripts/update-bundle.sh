@@ -211,7 +211,6 @@ ensure_channel_with_mirrors() {
           echo "   Options:"
           echo "     1. Remove unreleased bundles from catalog (recommended if never releasing)"
           echo "     2. Convert to registry.redhat.io if released (use --auto-convert)"
-          echo "     3. Keep both mirror versions (will accumulate old versions)"
           echo ""
           echo "   Press Enter to continue or wait 5 seconds (Ctrl-C to abort)..."
           read -r -t 5 || true

@@ -37,6 +37,7 @@ make update-bundle VERSION=0.21.2 SNAPSHOT=submariner-0-21-xxxxx  # SNAPSHOT: ex
 5. Runs `opm validate` on all catalogs
 6. Formats YAML files
 7. Creates signed commit with scenario metadata
+8. Enforces mirror Y-stream constraint (only one unreleased Y-stream allowed due to 4KB limit)
 
 **After the script completes successfully:**
 
@@ -220,6 +221,74 @@ quay.io URLs expire to prevent build failures. See:
 
 Not time-critical immediately after release, but required eventually.
 
+## Important Constraints
+
+### Mirror File Size Limit (4096 bytes)
+
+The `.tekton/images-mirror-set.yaml` file cannot exceed 4096 bytes due to Tekton task result limits.
+This imposes a critical constraint:
+
+**Only one unreleased Y-stream can exist in mirrors at a time.**
+
+**Why this matters:**
+
+- Single Y-stream mirror set: ~1700 bytes ✓
+- Dual Y-stream mirror set: ~2400+ bytes ✗ (causes Tekton failures)
+
+**What happens when adding a bundle:**
+
+The `update-bundle` script automatically detects your bundle's Y-stream and REPLACES the current
+Y-stream in the mirror file. This is NOT optional - it's required to stay under the size limit.
+
+**Example:** You have v0.23.1 (using 0-23 mirrors). You run:
+
+```bash
+make update-bundle VERSION=0.22.1  # Different Y-stream (0-22)
+```
+
+The script will:
+
+1. Detect that mirrors currently have 0-23
+2. Find bundle v0.23.1 using those mirrors
+3. **Check if v0.23.1 has been released** to registry.redhat.io
+4. **If released:** Automatically convert it before replacing mirrors:
+
+   ```text
+   ✓ These bundles have been RELEASED - auto-converting to registry.redhat.io:
+      - submariner.v0.23.1
+
+   Converting submariner.v0.23.1...
+   ✓ Converted 1 bundle(s) to registry.redhat.io
+     (No longer need mirrors - safe to replace Y-stream)
+   ```
+
+   - Bundle is now using registry.redhat.io (works with any Y-stream)
+   - Mirrors can safely be replaced
+
+5. **If truly unreleased:** Require removal before continuing:
+
+   ```text
+   ⚠️  WARNING: These bundles are UNRELEASED (will lose mirror access):
+      - submariner.v0.23.1
+
+   These must be removed from catalog before continuing.
+   Remove them now? [y/N]:
+   ```
+
+   - If yes → removes bundle, then replaces mirrors
+   - If no → aborts (cannot proceed with unreleased bundles in old Y-stream)
+
+**Resolution:**
+
+The script now **automatically handles** the resolution by checking release status first:
+
+- **Released bundles** → auto-converted to registry.redhat.io (no mirrors needed)
+- **Unreleased bundles** → must be removed (or user can abort and release them first)
+
+**Historical note:** This constraint existed from the beginning (see commit d528e97). An earlier attempt
+to accumulate multiple Y-streams (PR #42) caused CI failures, leading to the current REPLACE-only
+implementation (commit 5e474c1).
+
 ## Troubleshooting
 
 ### Snapshot not found
@@ -273,3 +342,46 @@ Not time-critical immediately after release, but required eventually.
 - Check that catalogs were rebuilt
 - Ensure you're in the repository root
 - Run `git status` to see actual changes
+
+### Mirror Y-stream Conflict
+
+**Error:** Script warns about unreleased bundles losing mirror access
+
+**Example:**
+
+```text
+⚠️  WARNING: Unreleased bundles using -0-23 will lose mirror access:
+   - submariner.v0.23.1
+```
+
+**Cause:** You're adding a bundle from a different Y-stream than what's currently in
+`.tekton/images-mirror-set.yaml`.
+Only one unreleased Y-stream is allowed due to 4KB file size limit.
+
+**Solutions:**
+
+1. **Release the old bundle first** - Complete prod release for v0.23.1, then update its URL to
+   registry.redhat.io using `make update-bundle VERSION=0.23.1 AUTO_CONVERT=true`
+
+2. **Remove the old bundle** - If you're never releasing v0.23.1, delete it from
+   `catalog-template.yaml`:
+
+   ```bash
+   # Remove bundle entry (near end of file)
+   # - name: submariner.v0.23.1
+   #   image: quay.io/.../submariner-bundle-0-23@sha256:...
+
+   # Remove channel entry (in stable-0.23 channel)
+   # - name: submariner.v0.23.1
+   #   skipRange: '>=0.18.0 <0.23.1'
+
+   make build-catalogs
+   git add catalog-template.yaml catalog-*/
+   git commit -s -m "Remove unreleased v0.23.1"
+   ```
+
+3. **Accept the warning and continue** - The old bundle will remain in catalog-template.yaml but
+   won't build until its Y-stream is restored to mirrors or it's converted to registry.redhat.io
+
+**Prevention:** Don't have unreleased bundles from different Y-streams simultaneously. Release or
+remove the old one before adding the new one.

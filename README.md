@@ -206,3 +206,11 @@ All tests run automatically on every push/PR via GitHub Actions. Use `SKIP_AUTH_
 
 - **Channel Naming:** Need to unify on `alpha` (upstream `bundle.Dockerfile`) vs `stable`
   (downstream `render_vars.in` and `submariner-catalog-config-4.19.yaml`) channel naming convention.
+
+- **Mirror File Size Limit:** The `.tekton/images-mirror-set.yaml` file is limited to 4096 bytes due to
+  Tekton task result constraints. To stay within this limit, **only one unreleased Y-stream** can exist
+  in the mirror file at a time. When adding a bundle from a new Y-stream (e.g., 0-23), the script
+  automatically REPLACES the previous Y-stream (e.g., 0-22) in the mirrors. Unreleased bundles from
+  the old Y-stream must be either released to registry.redhat.io, removed from the catalog, or rebuilt
+  with the new Y-stream. This is enforced by the `ensure_mirror_ystream()` function in
+  `scripts/update-bundle.sh`.
