@@ -179,8 +179,8 @@ entries:
 }
 
 test_mixed_conversion() {
-  local sha1="released12345678released12345678released12345678released123456789012"
-  local sha2="unrelea12345678unrelea12345678unrelea12345678unrelea123456789012"
+  local sha1="eeeea5ed12345678eeeea5ed12345678eeeea5ed12345678eeeea5ed12345678"
+  local sha2="fff0eea12345678fff0eea12345678fff0eea12345678fff0eea123456789012"
 
   setup_test_catalog "schema: olm.template.basic
 entries:
