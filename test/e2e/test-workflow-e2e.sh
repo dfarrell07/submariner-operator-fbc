@@ -64,14 +64,15 @@ if ! oc whoami > /dev/null 2>&1; then
 fi
 echo "✓ Logged into Konflux: $(oc whoami --show-server)"
 
-# Check registry access (verify not on RH VPN)
-if ! curl -sf -I https://registry.redhat.io > /dev/null 2>&1; then
-  echo "ERROR: Cannot reach registry.redhat.io"
-  echo "  This test requires pulling container images from Red Hat registry."
-  echo "  Disconnect from RH VPN and try again."
+# Check registry access (requires podman/skopeo authentication)
+# Use skopeo inspect to verify - works on VPN with authenticated access
+if ! skopeo inspect docker://registry.redhat.io/ubi9/ubi-minimal:latest > /dev/null 2>&1; then
+  echo "ERROR: Cannot access registry.redhat.io via skopeo"
+  echo "  This test requires authenticated registry access to pull bundle images."
+  echo "  Login with: podman login registry.redhat.io"
   exit 1
 fi
-echo "✓ Can access registry.redhat.io"
+echo "✓ Can access registry.redhat.io (authenticated)"
 
 # Check required tools
 for tool in yq jq skopeo; do

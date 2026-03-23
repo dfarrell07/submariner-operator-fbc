@@ -178,7 +178,10 @@ Comprehensive test coverage with **85 tests** organized into three levels:
    - Run automatically on every push/PR
 
 3. **End-to-end tests** (`test/e2e/`) - Slow (~5-15min), real external dependencies
-   - Requires: `oc login`, network access, registry auth
+   - **Prerequisites:**
+     - `oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`
+     - `podman login registry.redhat.io` (uses Red Hat credentials)
+     - Works on or off RH VPN (uses authenticated skopeo/podman access)
    - Real Konflux snapshots, real skopeo inspects, real catalog builds
    - NOT run in CI - manual pre-release validation only
    - Run with: `make test-e2e`

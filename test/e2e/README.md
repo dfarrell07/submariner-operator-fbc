@@ -3,9 +3,9 @@
 These tests use real external dependencies (Konflux cluster, container registries, network).
 They are SLOW (~5-15 minutes) and require:
 
-- Cluster access: `oc login https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`
-- Network access: Disconnect from RH VPN
-- Registry auth: Valid credentials for registry.redhat.io
+- **Cluster access:** `oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`
+- **Registry auth:** `podman login registry.redhat.io` (uses Red Hat credentials)
+- **Network:** Works on or off RH VPN (uses authenticated skopeo/podman access)
 
 Run with: `make test-e2e`
 
