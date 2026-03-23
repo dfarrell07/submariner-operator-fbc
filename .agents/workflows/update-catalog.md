@@ -164,7 +164,7 @@ for VERSION in 14 15 16 17 18 19 20 21; do
     | grep "^submariner-fbc-4-$VERSION" | tail -1 | awk '{print $1}')
   echo "=== 4-$VERSION: $SNAPSHOT ==="
   oc get snapshot $SNAPSHOT -n submariner-tenant \
-    -o jsonpath='{.metadata.annotations.test\.appstudio\.openshift\.io/status}' \
+    -o jsonpath='{.metadata.annotations["test.appstudio.openshift.io/status"]}' \
     | jq -r '.[] | "\(.scenario): \(.status)"'
 done
 ```
