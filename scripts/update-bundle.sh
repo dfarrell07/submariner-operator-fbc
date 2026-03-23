@@ -2,7 +2,7 @@
 #
 # update-bundle.sh - Automate FBC catalog updates for Submariner releases
 #
-# Usage: ./scripts/update-bundle.sh --version X.Y.Z [--snapshot name] [--replace X.Y.Z] [--auto-convert]
+
 #
 # Prerequisites:
 #   - oc login to Konflux cluster (https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/)
@@ -23,7 +23,6 @@
 #   make update-bundle VERSION=0.21.2 SNAPSHOT=submariner-0-21-abc123
 #
 #   # Convert old quay.io bundles to registry.redhat.io (maintenance)
-#   make update-bundle VERSION=0.21.2 AUTO_CONVERT=true
 #
 # Scenarios (auto-detected):
 #   UPDATE: Version exists in catalog, rebuild with new SHA
@@ -40,7 +39,6 @@ REPO_ROOT=$(realpath "${SCRIPT_DIR}/..")
 VERSION=""
 SNAPSHOT=""
 REPLACE=""
-AUTO_CONVERT=false
 BUNDLE_IMAGE=""
 BUNDLE_SHA=""
 SCENARIO=""
@@ -315,7 +313,6 @@ parse_args() {
       --replace)
         [ $# -lt 2 ] && { echo "ERROR: --replace requires an argument"; exit 1; }
         REPLACE="$2"; shift 2 ;;
-      --auto-convert) AUTO_CONVERT=true; shift ;;
       *) echo "ERROR: Unknown argument: $1"; exit 1 ;;
     esac
   done
@@ -324,7 +321,7 @@ parse_args() {
   if [ -z "$VERSION" ]; then
     echo "ERROR: --version required"
     echo ""
-    echo "Usage: $0 --version X.Y.Z [--snapshot name] [--replace X.Y.Z] [--auto-convert]"
+    echo "Usage: $0 --version X.Y.Z [--snapshot name] [--replace X.Y.Z]"
     exit 1
   fi
 
@@ -564,13 +561,6 @@ audit_bundle_urls() {
   echo ""
   echo "Summary: $((${#CONVERTIBLE_BUNDLES[@]} + ${#UNRELEASED_BUNDLES[@]})) quay.io bundle(s) - ${#CONVERTIBLE_BUNDLES[@]} convertible, ${#UNRELEASED_BUNDLES[@]} unreleased"
   
-  if [ ${#CONVERTIBLE_BUNDLES[@]} -gt 0 ]; then
-    if [ "$AUTO_CONVERT" = true ]; then
-      echo "🔄 Auto-convert enabled - will convert released bundles"
-    else
-      echo "💡 Tip: Use --auto-convert to automatically convert released bundles"
-    fi
-  fi
   
   echo ""
   return 0
@@ -1032,14 +1022,12 @@ main() {
   # Step 2: Detect scenario
   detect_scenario
 
-  # Step 2.5: Audit bundle URLs and optionally convert
+  # Step 2.5: Audit bundle URLs and convert released bundles
   audit_bundle_urls
 
-  if [ "$AUTO_CONVERT" = true ]; then
-    if ! convert_released_bundles; then
-      echo "ERROR: Bundle conversion failed"
-      exit 1
-    fi
+  if ! convert_released_bundles; then
+    echo "ERROR: Bundle conversion failed"
+    exit 1
   fi
 
   # Step 3: Update catalog-template.yaml based on scenario
