@@ -136,7 +136,8 @@ echo "  - Real make build-catalogs (2-5 min)"
 echo "  - Real opm validate (all 8 OCP versions)"
 echo ""
 
-# Setup: Copy fixture as starting point
+# Setup: Use fixture with real bundle SHAs as starting point
+# This allows opm to render the catalog (it needs to pull real images)
 cp test/fixtures/fixture-0-21.yaml catalog-template.yaml
 
 # Run the real workflow (this will take several minutes)
