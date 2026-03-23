@@ -81,6 +81,8 @@ previous catalog (e.g., `catalog-4-20`) and include only bundles >= MIN_SUB vers
 
 ## 4. Fix Tekton Build Args
 
+**Reminder:** Ensure `${NEW}` and `${NEW_DOT}` variables from Setup are still defined (run `echo $NEW` to verify). If starting a new shell, re-run Setup section.
+
 **Why:** The bot creates basic `.tekton/` files but doesn't know which catalog directory to build or which OPM
 version to use. Without `build-args`, the build fails with "missing INPUT_DIR build argument".
 

@@ -164,6 +164,8 @@ Verify minimal changes:
 
 ## 4. Create PR
 
+**Reminder:** If in a new shell, re-run Step 1 to define `VERSION`, `PROD_SHA`, and other variables needed below.
+
 Create branch and commit:
 
 ```bash
