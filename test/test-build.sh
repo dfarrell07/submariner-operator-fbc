@@ -2,6 +2,11 @@
 
 set -euo pipefail
 
+if [[ "${SKIP_AUTH_TESTS:-false}" = "true" ]]; then
+  echo "Skipping test-build.sh as SKIP_AUTH_TESTS is set to true."
+  exit 0
+fi
+
 # Find clean commit before test artifacts (search back for non-test commit)
 CLEAN_COMMIT=$(git log --oneline -10 | grep -v "Update bundle\|Replace bundle\|Add bundle" | head -1 | awk '{print $1}' || true)
 if [ -z "$CLEAN_COMMIT" ]; then
