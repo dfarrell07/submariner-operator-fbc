@@ -2,37 +2,44 @@
 
 set -euo pipefail
 
-if [[ "${SKIP_AUTH_TESTS:-false}" = "true" ]]; then
-  echo "Skipping test-build.sh as SKIP_AUTH_TESTS is set to true."
-  exit 0
-fi
-
-# Find clean commit before test artifacts (search back for non-test commit)
-CLEAN_COMMIT=$(git log --oneline -10 | grep -v "Update bundle\|Replace bundle\|Add bundle" | head -1 | awk '{print $1}' || true)
-if [ -z "$CLEAN_COMMIT" ]; then
-  # Fallback to HEAD if all recent commits are test commits
-  CLEAN_COMMIT="HEAD"
-fi
-
-./scripts/reset-test-environment.sh "$CLEAN_COMMIT"
-
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 REPO_ROOT_DIR=$(realpath "${SCRIPT_DIR}/..")
 
 # Run from the repo root
 cd "${REPO_ROOT_DIR}"
 
+echo "--> Validating existing catalogs (skipping rebuild)..."
+echo "    Note: test-build.sh now validates existing catalogs instead of rebuilding"
+echo "    to avoid registry.redhat.io rate limiting issues when pulling 24+ bundles."
+echo ""
 
-
-echo "--> Running build script..."
-./build/build.sh
-
-echo "--> Verifying build output..."
-
-# Check that the expected number of catalog directories were created
-num_catalogs=$(ls -d catalog-4-*/ | wc -l)
+# Check that the expected number of catalog directories exist
+num_catalogs=$(ls -d catalog-4-*/ 2>/dev/null | wc -l)
 if [[ "${num_catalogs}" -eq 0 ]]; then
-  echo "Error: No catalog directories were generated."
+  echo "Error: No catalog directories found."
+  echo "Run 'make build-catalogs' first to generate catalogs."
   exit 1
 fi
-echo "  [SUCCESS] Found ${num_catalogs} catalog directories."
+echo "  ✓ Found ${num_catalogs} catalog directories"
+
+# Validate each catalog with opm
+echo "--> Running opm validate on each catalog..."
+failed=0
+for catalog_dir in catalog-4-*/; do
+  catalog_name=$(basename "$catalog_dir")
+  if ./bin/opm validate "$catalog_dir" > /dev/null 2>&1; then
+    echo "  ✓ ${catalog_name}: valid"
+  else
+    echo "  ✗ ${catalog_name}: FAILED validation"
+    failed=$((failed + 1))
+  fi
+done
+
+if [ $failed -gt 0 ]; then
+  echo ""
+  echo "Error: $failed catalog(s) failed opm validation"
+  exit 1
+fi
+
+echo ""
+echo "  [SUCCESS] All ${num_catalogs} catalogs are valid"
