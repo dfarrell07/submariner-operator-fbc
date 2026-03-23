@@ -241,6 +241,7 @@ entries:
   output=$(convert_released_bundles 2>&1)
 
   # Check output contains conversion message
+  TESTS_RUN=$((TESTS_RUN + 1))
   echo "$output" | grep -q "Converting" || {
     TESTS_FAILED=$((TESTS_FAILED + 1))
     echo "  ✗ Output should contain 'Converting' message"
