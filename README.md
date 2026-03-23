@@ -150,7 +150,7 @@ edge cases.
 
 ## Testing
 
-Comprehensive test coverage with **84 tests** organized into three levels:
+Comprehensive test coverage with **85 tests** organized into three levels:
 
 - `make test-scripts` - Fast tests (unit + integration, ~3-4s) - **runs in CI**
 - `make test-e2e` - End-to-end tests (real cluster/network, ~5-15min) - **manual only**
@@ -159,7 +159,7 @@ Comprehensive test coverage with **84 tests** organized into three levels:
 
 **Test organization:**
 
-- `test/unit/` - 70 unit tests across 7 files (pure function testing, no external deps)
+- `test/unit/` - 71 unit tests across 7 files (pure function testing, no external deps)
 - `test/integration/` - 14 integration workflow tests across 3 files (ADD/UPDATE/REPLACE scenarios)
 - `test/` - 4 legacy integration tests (build validation, format checking, catalog generation)
 - `test/e2e/` - End-to-end tests (real Konflux cluster, real registries, real builds)

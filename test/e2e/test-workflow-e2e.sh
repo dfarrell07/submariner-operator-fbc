@@ -66,9 +66,12 @@ echo "✓ Logged into Konflux: $(oc whoami --show-server)"
 
 # Check registry access (verify not on RH VPN)
 if ! curl -sf -I https://registry.redhat.io > /dev/null 2>&1; then
-  echo "WARNING: Cannot reach registry.redhat.io"
-  echo "  Are you on RH VPN? Disconnect to access registries."
+  echo "ERROR: Cannot reach registry.redhat.io"
+  echo "  This test requires pulling container images from Red Hat registry."
+  echo "  Disconnect from RH VPN and try again."
+  exit 1
 fi
+echo "✓ Can access registry.redhat.io"
 
 # Check required tools
 for tool in yq jq skopeo; do
