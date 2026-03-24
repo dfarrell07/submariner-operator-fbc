@@ -42,9 +42,9 @@ export TEST_SHA_DEF456="def456abc1234567def456abc1234567def456abc1234567def456ab
 export TEST_SHA_111222="1112223334445556667778889990000aaabbbcccdddeeefff000111222333444"
 export TEST_SHA_FEDCBA="fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
 
-# Real SHA from fixture (v0.21.2)
-export TEST_SHA_REAL="e533406d832461cd8889f5e95569ea9f8dbbd57b51dcd08b56050ba1e3775ad0"
-export TEST_SHA_REAL_21_0="bee92e4e7d305ab6f48d4a06fa7130f59ceebd004bbe802cd41a1eb4ffb98aee"
+# Real SHAs from catalog-template.yaml (verified against actual bundles)
+export TEST_SHA_REAL_21_0="e533406d832461cd8889f5e95569ea9f8dbbd57b51dcd08b56050ba1e3775ad0"  # v0.21.0
+export TEST_SHA_REAL="bee92e4e7d305ab6f48d4a06fa7130f59ceebd004bbe802cd41a1eb4ffb98aee"      # v0.21.2
 
 #------------------------------------------------------------------------------
 # Snapshot Name Constants

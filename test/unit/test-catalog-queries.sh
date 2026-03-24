@@ -68,7 +68,7 @@ test_get_bundle_entry_table_driven() {
 
 # Test data for get_bundle_image: bundle_name|expected_image|description
 bundle_image_cases=(
-  "$TEST_BUNDLE_NAME_21_0|$TEST_BUNDLE_REGISTRY_REAL|get_bundle_image returns correct image URL"
+  "$TEST_BUNDLE_NAME_21_0|$TEST_BUNDLE_REGISTRY_REAL_21_0|get_bundle_image returns correct image URL"
   "$TEST_BUNDLE_NAME_NONEXISTENT||get_bundle_image returns empty for non-existent bundle"
 )
 
