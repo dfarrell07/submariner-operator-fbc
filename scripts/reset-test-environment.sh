@@ -38,6 +38,7 @@ echo "  - Restoring tracked files modified by tests (from ${RESTORE_FROM})..."
 # We explicitly list the directories because a glob (catalog-*/) would fail if
 # the directories don't exist on the filesystem after the rm.
 git restore --source="$RESTORE_FROM" catalog-template.yaml \
+    .tekton/images-mirror-set.yaml \
     catalog-4-14 \
     catalog-4-15 \
     catalog-4-16 \
