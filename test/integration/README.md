@@ -26,8 +26,8 @@ Tests adding the first release of a new minor version:
 - Creates new channel (e.g., `stable-0.24`)
 - Updates default channel pointer
 - Adds bundle entry without `replaces` field
-- Rebuilds all 8 OCP catalogs
-- Validates with real `opm validate`
+- Spot-checks one catalog (catalog-4-16) via `opm validate`
+- Note: Tests skip full catalog rebuild for speed; production rebuilds all 8
 
 ### REPLACE Scenario
 Tests skipping a problematic version:
@@ -40,8 +40,9 @@ Tests skipping a problematic version:
 Tests rebuilding an existing bundle with new SHA:
 - Updates bundle SHA in catalog-template.yaml
 - Preserves channel structure
-- Updates all 8 catalogs with new SHA
+- Spot-checks one catalog (catalog-4-16) with new SHA
 - No structural changes (only SHA update)
+- Note: Tests skip full catalog rebuild for speed; production updates all 8
 
 ## Running Integration Tests
 
