@@ -7,7 +7,8 @@ if [[ "${SKIP_AUTH_TESTS:-false}" = "true" ]]; then
   exit 0
 fi
 
-./scripts/reset-test-environment.sh
+# Capture commit BEFORE any operations (including reset-test-environment.sh)
+BEFORE_TEST_COMMIT=$(git rev-parse HEAD)
 
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 REPO_ROOT_DIR=$(realpath "${SCRIPT_DIR}/../..")
@@ -15,11 +16,16 @@ REPO_ROOT_DIR=$(realpath "${SCRIPT_DIR}/../..")
 # Run from the repo root
 cd "${REPO_ROOT_DIR}"
 
-# Setup cleanup trap to ensure files are removed even on failure
+# Setup cleanup trap to ensure git state and files are cleaned
 cleanup() {
   rm -f catalog-template-*-*.yaml 2>/dev/null || true
+  git reset --hard "$BEFORE_TEST_COMMIT" > /dev/null 2>&1 || true
+  ./scripts/reset-test-environment.sh "$BEFORE_TEST_COMMIT" > /dev/null 2>&1 || true
 }
 trap cleanup EXIT
+
+# Now safe to run reset (cleanup trap will restore if test fails)
+./scripts/reset-test-environment.sh
 
 # Run the script
 ./scripts/generate-catalog-template.sh

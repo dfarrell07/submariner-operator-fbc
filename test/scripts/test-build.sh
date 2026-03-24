@@ -25,19 +25,26 @@ echo "  ✓ Found ${num_catalogs} catalog directories"
 # Validate each catalog with opm
 echo "--> Running opm validate on each catalog..."
 failed=0
+failed_catalogs=()
 for catalog_dir in catalog-4-*/; do
   catalog_name=$(basename "$catalog_dir")
-  if ./bin/opm validate "$catalog_dir" > /dev/null 2>&1; then
+  if validation_output=$(./bin/opm validate "$catalog_dir" 2>&1); then
     echo "  ✓ ${catalog_name}: valid"
   else
-    echo "  ✗ ${catalog_name}: FAILED validation"
+    echo "  ✗ ${catalog_name}: FAILED validation" >&2
+    echo "    Error details:" >&2
+    echo "$validation_output" | sed 's/^/    /' >&2
     failed=$((failed + 1))
+    failed_catalogs+=("$catalog_name")
   fi
 done
 
 if [ $failed -gt 0 ]; then
   echo ""
-  echo "Error: $failed catalog(s) failed opm validation"
+  echo "Error: $failed catalog(s) failed opm validation:" >&2
+  printf '  - %s\n' "${failed_catalogs[@]}" >&2
+  echo "" >&2
+  echo "To debug a specific catalog: ./bin/opm validate <catalog-dir>" >&2
   exit 1
 fi
 

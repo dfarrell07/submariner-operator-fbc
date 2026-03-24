@@ -56,7 +56,7 @@ if ! channel_exists "$TEST_CHANNEL_24"; then
   echo "ERROR: Channel $TEST_CHANNEL_24 was not created"
   exit 1
 fi
-assert_equals "0" "0" "New channel $TEST_CHANNEL_24 created"
+# Channel existence verified above - no redundant assertion needed
 
 CHANNEL_ENTRY=$(get_channel_entry_for_bundle "$TEST_CHANNEL_24" "$TEST_BUNDLE_NAME_24_0")
 ENTRY_NAME=$(get_yq_field "$CHANNEL_ENTRY" '.name')
