@@ -15,7 +15,10 @@ echo "Using drop version Submariner map:"
 echo "    (Keys are OCP versions, values are the minimum Submariner version to include for that OCP version.)"
 jq '.' drop-versions.json
 
-ocp_versions=$(jq -r 'keys[]' drop-versions.json)
+if ! ocp_versions=$(jq -r 'keys[]' drop-versions.json); then
+  echo "ERROR: Failed to extract OCP versions from drop-versions.json" >&2
+  exit 1
+fi
 
 is_version_too_old() {
   # Returns 0 (true) if version $2 is older than minimum for OCP $1

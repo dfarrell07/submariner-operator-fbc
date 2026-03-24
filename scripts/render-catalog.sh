@@ -119,11 +119,23 @@ for catalog_file in ${catalogs}; do
       continue
     fi
 
-    schema=$(yq eval '.schema' "${doc_file}")
+    if ! schema=$(yq eval '.schema' "${doc_file}"); then
+      echo "ERROR: Failed to extract schema from ${doc_file}" >&2
+      rm "${doc_file}"
+      return 1
+    fi
 
     if [[ "${schema}" == "olm.bundle" ]]; then
-      bundle_version=$(yq eval '.properties[] | select(.type == "olm.package").value.version' "${doc_file}")
-      bundle_release=$(yq eval '.properties[] | select(.type == "olm.package").value.release' "${doc_file}")
+      if ! bundle_version=$(yq eval '.properties[] | select(.type == "olm.package").value.version' "${doc_file}"); then
+        echo "ERROR: Failed to extract bundle version from ${doc_file}" >&2
+        rm "${doc_file}"
+        return 1
+      fi
+      if ! bundle_release=$(yq eval '.properties[] | select(.type == "olm.package").value.release' "${doc_file}"); then
+        echo "ERROR: Failed to extract bundle release from ${doc_file}" >&2
+        rm "${doc_file}"
+        return 1
+      fi
       # If there's a release field, append it to the version (e.g., 0.17.2+0.1725901206.p)
       if [[ "${bundle_release}" != "null" && -n "${bundle_release}" ]]; then
         bundle_version="${bundle_version}+${bundle_release}"
@@ -132,7 +144,11 @@ for catalog_file in ${catalogs}; do
       mv "${doc_file}" "${bundle_file}"
       echo "      - Wrote bundle to ${bundle_file}"
     elif [[ "${schema}" == "olm.channel" ]]; then
-      channel_name=$(yq eval '.name' "${doc_file}")
+      if ! channel_name=$(yq eval '.name' "${doc_file}"); then
+        echo "ERROR: Failed to extract channel name from ${doc_file}" >&2
+        rm "${doc_file}"
+        return 1
+      fi
       channel_file="${catalog_dir}/channels/channel-${channel_name}.yaml"
       mv "${doc_file}" "${channel_file}"
       echo "      - Wrote channel to ${channel_file}"

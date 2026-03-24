@@ -263,6 +263,12 @@ setup_fixture() {
   local modifier="${fixture_spec#*:}"
   [[ "$modifier" == "$fixture_spec" ]] && modifier=""
 
+  # Validate fixture_file doesn't contain path traversal or absolute paths
+  if [[ "$fixture_file" =~ \.\. || "$fixture_file" =~ ^/ ]]; then
+    echo "ERROR: Invalid fixture filename (path traversal not allowed): $fixture_file" >&2
+    return 1
+  fi
+
   # Check fixture exists
   local fixture_path="${repo_root}/test/fixtures/${fixture_file}"
   if [ ! -f "$fixture_path" ]; then

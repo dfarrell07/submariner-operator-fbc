@@ -138,12 +138,18 @@ ensure_mirror_ystream() {
 
   # Check for unreleased bundles from current Y-stream that will lose mirror access
   local affected_bundles
-  affected_bundles=$(BUNDLE_PATTERN="submariner-bundle-${current_ystream}" yq eval '.entries[] | select(.schema == "olm.bundle" and (.image | contains(env(BUNDLE_PATTERN))))' catalog-template.yaml)
+  if ! affected_bundles=$(BUNDLE_PATTERN="submariner-bundle-${current_ystream}" yq eval '.entries[] | select(.schema == "olm.bundle" and (.image | contains(env(BUNDLE_PATTERN))))' catalog-template.yaml); then
+    echo "ERROR: Failed to query affected bundles" >&2
+    return 1
+  fi
 
   if [ -n "$affected_bundles" ]; then
     echo ""
     echo "⚠️  WARNING: Unreleased bundles using -${current_ystream} will lose mirror access:"
-    echo "$affected_bundles" | yq '.name' | sed 's/^/   - /'
+    if ! echo "$affected_bundles" | yq '.name' | sed 's/^/   - /'; then
+      echo "ERROR: Failed to extract bundle names" >&2
+      return 1
+    fi
     echo ""
     echo "  These bundles must be either:"
     echo "    1. Released to registry.redhat.io (no mirrors needed)"
