@@ -95,9 +95,12 @@ export TEST_CHANNEL_24="stable-0.24"
 # SkipRange Constants
 #------------------------------------------------------------------------------
 
-export TEST_SKIPRANGE_18_21_0=">=0.18.0 <0.21.0"
-export TEST_SKIPRANGE_18_21_3=">=0.18.0 <0.21.3"
-export TEST_SKIPRANGE_18_22_0=">=0.18.0 <0.22.0"
+# Deprecated - use correct constants below
+# export TEST_SKIPRANGE_18_21_0=">=0.18.0 <0.21.0"  # Wrong base - should be 0.20.0
+# export TEST_SKIPRANGE_18_21_3=">=0.18.0 <0.21.3"  # Wrong base - should be 0.20.0
+# export TEST_SKIPRANGE_18_22_0=">=0.18.0 <0.22.0"  # Wrong base - should be 0.21.0
+export TEST_SKIPRANGE_20_21_0=">=0.20.0 <0.21.0"  # Correct for 0.21.x
+export TEST_SKIPRANGE_21_22_0=">=0.21.0 <0.22.0"  # Correct for 0.22.x
 export TEST_SKIPRANGE_18_24_0=">=0.18.0 <0.24.0"
 export TEST_SKIPRANGE_20_21_2=">=0.20.0 <0.21.2"
 export TEST_SKIPRANGE_20_21_3=">=0.20.0 <0.21.3"
