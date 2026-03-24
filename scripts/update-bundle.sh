@@ -22,8 +22,8 @@
 #   # Explicit snapshot (rarely needed - script auto-finds latest passing)
 #   make update-bundle VERSION=0.21.2 SNAPSHOT=submariner-0-21-abc123
 #
-#   # Convert old quay.io bundles to registry.redhat.io (maintenance)
-#
+#   # Automatic conversion from quay.io to registry.redhat.io (runs on every update)
+#   # No explicit command needed - handled by audit_bundle_urls() and convert_released_bundles()
 # Scenarios (auto-detected):
 #   UPDATE: Version exists in catalog, rebuild with new SHA
 #   ADD: Version doesn't exist, add new bundle + channel entry
@@ -208,7 +208,7 @@ ensure_channel_with_mirrors() {
           echo "   These bundles will lose mirror access after updating to -${ystream_dash}"
           echo "   Options:"
           echo "     1. Remove unreleased bundles from catalog (recommended if never releasing)"
-          echo "     2. Convert to registry.redhat.io if released (use --auto-convert)"
+          echo "     2. Convert to registry.redhat.io if released (automatic)"
           echo ""
           echo "   Press Enter to continue or wait 5 seconds (Ctrl-C to abort)..."
           read -r -t 5 || true
@@ -367,10 +367,12 @@ find_snapshot() {
       echo ""
       echo "Expected pattern: submariner-$YSTREAM_DASH-XXXXX (from push events)"
       echo ""
-      echo "Available push snapshots (recent):"
+      echo "Available push snapshots for $YSTREAM_DASH (recent 5):"
       oc get snapshots -n submariner-tenant --sort-by=.metadata.creationTimestamp \
         -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.metadata.annotations.pac\.test\.appstudio\.openshift\.io/event-type}{"\n"}{end}' \
-        | grep "^submariner-.*push$" | tail -5
+        | grep "^submariner-$YSTREAM_DASH.*push$" | tail -5
+      echo ""
+      echo "If none shown, the release may not have completed yet."
       exit 1
     fi
     echo "✓ Using snapshot: $SNAPSHOT"

@@ -90,7 +90,7 @@ The `make build-catalogs` command generates FBC directories for all 8 supported 
    prune bundles below the minimum supported version
 2. Renders templates with `opm` tool (OCP 4.17+ require `--migrate-level` flag) and decomposes into
    file-based catalog structure
-3. Replaces dev URLs (`quay.io/redhat-user-workloads/...`) with production URLs
+3. Replaces quay.io pre-release URLs (`quay.io/redhat-user-workloads/...`) with production URLs
    (`registry.redhat.io/...`)
 4. Validates and formats all YAML files
 
@@ -119,8 +119,8 @@ make update-bundle VERSION=0.24.0
 # REPLACE: Skip problematic version in upgrade path
 make update-bundle VERSION=0.23.2 REPLACE=0.23.1
 
-# AUTO-CONVERT: Convert quay.io pre-release URLs to registry.redhat.io production URLs
-make update-bundle VERSION=0.23.1 AUTO_CONVERT=true
+# Conversion from quay.io to registry.redhat.io happens automatically
+# (no flag needed - audit_bundle_urls and convert_released_bundles run on every update)
 
 # EXPLICIT SNAPSHOT: Use specific snapshot instead of auto-detection
 make update-bundle VERSION=0.23.1 SNAPSHOT=submariner-0-23-xxxxx
@@ -150,7 +150,7 @@ edge cases.
 
 ## Testing
 
-Comprehensive test coverage with **52 tests** organized into three levels:
+Comprehensive test coverage with **79 tests** organized into three levels:
 
 - `make test-scripts` - Fast tests (unit + integration, ~6-7s) - **runs in CI**
 - `make test-e2e` - End-to-end tests (real cluster/network, ~5-15min) - **manual only**
@@ -163,8 +163,8 @@ Comprehensive test coverage with **52 tests** organized into three levels:
 - `test/integration/` - 3 workflow tests (ADD/UPDATE/REPLACE scenarios)
 - `test/scripts/` - 3 build validation tests (catalog generation, template rendering, fetch script)
 - `test/e2e/` - End-to-end tests (real Konflux cluster, real registries, real builds)
-- `test/fixtures/` - Test data (catalog templates, snapshot JSON, historical SHAs)
-- `test/lib/` - Shared test infrastructure (mock commands, test constants)
+- `test/fixtures/` - Test data (catalog template fixtures)
+- `test/lib/` - Shared test infrastructure (mock commands, test constants, SHAs)
 
 **Test levels explained:**
 
@@ -204,7 +204,7 @@ Use `SKIP_AUTH_TESTS=true make test-scripts` for local testing without cluster a
 | `update-bundle` | Automated workflow to add/update operator bundles with scenario detection | `make update-bundle VERSION=0.23.1` |
 | `build-catalogs` | Builds File-Based Catalogs for all 8 supported OCP versions (4-14 through 4-21) | `make build-catalogs` |
 | `validate-catalogs` | Validates all generated catalogs using `opm validate` | `make validate-catalogs` |
-| `test-scripts` | Runs the test suite (build, generate-template, format tests) | `make test-scripts` |
+| `test-scripts` | Runs the test suite (79 unit, integration, and build validation tests) | `make test-scripts` |
 | `clean` | Removes build artifacts and temporary files | `make clean` |
 
 ### Container Image Targets

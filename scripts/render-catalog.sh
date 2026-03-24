@@ -1,5 +1,5 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
 if [[ $(basename "${PWD}") != "submariner-operator-fbc" ]]; then
   echo "error: Script must be run from the base of the repository."
@@ -48,14 +48,13 @@ for catalog_template in ${old_catalog_templates}; do
   echo "    --> Rendering ${catalog_template} to ${output_catalog}..."
 
   # Check if the template contains registry.redhat.io URLs, which require auth.
-  # If found, use the local `opm` with authentication as I haven't got that working in a contaienr.
+  # If found, use the local `opm` with authentication as I haven't got that working in a container.
   # NOTE: Running `opm` locally may fail in some environments with DNS errors
   # like `dial tcp: lookup quay.io on [::1]:53: read: connection refused`.
   # In such cases, inside a container works for quay.
-  # For me, I have to be on my non-RH VPN for it to work (not RH VPN or no VPN).
   if grep -q "registry.redhat.io" "${catalog_template}"; then
     echo "    --> Found registry.redhat.io URL, using local opm with auth..."
-    retry_command bash -c "DOCKER_CONFIG=~/.docker/ ./bin/opm alpha render-template basic '${catalog_template}' -o=yaml > '${output_catalog}'"
+    DOCKER_CONFIG=~/.docker/ retry_command ./bin/opm alpha render-template basic "${catalog_template}" -o=yaml > "${output_catalog}"
   else
     echo "    --> No private registries detected, using podman..."
     podman run --rm -v "$(pwd)":/work:z -v /etc/containers:/etc/containers:ro -w /work "${OPM_IMAGE}" \
@@ -77,14 +76,13 @@ for catalog_template in ${new_catalog_templates}; do
   echo "    --> Rendering ${catalog_template} to ${output_catalog}..."
 
   # Check if the template contains registry.redhat.io URLs, which require auth.
-  # If found, use the local `opm` with authentication as I haven't got that working in a contaienr.
+  # If found, use the local `opm` with authentication as I haven't got that working in a container.
   # NOTE: Running `opm` locally may fail in some environments with DNS errors
   # like `dial tcp: lookup quay.io on [::1]:53: read: connection refused`.
   # In such cases, inside a container works for quay.
-  # For me, I have to be on my non-RH VPN for it to work (not RH VPN or no VPN).
   if grep -q "registry.redhat.io" "${catalog_template}"; then
     echo "    --> Found registry.redhat.io URL, using local opm with auth..."
-    retry_command bash -c "DOCKER_CONFIG=~/.docker/ ./bin/opm alpha render-template basic '${catalog_template}' -o=yaml --migrate-level=bundle-object-to-csv-metadata > '${output_catalog}'"
+    DOCKER_CONFIG=~/.docker/ retry_command ./bin/opm alpha render-template basic "${catalog_template}" -o=yaml --migrate-level=bundle-object-to-csv-metadata > "${output_catalog}"
   else
     echo "    --> No private registries detected, using podman..."
     podman run --rm -v "$(pwd)":/work:z -v /etc/containers:/etc/containers:ro -w /work "${OPM_IMAGE}" \

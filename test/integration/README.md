@@ -13,8 +13,8 @@ Integration tests verify complete workflow scenarios with strategic mocking of e
 
 | File | Assertions | Scenario |
 |------|------------|----------|
-| test-workflow-add.sh | 4 | Adding first bundle of new Y-stream (e.g., v0.24.0) |
-| test-workflow-replace.sh | 7 | Skipping broken version (e.g., v0.23.2 replacing v0.23.1) |
+| test-workflow-add.sh | 7 | Adding first bundle of new Y-stream (e.g., v0.24.0) |
+| test-workflow-replace.sh | 4 | Skipping broken version (e.g., v0.23.2 replacing v0.23.1) |
 | test-workflow-update.sh | 3 | Rebuilding existing bundle with new SHA |
 
 ## What Integration Tests Do
@@ -26,8 +26,8 @@ Tests adding the first release of a new minor version:
 - Creates new channel (e.g., `stable-0.24`)
 - Updates default channel pointer
 - Adds bundle entry without `replaces` field
-- Rebuilds all 8 OCP catalogs
-- Validates with real `opm validate`
+- Spot-checks one catalog (catalog-4-16) via `opm validate`
+- Note: Tests skip full catalog rebuild for speed; production rebuilds all 8
 
 ### REPLACE Scenario
 Tests skipping a problematic version:
@@ -40,8 +40,9 @@ Tests skipping a problematic version:
 Tests rebuilding an existing bundle with new SHA:
 - Updates bundle SHA in catalog-template.yaml
 - Preserves channel structure
-- Updates all 8 catalogs with new SHA
+- Spot-checks one catalog (catalog-4-16) with new SHA
 - No structural changes (only SHA update)
+- Note: Tests skip full catalog rebuild for speed; production updates all 8
 
 ## Running Integration Tests
 
@@ -118,8 +119,7 @@ Integration tests intentionally use real catalogs and real OPM because:
 
 Integration tests use fixtures from `test/fixtures/`:
 
-- `fixture-0-21.yaml` - Template with stable-0.21 channel (for ADD testing)
-- `fixture-0-22-empty.yaml` - Template with empty stable-0.22 channel
+- `fixture-0-21.yaml` - Template with stable-0.21 channel (for ADD/UPDATE/REPLACE testing)
 
 Fixtures contain real bundle SHAs so OPM validation passes.
 

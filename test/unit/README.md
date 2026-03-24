@@ -7,19 +7,16 @@ Unit tests verify individual functions in isolation without external dependencie
 - **Fast:** ~2 seconds total execution
 - **Isolated:** No network, cluster, or registry access
 - **Pure:** Test single functions with known inputs/outputs
-- **Coverage:** 71 assertions across 7 test files
+- **Coverage:** 42 assertions across 4 test files (50 test cases via table-driven testing)
 
 ## Test Files
 
-| File | Tests | What It Tests |
+| File | Test Cases | What It Tests |
 |------|-------|---------------|
 | test-audit-bundle-urls.sh | 19 | Bundle URL auditing and release status checking |
-| test-bundle-exists.sh | 7 | Bundle existence checks and image retrieval |
-| test-channel-exists.sh | 8 | Channel queries and entry counting |
+| test-catalog-queries.sh | 15 | Bundle/channel existence checks, image retrieval, entry counting |
 | test-convert-released-bundles.sh | 14 | Bundle URL conversion (quay.io → registry.redhat.io) |
-| test-detect-scenario.sh | 6 | Scenario detection (ADD/UPDATE/REPLACE) |
-| test-extract-sha.sh | 8 | SHA256 digest extraction and validation |
-| test-validate-version.sh | 9 | Version format validation (0.X.Y format) |
+| test-format-validators.sh | 2 | SHA256 digest extraction, version format validation |
 
 ## Running Unit Tests
 
@@ -30,7 +27,7 @@ make test-scripts  # Runs unit + integration + legacy tests
 
 Run a specific unit test:
 ```bash
-./test/unit/test-bundle-exists.sh
+./test/unit/test-catalog-queries.sh
 ```
 
 ## Test Structure

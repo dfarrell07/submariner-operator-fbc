@@ -2,8 +2,21 @@
 
 **When:** Red Hat releases new OCP version and ACM announces support
 
-**Prerequisites:** konflux-release-data MR for new OCP version must be merged first. This triggers the
-Konflux bot to automatically create a PR in this repo with `.tekton/` pipeline files for the new component.
+## Prerequisites
+
+**External Dependency:**
+- konflux-release-data PR for new OCP version must be merged first
+- This triggers the Konflux bot to automatically create a PR in this repo with `.tekton/` pipeline files
+
+**Required Tools:**
+- `gh` (GitHub CLI, authenticated: `gh auth login`)
+- `oc` (OpenShift CLI, logged into Konflux cluster)
+- `make`, `jq`, `yq`, `grep`, `vim` (or preferred editor)
+- `git` (configured for signed commits)
+- Network access to registry.redhat.io (for catalog generation)
+
+**Optional Tools** (for troubleshooting):
+- `yamllint`, `skopeo`
 
 ## Setup
 
@@ -21,7 +34,7 @@ MIN_SUB=0.22           # Minimum Submariner version for this OCP
 
 ## 1. Checkout Bot's PR Branch
 
-After konflux-release-data MR merges, the Konflux bot creates a PR with `.tekton/` files for the new
+After konflux-release-data PR merges, the Konflux bot creates a PR with `.tekton/` files for the new
 component. The bot's PR is incomplete (missing `build-args`) - we'll fix it before merging.
 
 ```bash
@@ -34,7 +47,7 @@ git checkout "$BOT_BRANCH"
 git log --oneline -2  # Should show bot's commit on top
 ```
 
-**Note:** If the bot PR doesn't appear after ~10 minutes, check that the konflux-release-data MR was
+**Note:** If the bot PR doesn't appear after ~10 minutes, check that the konflux-release-data PR was
 merged and ArgoCD has synced the new Application/Component resources.
 
 ## 2. Update drop-versions.json
@@ -67,6 +80,8 @@ echo "✓ catalog-${NEW} created"
 previous catalog (e.g., `catalog-4-20`) and include only bundles >= MIN_SUB version.
 
 ## 4. Fix Tekton Build Args
+
+**Reminder:** Ensure `${NEW}` and `${NEW_DOT}` variables from Setup are still defined (run `echo $NEW` to verify). If starting a new shell, re-run Setup section.
 
 **Why:** The bot creates basic `.tekton/` files but doesn't know which catalog directory to build or which OPM
 version to use. Without `build-args`, the build fails with "missing INPUT_DIR build argument".
@@ -150,6 +165,44 @@ Update OCP version references in workflow files:
 Commit as separate PR or include with other changes.
 
 **See also:** [Update FBC Catalog workflow](update-catalog.md) for ongoing catalog maintenance after new OCP version is added.
+
+## Troubleshooting
+
+### Bot PR Not Appearing
+
+**Error:** No PR created after 10+ minutes
+
+**Solutions:**
+- Verify konflux-release-data PR merged: Check ArgoCD sync status
+- Check bot is watching repo: `gh api repos/stolostron/submariner-operator-fbc/pulls --jq '.[].user.login'`
+- Manual trigger: Contact Konflux team if bot fails
+
+### Catalog Build Fails
+
+**Error:** `make build-catalogs` fails with "unknown version"
+
+**Solutions:**
+- Verify `drop-versions.json` updated before building
+- Check MIN_SUB value matches previous OCP + 1 Y-stream
+- Run `jq . drop-versions.json` to validate JSON syntax
+
+### CI Checks Fail
+
+**Error:** build-args fix didn't resolve pipeline failure
+
+**Solutions:**
+- Check `.tekton/` file syntax: `yamllint .tekton/submariner-fbc-${NEW}-*.yaml`
+- Verify INPUT_DIR matches actual catalog directory name
+- Check OPM_IMAGE version exists: `skopeo list-tags docker://registry.redhat.io/openshift4/ose-operator-registry-rhel9`
+
+### Konflux Snapshots Not Appearing
+
+**Error:** No snapshots after 45+ minutes
+
+**Solutions:**
+- Check Konflux UI for build errors
+- Verify pipeline triggered: `oc get pipelineruns -n submariner-tenant | grep submariner-fbc-${NEW}`
+- Check component created: `oc get components -n submariner-tenant | grep submariner-fbc-${NEW}`
 
 ## Done When
 

@@ -4,10 +4,18 @@
 
 ## Prerequisites
 
-- Konflux access: `oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`
+**Access & Environment:**
+- Konflux cluster access: `oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`
 - Off VPN (registry.redhat.io blocks RH VPN)
 - Repo root: `cd ~/konflux/submariner-operator-fbc`
+- GitHub repository write permissions (for creating PRs)
 - Release completed in submariner-release-management
+
+**Required Tools:**
+- `oc` (OpenShift CLI)
+- `gh` (GitHub CLI, authenticated: `gh auth login`)
+- `make`, `curl`, `jq`, `yq`, `grep`, `awk`, `sed`
+- `git` (configured for signed commits)
 
 ## Automated Workflow (Recommended)
 
@@ -66,11 +74,12 @@ Use this only for edge cases or automation troubleshooting.
 #   0.X.Y = Semver (e.g., 0.21.2) - used in bundle/channel names
 #   0-X-Y = Dashed (e.g., 0-21-2) - used in URLs and snapshot names
 #   0-X   = Y-stream (e.g., 0-21) - used in component names
-# Example for version 0.21.2:
-REPO=https://raw.githubusercontent.com/dfarrell07/submariner-release-management
-SNAPSHOT=$(curl -s \
-  $REPO/refs/heads/main/releases/0.21/stage/submariner-0-21-2-*.yaml \
-  | grep "snapshot:" | head -1 | awk '{print $2}')
+# Note: GitHub raw URLs don't support wildcards. Use exact filename or API to list files.
+# Example using oc instead of curl:
+REPO=https://raw.githubusercontent.com/stolostron/submariner-release-management
+# The following curl command won't work (wildcards not supported):
+# SNAPSHOT=$(curl -s $REPO/.../submariner-0-21-2-*.yaml | grep "snapshot:")
+# Instead, use oc to get snapshot directly (see automated workflow)
 echo "Snapshot: $SNAPSHOT"
 oc get snapshot $SNAPSHOT -n submariner-tenant \
   -o jsonpath='{.spec.components[?(@.name=="submariner-bundle-0-21")].containerImage}'
@@ -164,7 +173,7 @@ for VERSION in 14 15 16 17 18 19 20 21; do
     | grep "^submariner-fbc-4-$VERSION" | tail -1 | awk '{print $1}')
   echo "=== 4-$VERSION: $SNAPSHOT ==="
   oc get snapshot $SNAPSHOT -n submariner-tenant \
-    -o jsonpath='{.metadata.annotations.test\.appstudio\.openshift\.io/status}' \
+    -o jsonpath='{.metadata.annotations["test.appstudio.openshift.io/status"]}' \
     | jq -r '.[] | "\(.scenario): \(.status)"'
 done
 ```
@@ -172,15 +181,12 @@ done
 All scenarios should show `TestPassed`. The snapshot names from the output above will be
 needed when creating the FBC release in submariner-release-management.
 
-## Follow-up: Update to Production Bundle URL
+## Note: Automatic URL Conversion
 
-After a prod release completes, update catalog-template.yaml from temporary
-quay.io URLs to permanent registry.redhat.io URLs. This must be done before
-quay.io URLs expire to prevent build failures. See:
-
-- [Update Catalog Template to Production Bundle URL](update-prod-url.md)
-
-Not time-critical immediately after release, but required eventually.
+The `update-bundle.sh` script automatically converts released bundles from quay.io to
+registry.redhat.io URLs during every run (via `audit_bundle_urls()` and `convert_released_bundles()`
+functions). Manual URL updates are rarely needed - only for bundles added before this feature
+or if auto-conversion fails. See [update-prod-url.md](update-prod-url.md) for details.
 
 ## Important Constraints
 

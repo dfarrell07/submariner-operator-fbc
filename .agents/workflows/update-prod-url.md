@@ -4,9 +4,20 @@
 
 **Why:** Bundle images are initially added with temporary quay.io workspace URLs. After production release, these should be updated to permanent registry.redhat.io URLs in the template source to match the generated catalogs.
 
-**Note:** The `update-bundle.sh` script **automatically converts released bundles** from quay.io → registry.redhat.io during normal updates. This workflow is only needed to sync older bundles in the template that were added before auto-conversion was implemented.
+**Do you need this workflow?**
 
-**Context:** The `render-catalog.sh` script auto-converts quay.io URLs to registry.redhat.io during catalog builds (lines 173-187). The `update-bundle.sh` script now also auto-converts released bundles via `audit_bundle_urls()` and `convert_released_bundles()` functions. This manual workflow updates the template source for bundles that predate these automation features.
+The `update-bundle.sh` script **automatically converts released bundles** from quay.io → registry.redhat.io when you run `make update-bundle`. After running that command, check your template:
+
+```bash
+grep -c "quay.io" catalog-template.yaml  # Should return 0 if all converted
+```
+
+**You need this manual workflow only if:**
+- Running `grep "quay.io" catalog-template.yaml` shows quay.io URLs still present
+- You're working with bundles added before the auto-conversion feature (pre-0.22.x)
+- The automated conversion failed for some bundles
+
+**Context:** The `render-catalog.sh` script auto-converts quay.io URLs to registry.redhat.io during catalog builds (lines 171-185), and `update-bundle.sh` does the same via `audit_bundle_urls()` and `convert_released_bundles()` functions. This manual workflow is a fallback for edge cases.
 
 ---
 
@@ -14,8 +25,14 @@
 
 ### Prerequisites
 
+**Release State:**
 - Prod release completed in submariner-release-management
 - Bundle already in catalog-template.yaml with quay.io URL
+
+**Required Tools:**
+- `curl`, `jq`, `yq`, `grep`, `awk`, `sed` (text processing)
+- `gh` (GitHub CLI, authenticated)
+- `make`, `git` (repository management)
 
 ## 1. Get Production Bundle URL and SHA
 
@@ -25,12 +42,16 @@ VERSION=0.22.1
 MINOR=${VERSION%.*}  # e.g., 0.22
 Y_STREAM=${MINOR#*.}  # e.g., 22 (for bundle naming)
 
-# Get prod bundle URL from release files
-# NOTE: Replace 'dfarrell07' with your GitHub username or use 'stolostron' for official repo
-REPO=https://raw.githubusercontent.com/dfarrell07/submariner-release-management
-PROD_URL=$(curl -s \
-  $REPO/refs/heads/main/releases/${MINOR}/prod/submariner-${VERSION//./-}-*.yaml \
-  | grep "bundleImage:" | head -1 | awk '{print $2}')
+# Get prod bundle URL from release files (from official stolostron repository)
+# Note: GitHub raw URLs don't support wildcards (*). You need the exact filename.
+# List files in the directory first to find the exact timestamp/hash in the filename.
+REPO=https://raw.githubusercontent.com/stolostron/submariner-release-management
+# Example: Replace * with actual timestamp from GitHub web UI or API
+# PROD_URL=$(curl -s \
+#   $REPO/refs/heads/main/releases/${MINOR}/prod/submariner-${VERSION//./-}-TIMESTAMP.yaml \
+#   | grep "bundleImage:" | head -1 | awk '{print $2}')
+echo "ERROR: This workflow needs updating - curl with wildcards doesn't work"
+exit 1
 
 if [[ -z "$PROD_URL" ]]; then
   echo "✗ ERROR: Could not find production bundle URL in release files"
@@ -75,7 +96,7 @@ Update the bundle image URL:
 
 ```bash
 # FROM (quay.io pre-release URL):
-image: quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-21@sha256:abc123...
+image: quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-22@sha256:abc123...
 
 # TO (registry.redhat.io production URL with same SHA):
 image: registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:abc123...
@@ -109,44 +130,28 @@ make build-catalogs validate-catalogs test-scripts
 
 ```text
 M  catalog-template.yaml
-M  catalog-4-14/bundles/bundle-v${VERSION}.yaml
-M  catalog-4-15/bundles/bundle-v${VERSION}.yaml
-M  catalog-4-16/bundles/bundle-v${VERSION}.yaml
-M  catalog-4-17/bundles/bundle-v${VERSION}.yaml
-M  catalog-4-18/bundles/bundle-v${VERSION}.yaml
-M  catalog-4-19/bundles/bundle-v${VERSION}.yaml
-M  catalog-4-20/bundles/bundle-v${VERSION}.yaml
-M  catalog-4-21/bundles/bundle-v${VERSION}.yaml
+M  catalog-4-14/bundles/bundle-v0.22.1.yaml
+M  catalog-4-15/bundles/bundle-v0.22.1.yaml
+M  catalog-4-16/bundles/bundle-v0.22.1.yaml
+M  catalog-4-17/bundles/bundle-v0.22.1.yaml
+M  catalog-4-18/bundles/bundle-v0.22.1.yaml
+M  catalog-4-19/bundles/bundle-v0.22.1.yaml
+M  catalog-4-20/bundles/bundle-v0.22.1.yaml
+M  catalog-4-21/bundles/bundle-v0.22.1.yaml
 ```
 
 **Note:** Expected 9 changes = 1 template + 8 catalog directories (4-14 through 4-21).
 File paths shown above are bundle files within each catalog directory.
 
-**IMPORTANT:** Catalog bundles should have **NO substantive changes**:
+**Expected changes:** Template URL changes (quay.io → registry.redhat.io), catalog files show only formatting changes.
 
-- `catalog-template.yaml` - URL changes quay.io → registry.redhat.io (**source** change)
-- `catalog-4-*/bundles/bundle-v${VERSION}.yaml` - **ONLY** formatting/reordering (**output** unchanged)
+**Why?** Build script auto-converts URLs (`scripts/render-catalog.sh:171-185`), so catalogs already have registry.redhat.io. Updating template prevents future build failures when quay.io expires.
 
-**Why no URL changes in built catalogs?** The build script auto-converts quay.io → registry.redhat.io
-(`scripts/render-catalog.sh:173-187`). By updating the template now, the build becomes a no-op, preventing future
-failures when quay.io URLs expire.
-
-Verify minimal changes:
-
-- `git diff` shows only formatting/reordering (no URL changes in built catalogs)
-- Each bundle file: `2 insertions(+), 2 deletions(-)` - bundle image moved in relatedImages list:
-
-  ```diff
-   relatedImages:
-  -  - image: registry.redhat.io/.../submariner-operator-bundle@sha256:...
-     - image: registry.redhat.io/.../lighthouse-agent-rhel9@sha256:...
-     ...
-  +  - image: registry.redhat.io/.../submariner-operator-bundle@sha256:...
-  ```
-
-- If you see URL changes or content differences, stop and investigate.
+Run `git diff` - if you see URL changes in catalogs (not just template), investigate.
 
 ## 4. Create PR
+
+**Reminder:** If in a new shell, re-run Step 1 to define `VERSION`, `PROD_SHA`, and other variables needed below.
 
 Create branch and commit:
 
