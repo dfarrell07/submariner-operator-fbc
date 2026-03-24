@@ -86,8 +86,7 @@ add_bundle_entry() {
 
 # Ensure mirror file uses specified Y-stream (REPLACE old, don't accumulate)
 # Parameters: $1 = ystream-dash (e.g., "0-22")
-# Side effects: Replaces existing Y-stream with new one (keeps mirror list compact)
-# Note: Warns if replacement will break unreleased bundles from old Y-stream
+# Side effects: Replaces all Y-streams with target, deduplicates
 ensure_mirror_ystream() {
   local ystream_dash=$1
 
@@ -96,77 +95,24 @@ ensure_mirror_ystream() {
     return 0
   fi
 
-  # Check if this Y-stream is already the only one in mirrors
-  if grep -q -- "-${ystream_dash}" .tekton/images-mirror-set.yaml; then
-    # Check if there are other Y-streams too (accumulated from previous runs)
-    local mirror_count
-    mirror_count=$(grep -oP 'lighthouse-agent-\K[0-9]+-[0-9]+' .tekton/images-mirror-set.yaml | sort -u | wc -l)
+  # Check if already using only this Y-stream
+  local mirror_count
+  mirror_count=$(grep -oP -- '-[0-9]+-[0-9]+' .tekton/images-mirror-set.yaml | sort -u | wc -l)
 
-    if [ "$mirror_count" -eq 1 ]; then
-      echo "ℹ️  Mirrors already use -${ystream_dash}"
-      return 0
-    else
-      echo "⚠️  WARNING: Multiple Y-streams in mirrors (size limit risk)"
-      echo "  Cleaning up to only keep -${ystream_dash}..."
-    fi
-  fi
-
-  # Extract current/other Y-streams from mirrors
-  local current_ystream
-  current_ystream=$(grep -oP 'lighthouse-agent-\K[0-9]+-[0-9]+' .tekton/images-mirror-set.yaml | head -1)
-
-  if [ -z "$current_ystream" ]; then
-    echo "⚠️  WARNING: Could not detect current Y-stream in mirrors"
+  if [ "$mirror_count" -eq 1 ] && grep -q -- "-${ystream_dash}" .tekton/images-mirror-set.yaml; then
+    echo "ℹ️  Mirrors already use -${ystream_dash}"
     return 0
   fi
 
-  if [ "$current_ystream" = "$ystream_dash" ] && [ "$(grep -oP 'lighthouse-agent-\K[0-9]+-[0-9]+' .tekton/images-mirror-set.yaml | sort -u | wc -l)" -gt 1 ]; then
-    # Current Y-stream matches but there are extras - remove them
-    echo "Cleaning up extra Y-streams from mirrors (keeping -${ystream_dash})..."
-    local all_ystreams
-    all_ystreams=$(grep -oP 'lighthouse-agent-\K[0-9]+-[0-9]+' .tekton/images-mirror-set.yaml | sort -u | grep -v "^${ystream_dash}$")
+  echo "Updating mirrors to -${ystream_dash}..."
 
-    for old_ystream in $all_ystreams; do
-      sed -i "/quay.io\/redhat-user-workloads\/submariner-tenant\/.*-${old_ystream}$/d" .tekton/images-mirror-set.yaml
-    done
+  # Replace ALL Y-stream patterns with target (creates duplicates if multiple existed)
+  sed -i "s|-[0-9]\+-[0-9]\+|-${ystream_dash}|g" .tekton/images-mirror-set.yaml
 
-    echo "✓ Cleaned up extra Y-streams"
-    return 0
-  fi
+  # Remove duplicates in mirror arrays
+  yq eval '.spec.imageDigestMirrors[].mirrors |= unique' -i .tekton/images-mirror-set.yaml
 
-  echo "Updating mirrors: -${current_ystream} → -${ystream_dash}..."
-
-  # Check for unreleased bundles from current Y-stream that will lose mirror access
-  local affected_bundles
-  affected_bundles=$(BUNDLE_PATTERN="submariner-bundle-${current_ystream}" yq eval '.entries[] | select(.schema == "olm.bundle" and (.image | contains(env(BUNDLE_PATTERN))))' catalog-template.yaml)
-
-  if [ -n "$affected_bundles" ]; then
-    echo ""
-    echo "⚠️  WARNING: Unreleased bundles using -${current_ystream} will lose mirror access:"
-    echo "$affected_bundles" | yq '.name' | sed 's/^/   - /'
-    echo ""
-    echo "  These bundles must be either:"
-    echo "    1. Released to registry.redhat.io (no mirrors needed)"
-    echo "    2. Removed from catalog"
-    echo "    3. Rebuilt to use -${ystream_dash}"
-    echo ""
-    echo "  Press Enter to continue (Ctrl-C to abort)..."
-    read -r
-    echo ""
-  fi
-
-  # Replace all Y-streams with the new one
-  sed -i "s|-${current_ystream}|-${ystream_dash}|g" .tekton/images-mirror-set.yaml
-
-  # Clean up any other Y-streams that might have accumulated
-  local remaining_ystreams
-  remaining_ystreams=$(grep -oP 'lighthouse-agent-\K[0-9]+-[0-9]+' .tekton/images-mirror-set.yaml | sort -u | grep -v "^${ystream_dash}$")
-
-  for old_ystream in $remaining_ystreams; do
-    sed -i "/quay.io\/redhat-user-workloads\/submariner-tenant\/.*-${old_ystream}$/d" .tekton/images-mirror-set.yaml
-  done
-
-  echo "✓ Updated image mirrors to -${ystream_dash} (compact, <4KB)"
+  echo "✓ Updated image mirrors to -${ystream_dash}"
 }
 
 # Ensure channel exists with proper mirrors for new Y-stream
