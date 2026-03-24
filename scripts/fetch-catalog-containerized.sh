@@ -3,21 +3,21 @@
 set -euo pipefail
 
 if [[ $(basename "${PWD}") != "submariner-operator-fbc" ]]; then
-  echo "error: Script must be run from the base of the repository."
+  echo "error: Script must be run from the base of the repository." >&2
   exit 1
 fi
 
 ocp_version=${1}
 
 if ! [[ ${ocp_version} =~ ^[0-9]+\.[0-9]+$ ]]; then
-  echo "error: Must provide a positional argument corresponding to the target OCP X.Y version."
+  echo "error: Must provide a positional argument corresponding to the target OCP X.Y version." >&2
   exit 1
 fi
 
 package=${2}
 
 if [[ -z ${package} ]]; then
-  echo "error: Must provide a second positional argument operator package name."
+  echo "error: Must provide a second positional argument operator package name." >&2
   exit 1
 fi
 

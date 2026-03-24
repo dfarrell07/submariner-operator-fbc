@@ -79,7 +79,7 @@ update_bundle_image() {
 add_bundle_entry() {
   local bundle_name="$1" bundle_image="$2"
   if ! BUNDLE_NAME="$bundle_name" BUNDLE_IMAGE="$bundle_image" yq eval '.entries += [{"name": env(BUNDLE_NAME), "image": env(BUNDLE_IMAGE), "schema": "olm.bundle"}]' -i catalog-template.yaml; then
-    echo "ERROR: Failed to add bundle entry $bundle_name"
+    echo "ERROR: Failed to add bundle entry $bundle_name" >&2
     return 1
   fi
 }
@@ -178,13 +178,13 @@ ensure_channel_with_mirrors() {
   if ! channel_exists "$channel_name"; then
     echo "Creating new channel: $channel_name"
     if ! CHANNEL_NAME="$channel_name" yq eval '.entries += [{"name": env(CHANNEL_NAME), "package": "submariner", "schema": "olm.channel", "entries": []}]' -i catalog-template.yaml; then
-      echo "ERROR: Failed to create channel $channel_name"
+      echo "ERROR: Failed to create channel $channel_name" >&2
       return 1
     fi
 
     echo "Updating defaultChannel to $channel_name..."
     if ! CHANNEL_NAME="$channel_name" yq eval '(.entries[] | select(.schema == "olm.package") | .defaultChannel) = env(CHANNEL_NAME)' -i catalog-template.yaml; then
-      echo "ERROR: Failed to update defaultChannel to $channel_name"
+      echo "ERROR: Failed to update defaultChannel to $channel_name" >&2
       return 1
     fi
     echo "✓ Created channel and updated defaultChannel"
@@ -246,13 +246,13 @@ add_bundle_to_channel() {
   entries_in_channel=$(get_channel_entry_count "$channel_name")
 
   if [ -z "$entries_in_channel" ]; then
-    echo "ERROR: Could not determine channel entry count for $channel_name"
+    echo "ERROR: Could not determine channel entry count for $channel_name" >&2
     exit 1
   fi
 
   # Validate entry count is numeric (prevents cryptic -eq errors)
   if ! [[ "$entries_in_channel" =~ ^[0-9]+$ ]]; then
-    echo "ERROR: Invalid channel entry count '$entries_in_channel' (expected numeric)"
+    echo "ERROR: Invalid channel entry count '$entries_in_channel' (expected numeric)" >&2
     exit 1
   fi
 
@@ -271,7 +271,7 @@ add_bundle_to_channel() {
     replaces_bundle_name=$(get_latest_channel_entry "$channel_name")
 
     if [ -z "$replaces_bundle_name" ]; then
-      echo "ERROR: Could not determine bundle to replace in channel $channel_name"
+      echo "ERROR: Could not determine bundle to replace in channel $channel_name" >&2
       exit 1
     fi
 
@@ -305,23 +305,23 @@ parse_args() {
   while [[ $# -gt 0 ]]; do
     case $1 in
       --version)
-        [ $# -lt 2 ] && { echo "ERROR: --version requires an argument"; exit 1; }
+        [ $# -lt 2 ] && { echo "ERROR: --version requires an argument" >&2; exit 1; }
         VERSION="$2"; shift 2 ;;
       --snapshot)
-        [ $# -lt 2 ] && { echo "ERROR: --snapshot requires an argument"; exit 1; }
+        [ $# -lt 2 ] && { echo "ERROR: --snapshot requires an argument" >&2; exit 1; }
         SNAPSHOT="$2"; shift 2 ;;
       --replace)
-        [ $# -lt 2 ] && { echo "ERROR: --replace requires an argument"; exit 1; }
+        [ $# -lt 2 ] && { echo "ERROR: --replace requires an argument" >&2; exit 1; }
         REPLACE="$2"; shift 2 ;;
-      *) echo "ERROR: Unknown argument: $1"; exit 1 ;;
+      *) echo "ERROR: Unknown argument: $1" >&2; exit 1 ;;
     esac
   done
 
   # Validation
   if [ -z "$VERSION" ]; then
-    echo "ERROR: --version required"
-    echo ""
-    echo "Usage: $0 --version X.Y.Z [--snapshot name] [--replace X.Y.Z]"
+    echo "ERROR: --version required" >&2
+    echo "" >&2
+    echo "Usage: $0 --version X.Y.Z [--snapshot name] [--replace X.Y.Z]" >&2
     exit 1
   fi
 
@@ -331,13 +331,13 @@ parse_args() {
 
   # Validate version format (X.Y.Z) to prevent cryptic yq errors
   if ! validate_version_format "$VERSION"; then
-    echo "ERROR: Invalid version format '$VERSION' (expected X.Y.Z, e.g., 0.22.1)"
+    echo "ERROR: Invalid version format '$VERSION' (expected X.Y.Z, e.g., 0.22.1)" >&2
     exit 1
   fi
 
   # Validate REPLACE version format if provided
   if [ -n "$REPLACE" ] && ! validate_version_format "$REPLACE"; then
-    echo "ERROR: Invalid REPLACE version format '$REPLACE' (expected X.Y.Z, e.g., 0.22.0)"
+    echo "ERROR: Invalid REPLACE version format '$REPLACE' (expected X.Y.Z, e.g., 0.22.0)" >&2
     exit 1
   fi
 
@@ -363,16 +363,16 @@ find_snapshot() {
       | awk '{print $1}')
 
     if [ -z "$SNAPSHOT" ]; then
-      echo "ERROR: No push-event snapshot found for version $YSTREAM_DASH"
-      echo ""
-      echo "Expected pattern: submariner-$YSTREAM_DASH-XXXXX (from push events)"
-      echo ""
-      echo "Available push snapshots for $YSTREAM_DASH (recent 5):"
+      echo "ERROR: No push-event snapshot found for version $YSTREAM_DASH" >&2
+      echo "" >&2
+      echo "Expected pattern: submariner-$YSTREAM_DASH-XXXXX (from push events)" >&2
+      echo "" >&2
+      echo "Available push snapshots for $YSTREAM_DASH (recent 5):" >&2
       oc get snapshots -n submariner-tenant --sort-by=.metadata.creationTimestamp \
         -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.metadata.annotations.pac\.test\.appstudio\.openshift\.io/event-type}{"\n"}{end}' \
-        | grep "^submariner-$YSTREAM_DASH.*push$" | tail -5
-      echo ""
-      echo "If none shown, the release may not have completed yet."
+        | grep "^submariner-$YSTREAM_DASH.*push$" | tail -5 >&2
+      echo "" >&2
+      echo "If none shown, the release may not have completed yet." >&2
       exit 1
     fi
     echo "✓ Using snapshot: $SNAPSHOT"
@@ -382,7 +382,7 @@ find_snapshot() {
 
   # Verify snapshot exists
   if ! oc get snapshot "$SNAPSHOT" -n submariner-tenant >/dev/null 2>&1; then
-    echo "ERROR: Snapshot $SNAPSHOT not found"
+    echo "ERROR: Snapshot $SNAPSHOT not found" >&2
     exit 1
   fi
 
@@ -392,21 +392,21 @@ find_snapshot() {
     -o jsonpath='{.metadata.annotations.test\.appstudio\.openshift\.io/status}')
 
   if [ -z "$TEST_STATUS" ]; then
-    echo "ERROR: Snapshot $SNAPSHOT has no test status (may still be building)"
+    echo "ERROR: Snapshot $SNAPSHOT has no test status (may still be building)" >&2
     exit 1
   fi
 
   # Validate TEST_STATUS is valid JSON before parsing
   if ! echo "$TEST_STATUS" | jq empty 2>/dev/null; then
-    echo "ERROR: Invalid test status JSON in snapshot $SNAPSHOT"
-    echo "Raw status: $TEST_STATUS"
+    echo "ERROR: Invalid test status JSON in snapshot $SNAPSHOT" >&2
+    echo "Raw status: $TEST_STATUS" >&2
     exit 1
   fi
 
-  FAILED_TESTS=$(echo "$TEST_STATUS" | jq -r '.[] | select(.status != "TestPassed") | .scenario' 2>/dev/null || true)
-  if [ -n "$FAILED_TESTS" ]; then
-    echo "ERROR: Snapshot $SNAPSHOT has failing tests:"
-    echo "$TEST_STATUS" | jq -r '.[] | "\(.scenario): \(.status)"'
+  failed_TESTS=$(echo "$TEST_STATUS" | jq -r '.[] | select(.status != "TestPassed") | .scenario' 2>/dev/null || true)
+  if [ -n "$failed_TESTS" ]; then
+    echo "ERROR: Snapshot $SNAPSHOT has failing tests:" >&2
+    echo "$TEST_STATUS" | jq -r '.[] | "\(.scenario): \(.status)"' >&2
     exit 1
   fi
   echo "✓ All tests passed"
@@ -417,10 +417,10 @@ find_snapshot() {
     -o jsonpath="{.spec.components[?(@.name=='$BUNDLE_COMPONENT')].containerImage}")
 
   if [ -z "$BUNDLE_IMAGE" ]; then
-    echo "ERROR: Bundle component $BUNDLE_COMPONENT not found in snapshot"
-    echo ""
-    echo "Available components:"
-    oc get snapshot "$SNAPSHOT" -n submariner-tenant -o jsonpath='{.spec.components[*].name}' | tr ' ' '\n'
+    echo "ERROR: Bundle component $BUNDLE_COMPONENT not found in snapshot" >&2
+    echo "" >&2
+    echo "Available components:" >&2
+    oc get snapshot "$SNAPSHOT" -n submariner-tenant -o jsonpath='{.spec.components[*].name}' | tr ' ' '\n' >&2
     exit 1
   fi
 
@@ -429,7 +429,7 @@ find_snapshot() {
   # Extract SHA
   BUNDLE_SHA=$(extract_sha "$BUNDLE_IMAGE")
   if [ -z "$BUNDLE_SHA" ]; then
-    echo "ERROR: Could not extract SHA from bundle image"
+    echo "ERROR: Could not extract SHA from bundle image" >&2
     exit 1
   fi
   echo "✓ Bundle SHA: ${BUNDLE_SHA:0:12}..."
@@ -461,15 +461,15 @@ detect_scenario() {
     OLD_BUNDLE_EXISTS=$(get_bundle_entry "$OLD_BUNDLE_NAME")
 
     if [ -z "$OLD_BUNDLE_EXISTS" ]; then
-      echo "ERROR: Cannot replace - version $REPLACE not found in catalog"
-      echo ""
-      echo "Available bundles:"
-      yq eval '.entries[] | select(.schema == "olm.bundle") | .name' catalog-template.yaml | grep submariner.v | tail -10
+      echo "ERROR: Cannot replace - version $REPLACE not found in catalog" >&2
+      echo "" >&2
+      echo "Available bundles:" >&2
+      yq eval '.entries[] | select(.schema == "olm.bundle") | .name' catalog-template.yaml | grep submariner.v | tail -10 >&2
       exit 1
     fi
 
     if [ -n "$BUNDLE_EXISTS" ]; then
-      echo "ERROR: Cannot replace - version $VERSION already exists in catalog"
+      echo "ERROR: Cannot replace - version $VERSION already exists in catalog" >&2
       exit 1
     fi
 
@@ -488,9 +488,9 @@ detect_scenario() {
 
   else
     # Inconsistent state
-    echo "ERROR: Inconsistent catalog state for version $VERSION"
-    echo "  Bundle exists: $([ -n "$BUNDLE_EXISTS" ] && echo yes || echo no)"
-    echo "  Channel exists: $([ -n "$CHANNEL_EXISTS" ] && echo yes || echo no)"
+    echo "ERROR: Inconsistent catalog state for version $VERSION" >&2
+    echo "  Bundle exists: $([ -n "$BUNDLE_EXISTS" ] && echo yes || echo no)" >&2
+    echo "  Channel exists: $([ -n "$CHANNEL_EXISTS" ] && echo yes || echo no)" >&2
     exit 1
   fi
 
@@ -505,7 +505,7 @@ audit_bundle_urls() {
 
   # Verify catalog-template.yaml exists before querying
   if [ ! -f "catalog-template.yaml" ]; then
-    echo "ERROR: catalog-template.yaml not found"
+    echo "ERROR: catalog-template.yaml not found" >&2
     exit 1
   fi
 
@@ -513,10 +513,10 @@ audit_bundle_urls() {
   CONVERTIBLE_BUNDLES=()
 
   # Find all quay.io bundles
-  local QUAY_BUNDLES
-  QUAY_BUNDLES=$(yq '.entries[] | select(.schema == "olm.bundle" and (.image | contains("quay.io"))) | {"name": .name, "image": .image}' catalog-template.yaml -o json | jq -c '.')
+  local quay_bundles
+  quay_bundles=$(yq '.entries[] | select(.schema == "olm.bundle" and (.image | contains("quay.io"))) | {"name": .name, "image": .image}' catalog-template.yaml -o json | jq -c '.')
 
-  if [ -z "$QUAY_BUNDLES" ]; then
+  if [ -z "$quay_bundles" ]; then
     echo "✓ No quay.io bundles found (all use registry.redhat.io)"
     echo ""
     return 0
@@ -542,7 +542,8 @@ audit_bundle_urls() {
     # Check if image exists (timeout returns 124, other failures return non-zero)
     # Use 30s timeout (registry should respond faster, prevents false negatives on slow networks)
     # Capture exit code without triggering set -e
-    local exit_code=0
+    local exit_code
+    exit_code=0
     timeout 30 skopeo inspect "docker://$prod_image" >/dev/null 2>&1 || exit_code=$?
 
     if [ $exit_code -eq 0 ]; then
@@ -558,7 +559,7 @@ audit_bundle_urls() {
       echo "ℹ️  $name: UNRELEASED (quay.io workspace URL)"
       UNRELEASED_BUNDLES+=("$name")
     fi
-  done <<< "$QUAY_BUNDLES"
+  done <<< "$quay_bundles"
   
   echo ""
   echo "Summary: $((${#CONVERTIBLE_BUNDLES[@]} + ${#UNRELEASED_BUNDLES[@]})) quay.io bundle(s) - ${#CONVERTIBLE_BUNDLES[@]} convertible, ${#UNRELEASED_BUNDLES[@]} unreleased"
@@ -578,7 +579,7 @@ convert_released_bundles() {
 
   echo "=== Converting Released Bundles ==="
 
-  local FAILED=0
+  local failed=0
 
   for name in "${CONVERTIBLE_BUNDLES[@]}"; do
     # Get current image
@@ -588,16 +589,16 @@ convert_released_bundles() {
     current_image=$(get_bundle_image "$name")
 
     if [ -z "$current_image" ]; then
-      echo "✗ ERROR: Bundle $name not found in catalog-template.yaml"
-      FAILED=$((FAILED + 1))
+      echo "✗ ERROR: Bundle $name not found in catalog-template.yaml" >&2
+      failed=$((failed + 1))
       continue
     fi
 
     sha=$(extract_sha "$current_image")
 
     if [ -z "$sha" ]; then
-      echo "✗ ERROR: Could not extract SHA from bundle $name image: $current_image"
-      FAILED=$((FAILED + 1))
+      echo "✗ ERROR: Could not extract SHA from bundle $name image: $current_image" >&2
+      failed=$((failed + 1))
       continue
     fi
 
@@ -605,16 +606,16 @@ convert_released_bundles() {
 
     # Update template
     if ! update_bundle_image "$name" "$new_image"; then
-      echo "✗ ERROR: Failed to update bundle image for $name"
-      FAILED=$((FAILED + 1))
+      echo "✗ ERROR: Failed to update bundle image for $name" >&2
+      failed=$((failed + 1))
       continue
     fi
 
     echo "✓ $name: quay.io → registry.redhat.io"
   done
 
-  if [ $FAILED -gt 0 ]; then
-    echo "✗ $FAILED bundle(s) failed conversion"
+  if [ $failed -gt 0 ]; then
+    echo "✗ $failed bundle(s) failed conversion" >&2
     return 1
   fi
 
@@ -725,7 +726,7 @@ update_template_replace() {
   unset CHANNEL_NAME BUNDLE_NAME
 
   if [ -z "$OLD_CHANNEL_ENTRY" ]; then
-    echo "ERROR: Channel entry for $OLD_BUNDLE_NAME not found in $CHANNEL"
+    echo "ERROR: Channel entry for $OLD_BUNDLE_NAME not found in $CHANNEL" >&2
     exit 1
   fi
 
@@ -781,7 +782,7 @@ verify_template() {
 
   # Verify bundle exists
   if [ -z "$TEMPLATE_IMAGE" ]; then
-    echo "✗ Bundle $BUNDLE_NAME not found in template"
+    echo "✗ Bundle $BUNDLE_NAME not found in template" >&2
     return 1
   fi
   echo "✓ Bundle entry exists"
@@ -790,9 +791,9 @@ verify_template() {
   TEMPLATE_SHA=$(extract_sha "$TEMPLATE_IMAGE")
 
   if [ "$TEMPLATE_SHA" != "$BUNDLE_SHA" ]; then
-    echo "✗ SHA mismatch!"
-    echo "  Expected: ${BUNDLE_SHA:0:12}..."
-    echo "  Template: ${TEMPLATE_SHA:0:12}..."
+    echo "✗ SHA mismatch!" >&2
+    echo "  Expected: ${BUNDLE_SHA:0:12}..." >&2
+    echo "  Template: ${TEMPLATE_SHA:0:12}..." >&2
     return 1
   fi
   echo "✓ SHA matches snapshot"
@@ -801,16 +802,16 @@ verify_template() {
   EXPECTED_REGISTRY="${BUNDLE_IMAGE%%@sha256:*}"
   TEMPLATE_REGISTRY="${TEMPLATE_IMAGE%%@sha256:*}"
   if [ "$EXPECTED_REGISTRY" != "$TEMPLATE_REGISTRY" ]; then
-    echo "✗ Registry domain mismatch!"
-    echo "  Expected: $EXPECTED_REGISTRY"
-    echo "  Template: $TEMPLATE_REGISTRY"
+    echo "✗ Registry domain mismatch!" >&2
+    echo "  Expected: $EXPECTED_REGISTRY" >&2
+    echo "  Template: $TEMPLATE_REGISTRY" >&2
     return 1
   fi
   echo "✓ Registry matches snapshot"
 
   # Verify bundle in channel
   if [ -z "$IN_CHANNEL" ]; then
-    echo "✗ Bundle not found in channel $CHANNEL"
+    echo "✗ Bundle not found in channel $CHANNEL" >&2
     unset BUNDLE_NAME CHANNEL_NAME
     return 1
   fi
@@ -826,7 +827,7 @@ verify_template() {
 verify_catalogs() {
   echo "=== Verifying Generated Catalogs ==="
 
-  FAILED=0
+  failed=0
   VERIFIED=0
   SKIPPED=0
 
@@ -850,24 +851,24 @@ verify_catalogs() {
     CATALOG_IMAGE=$(yq eval '.image' "$BUNDLE_FILE")
 
     if [ -z "$CATALOG_IMAGE" ] || [ "$CATALOG_IMAGE" = "null" ]; then
-      echo "✗ Could not extract image from $BUNDLE_FILE"
-      FAILED=$((FAILED + 1))
+      echo "✗ Could not extract image from $BUNDLE_FILE" >&2
+      failed=$((failed + 1))
       continue
     fi
 
     CATALOG_SHA=$(extract_sha "$CATALOG_IMAGE")
 
     if [ -z "$CATALOG_SHA" ]; then
-      echo "✗ Could not extract SHA from $BUNDLE_FILE (image: $CATALOG_IMAGE)"
-      FAILED=$((FAILED + 1))
+      echo "✗ Could not extract SHA from $BUNDLE_FILE (image: $CATALOG_IMAGE)" >&2
+      failed=$((failed + 1))
       continue
     fi
 
     if [ "$CATALOG_SHA" != "$BUNDLE_SHA" ]; then
-      echo "✗ SHA mismatch in $BUNDLE_FILE"
-      echo "  Expected: ${BUNDLE_SHA:0:12}..."
-      echo "  Catalog:  ${CATALOG_SHA:0:12}..."
-      FAILED=$((FAILED + 1))
+      echo "✗ SHA mismatch in $BUNDLE_FILE" >&2
+      echo "  Expected: ${BUNDLE_SHA:0:12}..." >&2
+      echo "  Catalog:  ${CATALOG_SHA:0:12}..." >&2
+      failed=$((failed + 1))
       continue
     fi
 
@@ -876,13 +877,13 @@ verify_catalogs() {
   done
 
   echo ""
-  if [ $FAILED -gt 0 ]; then
-    echo "✗ $FAILED catalog(s) failed verification"
+  if [ $failed -gt 0 ]; then
+    echo "✗ $failed catalog(s) failed verification" >&2
     return 1
   fi
 
   if [ $VERIFIED -eq 0 ]; then
-    echo "✗ WARNING: No catalogs were verified (all skipped)"
+    echo "✗ WARNING: No catalogs were verified (all skipped)" >&2
     return 1
   fi
 
@@ -898,17 +899,17 @@ verify_opm() {
 
   # Ensure opm is installed
   if ! make opm >/dev/null 2>&1; then
-    echo "✗ opm installation failed"
+    echo "✗ opm installation failed" >&2
     return 1
   fi
 
   # Verify binary exists after make
   if [ ! -x "./bin/opm" ]; then
-    echo "✗ ERROR: opm binary not found at ./bin/opm after make"
+    echo "✗ ERROR: opm binary not found at ./bin/opm after make" >&2
     return 1
   fi
 
-  FAILED=0
+  failed=0
   VALIDATED=0
 
   for CATALOG_DIR in catalog-*/; do
@@ -920,15 +921,15 @@ verify_opm() {
       echo "✓ ${CATALOG_DIR%/} valid"
       VALIDATED=$((VALIDATED + 1))
     else
-      echo "✗ Validation failed: $CATALOG_DIR"
-      echo "$OUTPUT"
-      FAILED=$((FAILED + 1))
+      echo "✗ Validation failed: $CATALOG_DIR" >&2
+      echo "$OUTPUT" >&2
+      failed=$((failed + 1))
     fi
   done
 
   echo ""
-  if [ $FAILED -gt 0 ]; then
-    echo "✗ $FAILED catalog(s) failed opm validation"
+  if [ $failed -gt 0 ]; then
+    echo "✗ $failed catalog(s) failed opm validation" >&2
     return 1
   fi
 
@@ -978,21 +979,21 @@ Generated by:
   # Stage changes
   echo "Staging changes..."
   if ! git add catalog-template.yaml catalog-*/ 2>/dev/null; then
-    echo "✗ ERROR: Failed to stage catalog files"
+    echo "✗ ERROR: Failed to stage catalog files" >&2
     return 1
   fi
 
   # Stage .tekton if it changed (ADD scenario updates image mirror set)
   if [ -f ".tekton/images-mirror-set.yaml" ] && ! git diff --quiet ".tekton/images-mirror-set.yaml" 2>/dev/null; then
     if ! git add ".tekton/images-mirror-set.yaml"; then
-      echo "✗ ERROR: Failed to stage .tekton/images-mirror-set.yaml"
+      echo "✗ ERROR: Failed to stage .tekton/images-mirror-set.yaml" >&2
       return 1
     fi
   fi
 
   # Verify we have changes to commit
   if git diff --cached --quiet; then
-    echo "✗ ERROR: No changes staged for commit"
+    echo "✗ ERROR: No changes staged for commit" >&2
     return 1
   fi
 
@@ -1028,7 +1029,7 @@ main() {
   audit_bundle_urls
 
   if ! convert_released_bundles; then
-    echo "ERROR: Bundle conversion failed"
+    echo "ERROR: Bundle conversion failed" >&2
     exit 1
   fi
 
@@ -1036,24 +1037,24 @@ main() {
   case "$SCENARIO" in
     ADD)
       if ! update_template_add; then
-        echo "ERROR: Failed to add bundle to catalog"
+        echo "ERROR: Failed to add bundle to catalog" >&2
         exit 1
       fi
       ;;
     UPDATE)
       if ! update_template_update; then
-        echo "ERROR: Failed to update bundle in catalog"
+        echo "ERROR: Failed to update bundle in catalog" >&2
         exit 1
       fi
       ;;
     REPLACE)
       if ! update_template_replace; then
-        echo "ERROR: Failed to replace bundle in catalog"
+        echo "ERROR: Failed to replace bundle in catalog" >&2
         exit 1
       fi
       ;;
     *)
-      echo "ERROR: Unknown scenario: $SCENARIO"
+      echo "ERROR: Unknown scenario: $SCENARIO" >&2
       exit 1
       ;;
   esac
@@ -1064,7 +1065,7 @@ main() {
   else
     echo "=== Rebuilding Catalogs ==="
     if ! make build-catalogs; then
-      echo "✗ ERROR: Catalog rebuild failed"
+      echo "✗ ERROR: Catalog rebuild failed" >&2
       exit 1
     fi
   fi
@@ -1073,7 +1074,7 @@ main() {
   # Step 5: Format YAML
   echo "=== Formatting YAML ==="
   if ! ./scripts/format-yaml.sh; then
-    echo "✗ ERROR: YAML formatting failed"
+    echo "✗ ERROR: YAML formatting failed" >&2
     exit 1
   fi
   echo ""
@@ -1082,14 +1083,14 @@ main() {
   if [ "${SKIP_BUILD_CATALOGS:-false}" = "true" ]; then
     # Only verify template when catalogs weren't rebuilt
     if ! verify_template; then
-      echo "✗ Verification failed: verify_template"
+      echo "✗ Verification failed: verify_template" >&2
       exit 1
     fi
   else
     # Full verification when catalogs were rebuilt
     for verify_fn in verify_template verify_catalogs verify_opm; do
       if ! $verify_fn; then
-        echo "✗ Verification failed: $verify_fn"
+        echo "✗ Verification failed: $verify_fn" >&2
         exit 1
       fi
     done
@@ -1097,7 +1098,7 @@ main() {
 
   # Step 7: Create commit
   if ! create_commit; then
-    echo "✗ Commit creation failed"
+    echo "✗ Commit creation failed" >&2
     exit 1
   fi
 

@@ -3,7 +3,7 @@
 set -euo pipefail
 
 if [[ $(basename "${PWD}") != "submariner-operator-fbc" ]]; then
-  echo "error: Script must be run from the base of the repository."
+  echo "error: Script must be run from the base of the repository." >&2
   exit 1
 fi
 
@@ -20,7 +20,7 @@ ocp_versions=$(jq -r 'keys[]' drop-versions.json)
 is_version_too_old() {
   # Returns 0 (true) if version $2 is older than minimum for OCP $1
   # Returns 1 (false) if version $2 should be kept (>= minimum)
-  oldest_version="$(jq -r ".[\"${1}\"]" drop-versions.json).99"
+  local oldest_version="$(jq -r ".[\"${1}\"]" drop-versions.json).99"
 
   [[ "$(printf "%s\n%s\n" "${2}" "${oldest_version}" | sort --version-sort | tail -1)" == "${oldest_version}" ]]
 

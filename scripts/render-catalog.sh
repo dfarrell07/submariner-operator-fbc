@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [[ $(basename "${PWD}") != "submariner-operator-fbc" ]]; then
-  echo "error: Script must be run from the base of the repository."
+  echo "error: Script must be run from the base of the repository." >&2
   exit 1
 fi
 
@@ -14,20 +14,20 @@ retry_command() {
     local max_attempts=3
     local timeout=2
     local attempt=1
-    local exitCode=0
+    local exit_code=0
 
     while [ $attempt -le $max_attempts ]; do
         set +e
         "$@"
-        exitCode=$?
+        exit_code=$?
         set -e
 
-        if [ $exitCode -eq 0 ]; then
+        if [ $exit_code -eq 0 ]; then
             return 0
         fi
 
         if [ $attempt -lt $max_attempts ]; then
-            echo "    --> Attempt $attempt/$max_attempts failed (exit $exitCode). Retrying in ${timeout}s..."
+            echo "    --> Attempt $attempt/$max_attempts failed (exit $exit_code). Retrying in ${timeout}s..."
             sleep $timeout
             timeout=$((timeout * 2))
         fi
@@ -35,7 +35,7 @@ retry_command() {
     done
 
     echo "    --> ERROR: Command failed after $max_attempts attempts"
-    return $exitCode
+    return $exit_code
 }
 
 # Render older catalogs (OCP <= 4.16)
