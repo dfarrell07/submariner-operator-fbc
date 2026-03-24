@@ -143,29 +143,11 @@ M  catalog-4-21/bundles/bundle-v${VERSION}.yaml
 **Note:** Expected 9 changes = 1 template + 8 catalog directories (4-14 through 4-21).
 File paths shown above are bundle files within each catalog directory.
 
-**IMPORTANT:** Catalog bundles should have **NO substantive changes**:
+**Expected changes:** Template URL changes (quay.io → registry.redhat.io), catalog files show only formatting changes.
 
-- `catalog-template.yaml` - URL changes quay.io → registry.redhat.io (**source** change)
-- `catalog-4-*/bundles/bundle-v${VERSION}.yaml` - **ONLY** formatting/reordering (**output** unchanged)
+**Why?** Build script auto-converts URLs (`scripts/render-catalog.sh:171-186`), so catalogs already have registry.redhat.io. Updating template prevents future build failures when quay.io expires.
 
-**Why no URL changes in built catalogs?** The build script auto-converts quay.io → registry.redhat.io
-(`scripts/render-catalog.sh:171-186`). By updating the template now, the build becomes a no-op, preventing future
-failures when quay.io URLs expire.
-
-Verify minimal changes:
-
-- `git diff` shows only formatting/reordering (no URL changes in built catalogs)
-- Each bundle file: `2 insertions(+), 2 deletions(-)` - bundle image moved in relatedImages list:
-
-  ```diff
-   relatedImages:
-  -  - image: registry.redhat.io/.../submariner-operator-bundle@sha256:...
-     - image: registry.redhat.io/.../lighthouse-agent-rhel9@sha256:...
-     ...
-  +  - image: registry.redhat.io/.../submariner-operator-bundle@sha256:...
-  ```
-
-- If you see URL changes or content differences, stop and investigate.
+Run `git diff` - if you see URL changes in catalogs (not just template), investigate.
 
 ## 4. Create PR
 

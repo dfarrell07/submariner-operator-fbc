@@ -367,10 +367,12 @@ find_snapshot() {
       echo ""
       echo "Expected pattern: submariner-$YSTREAM_DASH-XXXXX (from push events)"
       echo ""
-      echo "Available push snapshots (recent):"
+      echo "Available push snapshots for $YSTREAM_DASH (recent 5):"
       oc get snapshots -n submariner-tenant --sort-by=.metadata.creationTimestamp \
         -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.metadata.annotations.pac\.test\.appstudio\.openshift\.io/event-type}{"\n"}{end}' \
-        | grep "^submariner-.*push$" | tail -5
+        | grep "^submariner-$YSTREAM_DASH.*push$" | tail -5
+      echo ""
+      echo "If none shown, the release may not have completed yet."
       exit 1
     fi
     echo "✓ Using snapshot: $SNAPSHOT"
