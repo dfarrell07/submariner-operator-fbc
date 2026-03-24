@@ -801,18 +801,18 @@ update_template_replace() {
 verify_template() {
   echo "=== Verifying Template ==="
 
-  local BUNDLE_NAME="submariner.v${VERSION}"
-  local CHANNEL="stable-${YSTREAM}"
+  local bundle_name="submariner.v${VERSION}"
+  local channel="stable-${YSTREAM}"
 
   # Query bundle image and channel data separately (yq JSON object construction is unreliable)
-  export BUNDLE_NAME
-  export CHANNEL_NAME="$CHANNEL"
+  export BUNDLE_NAME="$bundle_name"
+  export CHANNEL_NAME="$channel"
   TEMPLATE_IMAGE=$(yq eval '.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .image' catalog-template.yaml)
   IN_CHANNEL=$(yq eval '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(BUNDLE_NAME)) | .name' catalog-template.yaml)
 
   # Verify bundle exists
   if [ -z "$TEMPLATE_IMAGE" ]; then
-    echo "✗ Bundle $BUNDLE_NAME not found in template" >&2
+    echo "✗ Bundle $bundle_name not found in template" >&2
     return 1
   fi
   echo "✓ Bundle entry exists"
@@ -841,11 +841,11 @@ verify_template() {
 
   # Verify bundle in channel
   if [ -z "$IN_CHANNEL" ]; then
-    echo "✗ Bundle not found in channel $CHANNEL" >&2
+    echo "✗ Bundle not found in channel $channel" >&2
     unset BUNDLE_NAME CHANNEL_NAME
     return 1
   fi
-  echo "✓ Bundle exists in channel $CHANNEL"
+  echo "✓ Bundle exists in channel $channel"
   echo ""
 
   unset BUNDLE_NAME CHANNEL_NAME

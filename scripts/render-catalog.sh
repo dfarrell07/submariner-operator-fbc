@@ -167,15 +167,6 @@ done
 
 echo "--> Decomposition complete."
 
-# Use oldest catalog to populate bundle names for reference (currently unused)
-# oldest_catalog=$(find catalog-* -type d | head -1)
-# shopt -s nullglob
-# for bundle in "${oldest_catalog}"/bundles/*.yaml; do
-#   bundle_image=$(yq '.image' "${bundle}")
-#   bundle_name=$(yq '.name' "${bundle}")
-# done
-# shopt -u nullglob
-
 echo "--> Sorting the main catalog-template.yaml file..."
 # Sort catalog
 yq '.entries |= (sort_by(.schema, .name) | reverse)' -i catalog-template.yaml
