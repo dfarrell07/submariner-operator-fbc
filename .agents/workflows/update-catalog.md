@@ -181,15 +181,12 @@ done
 All scenarios should show `TestPassed`. The snapshot names from the output above will be
 needed when creating the FBC release in submariner-release-management.
 
-## Follow-up: Update to Production Bundle URL
+## Note: Automatic URL Conversion
 
-After a prod release completes, update catalog-template.yaml from temporary
-quay.io URLs to permanent registry.redhat.io URLs. This must be done before
-quay.io URLs expire to prevent build failures. See:
-
-- [Update Catalog Template to Production Bundle URL](update-prod-url.md)
-
-Not time-critical immediately after release, but required eventually.
+The `update-bundle.sh` script automatically converts released bundles from quay.io to
+registry.redhat.io URLs during every run (via `audit_bundle_urls()` and `convert_released_bundles()`
+functions). Manual URL updates are rarely needed - only for bundles added before this feature
+or if auto-conversion fails. See [update-prod-url.md](update-prod-url.md) for details.
 
 ## Important Constraints
 

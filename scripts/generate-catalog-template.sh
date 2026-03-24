@@ -17,7 +17,9 @@ jq '.' drop-versions.json
 
 ocp_versions=$(jq -r 'keys[]' drop-versions.json)
 
-shouldPrune() {
+is_version_too_old() {
+  # Returns 0 (true) if version $2 is older than minimum for OCP $1
+  # Returns 1 (false) if version $2 should be kept (>= minimum)
   oldest_version="$(jq -r ".[\"${1}\"]" drop-versions.json).99"
 
   [[ "$(printf "%s\n%s\n" "${2}" "${oldest_version}" | sort --version-sort | tail -1)" == "${oldest_version}" ]]
@@ -37,7 +39,7 @@ for ocp_version in ${ocp_versions}; do
 
   # Prune channels
   for channel in $(yq -r '.entries[] | select(.schema == "olm.channel").name' "catalog-template-${ocp_version//./-}.yaml"); do
-    if shouldPrune "${ocp_version}" "${channel#*\-}"; then
+    if is_version_too_old "${ocp_version}" "${channel#*\-}"; then
       echo "  - Pruning channel: ${channel}"
       CHANNEL="$channel" yq -i '.entries |= del(.[] | select(.schema == "olm.channel" and .name == env(CHANNEL)))' "catalog-template-${ocp_version//./-}.yaml"
     fi
@@ -47,7 +49,7 @@ for ocp_version in ${ocp_versions}; do
   for channel in $(yq -r '.entries[] | select(.schema == "olm.channel").name' "catalog-template-${ocp_version//./-}.yaml"); do
     for entry in $(CHANNEL="$channel" yq -r '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL)).entries[].name' "catalog-template-${ocp_version//./-}.yaml"); do
       version=${entry#*\.v}
-      if shouldPrune "${ocp_version}" "${version}"; then
+      if is_version_too_old "${ocp_version}" "${version}"; then
         echo "  - Pruning entry from channel ${channel}: ${entry}"
         CHANNEL="$channel" ENTRY="$entry" yq -i '.entries[] |= (select(.schema == "olm.channel" and .name == env(CHANNEL)).entries |= del(.[] | select(.name == env(ENTRY))))' "catalog-template-${ocp_version//./-}.yaml"
       fi
