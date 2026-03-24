@@ -14,7 +14,7 @@
 **Required Tools:**
 - `oc` (OpenShift CLI)
 - `gh` (GitHub CLI, authenticated: `gh auth login`)
-- `make`, `curl`, `jq`, `grep`, `awk`, `sed`
+- `make`, `curl`, `jq`, `yq`, `grep`, `awk`, `sed`
 - `git` (configured for signed commits)
 
 ## Automated Workflow (Recommended)
@@ -74,11 +74,12 @@ Use this only for edge cases or automation troubleshooting.
 #   0.X.Y = Semver (e.g., 0.21.2) - used in bundle/channel names
 #   0-X-Y = Dashed (e.g., 0-21-2) - used in URLs and snapshot names
 #   0-X   = Y-stream (e.g., 0-21) - used in component names
-# Example for version 0.21.2:
+# Note: GitHub raw URLs don't support wildcards. Use exact filename or API to list files.
+# Example using oc instead of curl:
 REPO=https://raw.githubusercontent.com/stolostron/submariner-release-management
-SNAPSHOT=$(curl -s \
-  $REPO/refs/heads/main/releases/0.21/stage/submariner-0-21-2-*.yaml \
-  | grep "snapshot:" | head -1 | awk '{print $2}')
+# The following curl command won't work (wildcards not supported):
+# SNAPSHOT=$(curl -s $REPO/.../submariner-0-21-2-*.yaml | grep "snapshot:")
+# Instead, use oc to get snapshot directly (see automated workflow)
 echo "Snapshot: $SNAPSHOT"
 oc get snapshot $SNAPSHOT -n submariner-tenant \
   -o jsonpath='{.spec.components[?(@.name=="submariner-bundle-0-21")].containerImage}'

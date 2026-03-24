@@ -17,7 +17,7 @@ grep -c "quay.io" catalog-template.yaml  # Should return 0 if all converted
 - You're working with bundles added before the auto-conversion feature (pre-0.22.x)
 - The automated conversion failed for some bundles
 
-**Context:** The `render-catalog.sh` script auto-converts quay.io URLs to registry.redhat.io during catalog builds (lines 173-187), and `update-bundle.sh` does the same via `audit_bundle_urls()` and `convert_released_bundles()` functions. This manual workflow is a fallback for edge cases.
+**Context:** The `render-catalog.sh` script auto-converts quay.io URLs to registry.redhat.io during catalog builds (lines 171-186), and `update-bundle.sh` does the same via `audit_bundle_urls()` and `convert_released_bundles()` functions. This manual workflow is a fallback for edge cases.
 
 ---
 
@@ -30,7 +30,7 @@ grep -c "quay.io" catalog-template.yaml  # Should return 0 if all converted
 - Bundle already in catalog-template.yaml with quay.io URL
 
 **Required Tools:**
-- `curl`, `jq`, `grep`, `awk`, `sed` (text processing)
+- `curl`, `jq`, `yq`, `grep`, `awk`, `sed` (text processing)
 - `gh` (GitHub CLI, authenticated)
 - `make`, `git` (repository management)
 
@@ -43,10 +43,15 @@ MINOR=${VERSION%.*}  # e.g., 0.22
 Y_STREAM=${MINOR#*.}  # e.g., 22 (for bundle naming)
 
 # Get prod bundle URL from release files (from official stolostron repository)
+# Note: GitHub raw URLs don't support wildcards (*). You need the exact filename.
+# List files in the directory first to find the exact timestamp/hash in the filename.
 REPO=https://raw.githubusercontent.com/stolostron/submariner-release-management
-PROD_URL=$(curl -s \
-  $REPO/refs/heads/main/releases/${MINOR}/prod/submariner-${VERSION//./-}-*.yaml \
-  | grep "bundleImage:" | head -1 | awk '{print $2}')
+# Example: Replace * with actual timestamp from GitHub web UI or API
+# PROD_URL=$(curl -s \
+#   $REPO/refs/heads/main/releases/${MINOR}/prod/submariner-${VERSION//./-}-TIMESTAMP.yaml \
+#   | grep "bundleImage:" | head -1 | awk '{print $2}')
+echo "ERROR: This workflow needs updating - curl with wildcards doesn't work"
+exit 1
 
 if [[ -z "$PROD_URL" ]]; then
   echo "✗ ERROR: Could not find production bundle URL in release files"
@@ -144,7 +149,7 @@ File paths shown above are bundle files within each catalog directory.
 - `catalog-4-*/bundles/bundle-v${VERSION}.yaml` - **ONLY** formatting/reordering (**output** unchanged)
 
 **Why no URL changes in built catalogs?** The build script auto-converts quay.io → registry.redhat.io
-(`scripts/render-catalog.sh:173-187`). By updating the template now, the build becomes a no-op, preventing future
+(`scripts/render-catalog.sh:171-186`). By updating the template now, the build becomes a no-op, preventing future
 failures when quay.io URLs expire.
 
 Verify minimal changes:

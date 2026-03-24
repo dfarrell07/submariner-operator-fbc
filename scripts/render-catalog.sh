@@ -54,7 +54,7 @@ for catalog_template in ${old_catalog_templates}; do
   # In such cases, inside a container works for quay.
   if grep -q "registry.redhat.io" "${catalog_template}"; then
     echo "    --> Found registry.redhat.io URL, using local opm with auth..."
-    retry_command bash -c "DOCKER_CONFIG=~/.docker/ ./bin/opm alpha render-template basic '${catalog_template}' -o=yaml > '${output_catalog}'"
+    DOCKER_CONFIG=~/.docker/ retry_command ./bin/opm alpha render-template basic "${catalog_template}" -o=yaml > "${output_catalog}"
   else
     echo "    --> No private registries detected, using podman..."
     podman run --rm -v "$(pwd)":/work:z -v /etc/containers:/etc/containers:ro -w /work "${OPM_IMAGE}" \
@@ -82,7 +82,7 @@ for catalog_template in ${new_catalog_templates}; do
   # In such cases, inside a container works for quay.
   if grep -q "registry.redhat.io" "${catalog_template}"; then
     echo "    --> Found registry.redhat.io URL, using local opm with auth..."
-    retry_command bash -c "DOCKER_CONFIG=~/.docker/ ./bin/opm alpha render-template basic '${catalog_template}' -o=yaml --migrate-level=bundle-object-to-csv-metadata > '${output_catalog}'"
+    DOCKER_CONFIG=~/.docker/ retry_command ./bin/opm alpha render-template basic "${catalog_template}" -o=yaml --migrate-level=bundle-object-to-csv-metadata > "${output_catalog}"
   else
     echo "    --> No private registries detected, using podman..."
     podman run --rm -v "$(pwd)":/work:z -v /etc/containers:/etc/containers:ro -w /work "${OPM_IMAGE}" \

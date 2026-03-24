@@ -11,7 +11,7 @@
 **Required Tools:**
 - `gh` (GitHub CLI, authenticated: `gh auth login`)
 - `oc` (OpenShift CLI, logged into Konflux cluster)
-- `make`, `jq`, `grep`, `vim` (or preferred editor)
+- `make`, `jq`, `yq`, `grep`, `vim` (or preferred editor)
 - `git` (configured for signed commits)
 - Network access to registry.redhat.io (for catalog generation)
 

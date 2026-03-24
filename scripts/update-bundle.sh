@@ -208,7 +208,7 @@ ensure_channel_with_mirrors() {
           echo "   These bundles will lose mirror access after updating to -${ystream_dash}"
           echo "   Options:"
           echo "     1. Remove unreleased bundles from catalog (recommended if never releasing)"
-          echo "     2. Convert to registry.redhat.io if released (use --auto-convert)"
+          echo "     2. Convert to registry.redhat.io if released (automatic)"
           echo ""
           echo "   Press Enter to continue or wait 5 seconds (Ctrl-C to abort)..."
           read -r -t 5 || true

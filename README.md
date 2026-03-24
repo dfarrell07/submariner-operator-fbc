@@ -119,8 +119,8 @@ make update-bundle VERSION=0.24.0
 # REPLACE: Skip problematic version in upgrade path
 make update-bundle VERSION=0.23.2 REPLACE=0.23.1
 
-# AUTO-CONVERT: Convert quay.io pre-release URLs to registry.redhat.io production URLs
-make update-bundle VERSION=0.23.1 AUTO_CONVERT=true
+# Conversion from quay.io to registry.redhat.io happens automatically
+# (no flag needed - audit_bundle_urls and convert_released_bundles run on every update)
 
 # EXPLICIT SNAPSHOT: Use specific snapshot instead of auto-detection
 make update-bundle VERSION=0.23.1 SNAPSHOT=submariner-0-23-xxxxx

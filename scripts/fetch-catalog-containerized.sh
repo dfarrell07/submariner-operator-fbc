@@ -28,8 +28,8 @@ catalog_image=registry.redhat.io/redhat/redhat-operator-index:v${ocp_version}
 # Create temporary directory for extraction in current directory (not /tmp)
 # so it's accessible to podman container which mounts $(pwd)
 # Use realpath to get absolute path, avoiding relative path issues in image-extract.sh
+trap 'test -n "$TEMP_EXTRACT_DIR" && rm -rf "$TEMP_EXTRACT_DIR"' EXIT
 TEMP_EXTRACT_DIR=$(realpath "$(mktemp -d -p .)")
-trap 'rm -rf "$TEMP_EXTRACT_DIR"' EXIT
 
 # Pull the catalog from the image
 ./scripts/image-extract.sh "${catalog_image}" "${TEMP_EXTRACT_DIR}"
