@@ -48,7 +48,7 @@ for catalog_template in ${old_catalog_templates}; do
   echo "    --> Rendering ${catalog_template} to ${output_catalog}..."
 
   # Check if the template contains registry.redhat.io URLs, which require auth.
-  # If found, use the local `opm` with authentication as I haven't got that working in a contaienr.
+  # If found, use the local `opm` with authentication as I haven't got that working in a container.
   # NOTE: Running `opm` locally may fail in some environments with DNS errors
   # like `dial tcp: lookup quay.io on [::1]:53: read: connection refused`.
   # In such cases, inside a container works for quay.
@@ -76,7 +76,7 @@ for catalog_template in ${new_catalog_templates}; do
   echo "    --> Rendering ${catalog_template} to ${output_catalog}..."
 
   # Check if the template contains registry.redhat.io URLs, which require auth.
-  # If found, use the local `opm` with authentication as I haven't got that working in a contaienr.
+  # If found, use the local `opm` with authentication as I haven't got that working in a container.
   # NOTE: Running `opm` locally may fail in some environments with DNS errors
   # like `dial tcp: lookup quay.io on [::1]:53: read: connection refused`.
   # In such cases, inside a container works for quay.

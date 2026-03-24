@@ -22,8 +22,8 @@
 #   # Explicit snapshot (rarely needed - script auto-finds latest passing)
 #   make update-bundle VERSION=0.21.2 SNAPSHOT=submariner-0-21-abc123
 #
-#   # Convert old quay.io bundles to registry.redhat.io (maintenance)
-#
+#   # Automatic conversion from quay.io to registry.redhat.io (runs on every update)
+#   # No explicit command needed - handled by audit_bundle_urls() and convert_released_bundles()
 # Scenarios (auto-detected):
 #   UPDATE: Version exists in catalog, rebuild with new SHA
 #   ADD: Version doesn't exist, add new bundle + channel entry

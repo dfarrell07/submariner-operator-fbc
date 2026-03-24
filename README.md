@@ -150,7 +150,7 @@ edge cases.
 
 ## Testing
 
-Comprehensive test coverage with **52 tests** organized into three levels:
+Comprehensive test coverage with **79 tests** organized into three levels:
 
 - `make test-scripts` - Fast tests (unit + integration, ~6-7s) - **runs in CI**
 - `make test-e2e` - End-to-end tests (real cluster/network, ~5-15min) - **manual only**
