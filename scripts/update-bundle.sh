@@ -260,11 +260,17 @@ add_bundle_to_channel() {
     # First entry in channel (no replaces)
     echo "Adding as first entry in channel (no replaces)..."
     # Use jq workaround for yq += bug with complex YAML structures
-    yq eval -o=json '.' catalog-template.yaml | \
+    if yq eval -o=json '.' catalog-template.yaml | \
       jq --arg channel "$channel_name" --arg bundle "$bundle_name" --arg skip ">=${skiprange_base} <${version}" \
         '(.entries[] | select(.schema == "olm.channel" and .name == $channel) | .entries) += [{name: $bundle, skipRange: $skip}]' | \
-      yq eval -P '.' - > catalog-template.yaml.tmp && mv catalog-template.yaml.tmp catalog-template.yaml
-    echo "✓ Added first entry to channel $channel_name"
+      yq eval -P '.' - > catalog-template.yaml.tmp; then
+      mv catalog-template.yaml.tmp catalog-template.yaml
+      echo "✓ Added first entry to channel $channel_name"
+    else
+      rm -f catalog-template.yaml.tmp
+      echo "ERROR: Failed to add first entry to channel $channel_name" >&2
+      return 1
+    fi
   else
     # Subsequent entry (with replaces)
     local replaces_bundle_name
@@ -279,11 +285,17 @@ add_bundle_to_channel() {
 
     echo "Adding with replaces: $replaces_bundle_name"
     # Use jq workaround for yq += bug with complex YAML structures
-    yq eval -o=json '.' catalog-template.yaml | \
+    if yq eval -o=json '.' catalog-template.yaml | \
       jq --arg channel "$channel_name" --arg bundle "$bundle_name" --arg replaces "$replaces_bundle_name" --arg skip ">=${replaces_version} <${version}" \
         '(.entries[] | select(.schema == "olm.channel" and .name == $channel) | .entries) += [{name: $bundle, replaces: $replaces, skipRange: $skip}]' | \
-      yq eval -P '.' - > catalog-template.yaml.tmp && mv catalog-template.yaml.tmp catalog-template.yaml
-    echo "✓ Added entry to channel $channel_name (skipRange: >=${replaces_version} <${version})"
+      yq eval -P '.' - > catalog-template.yaml.tmp; then
+      mv catalog-template.yaml.tmp catalog-template.yaml
+      echo "✓ Added entry to channel $channel_name (skipRange: >=${replaces_version} <${version})"
+    else
+      rm -f catalog-template.yaml.tmp
+      echo "ERROR: Failed to add entry to channel $channel_name" >&2
+      return 1
+    fi
   fi
 }
 
@@ -446,13 +458,17 @@ detect_scenario() {
   CHANNEL="stable-${YSTREAM}"
 
   # Batch query: get bundle and channel data in single yq call
-  CATALOG_DATA=$(BUNDLE_NAME="$BUNDLE_NAME" CHANNEL_NAME="$CHANNEL" yq eval -o json '{
+  local catalog_data
+  if ! catalog_data=$(BUNDLE_NAME="$BUNDLE_NAME" CHANNEL_NAME="$CHANNEL" yq eval -o json '{
     "bundle": (.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)) | .name),
     "channel": (.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(BUNDLE_NAME)) | .name)
-  }' catalog-template.yaml)
+  }' catalog-template.yaml); then
+    echo "ERROR: Failed to query catalog data" >&2
+    return 1
+  fi
 
-  BUNDLE_EXISTS=$(echo "$CATALOG_DATA" | jq -r '.bundle // ""')
-  CHANNEL_EXISTS=$(echo "$CATALOG_DATA" | jq -r '.channel // ""')
+  BUNDLE_EXISTS=$(echo "$catalog_data" | jq -r '.bundle // ""')
+  CHANNEL_EXISTS=$(echo "$catalog_data" | jq -r '.channel // ""')
 
   # Scenario detection logic
   if [ -n "$REPLACE" ]; then
@@ -514,7 +530,10 @@ audit_bundle_urls() {
 
   # Find all quay.io bundles
   local quay_bundles
-  quay_bundles=$(yq '.entries[] | select(.schema == "olm.bundle" and (.image | contains("quay.io"))) | {"name": .name, "image": .image}' catalog-template.yaml -o json | jq -c '.')
+  if ! quay_bundles=$(yq '.entries[] | select(.schema == "olm.bundle" and (.image | contains("quay.io"))) | {"name": .name, "image": .image}' catalog-template.yaml -o json | jq -c '.'); then
+    echo "ERROR: Failed to query quay.io bundles from catalog" >&2
+    return 1
+  fi
 
   if [ -z "$quay_bundles" ]; then
     echo "✓ No quay.io bundles found (all use registry.redhat.io)"
@@ -755,12 +774,17 @@ update_template_replace() {
 
   # Update channel entry with new name and skipRange (preserves replaces if present)
   # Use jq workaround for yq |= bug with complex YAML structures
-  yq eval -o=json '.' catalog-template.yaml | \
+  if yq eval -o=json '.' catalog-template.yaml | \
     jq --arg channel "$CHANNEL" --arg old_name "$OLD_BUNDLE_NAME" --arg new_name "$NEW_BUNDLE_NAME" --arg skip "$NEW_SKIP_RANGE" \
       '(.entries[] | select(.schema == "olm.channel" and .name == $channel) | .entries[] | select(.name == $old_name)) |= (.name = $new_name | .skipRange = $skip)' | \
-    yq eval -P '.' - > catalog-template.yaml.tmp && mv catalog-template.yaml.tmp catalog-template.yaml
-
-  echo "✓ Updated channel entry (skipRange: $NEW_SKIP_RANGE)"
+    yq eval -P '.' - > catalog-template.yaml.tmp; then
+    mv catalog-template.yaml.tmp catalog-template.yaml
+    echo "✓ Updated channel entry (skipRange: $NEW_SKIP_RANGE)"
+  else
+    rm -f catalog-template.yaml.tmp
+    echo "ERROR: Failed to update channel entry" >&2
+    return 1
+  fi
 
   echo ""
 }

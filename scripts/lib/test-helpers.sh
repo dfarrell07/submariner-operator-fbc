@@ -229,9 +229,13 @@ source_function_from_script() {
     return 1
   fi
 
-  local temp_file="/tmp/extract-func-$$.sh"
+  local temp_file
+  temp_file=$(mktemp) || {
+    echo "ERROR: Failed to create temporary file" >&2
+    return 1
+  }
 
-  awk "/^${function_name}\\(\\) \\{/,/^}$/ {print}" "$script_path" > "$temp_file"
+  awk -v fname="$function_name" '$0 ~ "^"fname"\\(\\) \\{", /^}$/ {print}' "$script_path" > "$temp_file"
 
   if [ ! -s "$temp_file" ]; then
     echo "ERROR: Function '$function_name' not found in $script_path" >&2
