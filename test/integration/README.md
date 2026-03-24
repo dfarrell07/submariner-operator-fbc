@@ -118,8 +118,7 @@ Integration tests intentionally use real catalogs and real OPM because:
 
 Integration tests use fixtures from `test/fixtures/`:
 
-- `fixture-0-21.yaml` - Template with stable-0.21 channel (for ADD testing)
-- `fixture-0-22-empty.yaml` - Template with empty stable-0.22 channel
+- `fixture-0-21.yaml` - Template with stable-0.21 channel (for ADD/UPDATE/REPLACE testing)
 
 Fixtures contain real bundle SHAs so OPM validation passes.
 

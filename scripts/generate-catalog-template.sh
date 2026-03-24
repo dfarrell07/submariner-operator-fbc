@@ -39,17 +39,17 @@ for ocp_version in ${ocp_versions}; do
   for channel in $(yq -r '.entries[] | select(.schema == "olm.channel").name' "catalog-template-${ocp_version//./-}.yaml"); do
     if shouldPrune "${ocp_version}" "${channel#*\-}"; then
       echo "  - Pruning channel: ${channel}"
-      yq -i '.entries |= del(.[] | select(.schema == "olm.channel" and .name == "'"${channel}"'"))' "catalog-template-${ocp_version//./-}.yaml"
+      CHANNEL="$channel" yq -i '.entries |= del(.[] | select(.schema == "olm.channel" and .name == env(CHANNEL)))' "catalog-template-${ocp_version//./-}.yaml"
     fi
   done
 
   # Prune bundles from channels
   for channel in $(yq -r '.entries[] | select(.schema == "olm.channel").name' "catalog-template-${ocp_version//./-}.yaml"); do
-    for entry in $(yq -r '.entries[] | select(.schema == "olm.channel" and .name == "'"${channel}"'").entries[].name' "catalog-template-${ocp_version//./-}.yaml"); do
+    for entry in $(CHANNEL="$channel" yq -r '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL)).entries[].name' "catalog-template-${ocp_version//./-}.yaml"); do
       version=${entry#*\.v}
       if shouldPrune "${ocp_version}" "${version}"; then
         echo "  - Pruning entry from channel ${channel}: ${entry}"
-        yq -i '.entries[] |= (select(.schema == "olm.channel" and .name == "'"${channel}"'").entries |= del(.[] | select(.name == "'"${entry}"'")))' "catalog-template-${ocp_version//./-}.yaml"
+        CHANNEL="$channel" ENTRY="$entry" yq -i '.entries[] |= (select(.schema == "olm.channel" and .name == env(CHANNEL)).entries |= del(.[] | select(.name == env(ENTRY))))' "catalog-template-${ocp_version//./-}.yaml"
       fi
     done
   done
@@ -59,19 +59,19 @@ for ocp_version in ${ocp_versions}; do
 
   # Prune unreferenced bundles
   for bundle_image in $(yq -r '.entries[] | select(.schema == "olm.bundle").image' "catalog-template-${ocp_version//./-}.yaml"); do
-    bundle_name_in_template=$(yq -r '.entries[] | select(.schema == "olm.bundle" and .image == "'"${bundle_image}"'").name' "catalog-template-${ocp_version//./-}.yaml")
+    bundle_name_in_template=$(BUNDLE_IMAGE="$bundle_image" yq -r '.entries[] | select(.schema == "olm.bundle" and .image == env(BUNDLE_IMAGE)).name' "catalog-template-${ocp_version//./-}.yaml")
     if ! echo "${referenced_bundle_images}" | grep -q "${bundle_name_in_template}"; then
       echo "  - Pruning unreferenced bundle: ${bundle_name_in_template}"
-      yq -i '.entries |= del(.[] | select(.schema == "olm.bundle" and .image == "'"${bundle_image}"'"))' "catalog-template-${ocp_version//./-}.yaml"
+      BUNDLE_IMAGE="$bundle_image" yq -i '.entries |= del(.[] | select(.schema == "olm.bundle" and .image == env(BUNDLE_IMAGE)))' "catalog-template-${ocp_version//./-}.yaml"
     fi
   done
 
   # Handle replaces field
   for channel in $(yq -r '.entries[] | select(.schema == "olm.channel").name' "catalog-template-${ocp_version//./-}.yaml"); do
-    channel_entries=$(yq -r '.entries[] | select(.schema == "olm.channel" and .name == "'"${channel}"'").entries | length' "catalog-template-${ocp_version//./-}.yaml")
+    channel_entries=$(CHANNEL="$channel" yq -r '.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL)).entries | length' "catalog-template-${ocp_version//./-}.yaml")
     if [[ "${channel_entries}" == "1" ]]; then
       echo "  - Channel ${channel} has only one bundle, removing the 'replaces' field."
-      yq -i '.entries[] |= (select(.schema == "olm.channel" and .name == "'"${channel}"'").entries[0] |= del(.replaces))' "catalog-template-${ocp_version//./-}.yaml"
+      CHANNEL="$channel" yq -i '.entries[] |= (select(.schema == "olm.channel" and .name == env(CHANNEL)).entries[0] |= del(.replaces))' "catalog-template-${ocp_version//./-}.yaml"
     fi
   done
 done
