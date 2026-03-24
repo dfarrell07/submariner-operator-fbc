@@ -13,8 +13,8 @@ Integration tests verify complete workflow scenarios with strategic mocking of e
 
 | File | Assertions | Scenario |
 |------|------------|----------|
-| test-workflow-add.sh | 4 | Adding first bundle of new Y-stream (e.g., v0.24.0) |
-| test-workflow-replace.sh | 7 | Skipping broken version (e.g., v0.23.2 replacing v0.23.1) |
+| test-workflow-add.sh | 7 | Adding first bundle of new Y-stream (e.g., v0.24.0) |
+| test-workflow-replace.sh | 4 | Skipping broken version (e.g., v0.23.2 replacing v0.23.1) |
 | test-workflow-update.sh | 3 | Rebuilding existing bundle with new SHA |
 
 ## What Integration Tests Do

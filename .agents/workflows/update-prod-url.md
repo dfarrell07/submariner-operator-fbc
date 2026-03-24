@@ -17,7 +17,7 @@ grep -c "quay.io" catalog-template.yaml  # Should return 0 if all converted
 - You're working with bundles added before the auto-conversion feature (pre-0.22.x)
 - The automated conversion failed for some bundles
 
-**Context:** The `render-catalog.sh` script auto-converts quay.io URLs to registry.redhat.io during catalog builds (lines 171-186), and `update-bundle.sh` does the same via `audit_bundle_urls()` and `convert_released_bundles()` functions. This manual workflow is a fallback for edge cases.
+**Context:** The `render-catalog.sh` script auto-converts quay.io URLs to registry.redhat.io during catalog builds (lines 171-185), and `update-bundle.sh` does the same via `audit_bundle_urls()` and `convert_released_bundles()` functions. This manual workflow is a fallback for edge cases.
 
 ---
 
@@ -130,14 +130,14 @@ make build-catalogs validate-catalogs test-scripts
 
 ```text
 M  catalog-template.yaml
-M  catalog-4-14/bundles/bundle-v${VERSION}.yaml
-M  catalog-4-15/bundles/bundle-v${VERSION}.yaml
-M  catalog-4-16/bundles/bundle-v${VERSION}.yaml
-M  catalog-4-17/bundles/bundle-v${VERSION}.yaml
-M  catalog-4-18/bundles/bundle-v${VERSION}.yaml
-M  catalog-4-19/bundles/bundle-v${VERSION}.yaml
-M  catalog-4-20/bundles/bundle-v${VERSION}.yaml
-M  catalog-4-21/bundles/bundle-v${VERSION}.yaml
+M  catalog-4-14/bundles/bundle-v0.22.1.yaml
+M  catalog-4-15/bundles/bundle-v0.22.1.yaml
+M  catalog-4-16/bundles/bundle-v0.22.1.yaml
+M  catalog-4-17/bundles/bundle-v0.22.1.yaml
+M  catalog-4-18/bundles/bundle-v0.22.1.yaml
+M  catalog-4-19/bundles/bundle-v0.22.1.yaml
+M  catalog-4-20/bundles/bundle-v0.22.1.yaml
+M  catalog-4-21/bundles/bundle-v0.22.1.yaml
 ```
 
 **Note:** Expected 9 changes = 1 template + 8 catalog directories (4-14 through 4-21).
@@ -145,7 +145,7 @@ File paths shown above are bundle files within each catalog directory.
 
 **Expected changes:** Template URL changes (quay.io → registry.redhat.io), catalog files show only formatting changes.
 
-**Why?** Build script auto-converts URLs (`scripts/render-catalog.sh:171-186`), so catalogs already have registry.redhat.io. Updating template prevents future build failures when quay.io expires.
+**Why?** Build script auto-converts URLs (`scripts/render-catalog.sh:171-185`), so catalogs already have registry.redhat.io. Updating template prevents future build failures when quay.io expires.
 
 Run `git diff` - if you see URL changes in catalogs (not just template), investigate.
 

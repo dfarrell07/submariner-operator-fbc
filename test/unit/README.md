@@ -7,16 +7,16 @@ Unit tests verify individual functions in isolation without external dependencie
 - **Fast:** ~2 seconds total execution
 - **Isolated:** No network, cluster, or registry access
 - **Pure:** Test single functions with known inputs/outputs
-- **Coverage:** ~50 assertions across 4 test files
+- **Coverage:** 42 assertions across 4 test files
 
 ## Test Files
 
 | File | Tests | What It Tests |
 |------|-------|---------------|
 | test-audit-bundle-urls.sh | 19 | Bundle URL auditing and release status checking |
-| test-catalog-queries.sh | 15 | Bundle/channel existence checks, image retrieval, entry counting (consolidates bundle-exists and channel-exists tests) |
+| test-catalog-queries.sh | 7 | Bundle/channel existence checks, image retrieval, entry counting |
 | test-convert-released-bundles.sh | 14 | Bundle URL conversion (quay.io → registry.redhat.io) |
-| test-format-validators.sh | 17 | SHA256 digest extraction, version format validation (consolidates extract-sha and validate-version tests) |
+| test-format-validators.sh | 2 | SHA256 digest extraction, version format validation |
 
 ## Running Unit Tests
 
