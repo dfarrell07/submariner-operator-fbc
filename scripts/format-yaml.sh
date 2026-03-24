@@ -1,6 +1,6 @@
 #!/bin/bash
 
-set -e
+set -euo pipefail
 
 if ! command -v yq &> /dev/null; then
     echo "yq could not be found, please install it."
