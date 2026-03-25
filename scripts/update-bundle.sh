@@ -268,6 +268,26 @@ remove_bundle() {
   # Remove from channel
   CHANNEL_NAME="$channel_name" BUNDLE_NAME="$bundle_name" yq eval 'del(.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(BUNDLE_NAME)))' -i catalog-template.yaml
 
+  # Remove channel if now empty (OLM requires channels have at least one bundle)
+  local entry_count
+  entry_count=$(get_channel_entry_count "$channel_name")
+  if [ "$entry_count" = "0" ]; then
+    echo "  Removing empty channel: $channel_name"
+    CHANNEL_NAME="$channel_name" yq eval 'del(.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)))' -i catalog-template.yaml
+
+    # If this was the defaultChannel, update to highest remaining channel
+    local current_default
+    current_default=$(yq eval '.entries[] | select(.schema == "olm.package") | .defaultChannel' catalog-template.yaml)
+    if [ "$current_default" = "$channel_name" ]; then
+      local new_default
+      new_default=$(yq eval '.entries[] | select(.schema == "olm.channel") | .name' catalog-template.yaml | sort -V | tail -1)
+      if [ -n "$new_default" ]; then
+        echo "  Updating defaultChannel: $channel_name → $new_default"
+        CHANNEL_NAME="$new_default" yq eval '(.entries[] | select(.schema == "olm.package") | .defaultChannel) = env(CHANNEL_NAME)' -i catalog-template.yaml
+      fi
+    fi
+  fi
+
   echo "✓ Removed $bundle_name from catalog and channel $channel_name"
   return 0
 }
