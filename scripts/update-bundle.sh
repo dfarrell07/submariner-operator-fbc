@@ -245,6 +245,96 @@ get_channel_bundle_entry() {
 }
 
 #------------------------------------------------------------------------------
+# remove_bundle - Remove bundle and channel entry atomically
+#------------------------------------------------------------------------------
+remove_bundle() {
+  local bundle_name="$1"
+  local channel_name="$2"
+
+  [ -z "$bundle_name" ] && { echo "ERROR: bundle_name required"; return 1; }
+  [ -z "$channel_name" ] && { echo "ERROR: channel_name required"; return 1; }
+  [ -f "catalog-template.yaml" ] || { echo "ERROR: catalog-template.yaml not found"; return 1; }
+
+  if ! bundle_exists_in_template "$bundle_name"; then
+    echo "ℹ️  Bundle $bundle_name not found, skipping removal"
+    return 0
+  fi
+
+  echo "Removing bundle: $bundle_name"
+
+  # Remove bundle entry
+  BUNDLE_NAME="$bundle_name" yq eval 'del(.entries[] | select(.schema == "olm.bundle" and .name == env(BUNDLE_NAME)))' -i catalog-template.yaml
+
+  # Remove from channel
+  CHANNEL_NAME="$channel_name" BUNDLE_NAME="$bundle_name" yq eval 'del(.entries[] | select(.schema == "olm.channel" and .name == env(CHANNEL_NAME)) | .entries[] | select(.name == env(BUNDLE_NAME)))' -i catalog-template.yaml
+
+  echo "✓ Removed $bundle_name from catalog and channel $channel_name"
+  return 0
+}
+
+#------------------------------------------------------------------------------
+# cleanup_unreleased_ystreams - Remove unreleased bundles from other Y-streams
+#------------------------------------------------------------------------------
+cleanup_unreleased_ystreams() {
+  local target_ystream_dash="$1"
+
+  [ -z "$target_ystream_dash" ] && { echo "ERROR: target_ystream_dash required"; return 1; }
+
+  echo "=== Cleaning Up Unreleased Y-streams ==="
+
+  # Find all unreleased (quay.io) bundles with Y-stream extraction
+  local unreleased_bundles
+  unreleased_bundles=$(yq '.entries[] | select(.schema == "olm.bundle" and (.image | contains("quay.io"))) | {"name": .name, "image": .image, "ystream": (.image | capture("submariner-bundle-(?<ys>[0-9]+-[0-9]+)") | .ys)}' catalog-template.yaml -o json | jq -c '.')
+
+  if [ -z "$unreleased_bundles" ]; then
+    echo "✓ No unreleased bundles to clean up"
+    ensure_mirror_ystream "$target_ystream_dash"
+    return 0
+  fi
+
+  local removed_count=0
+  while IFS= read -r bundle; do
+    [ -z "$bundle" ] && continue
+
+    local name ystream
+    name=$(echo "$bundle" | jq -r '.name')
+    ystream=$(echo "$bundle" | jq -r '.ystream // ""')
+
+    # Skip bundles from target Y-stream
+    if [ "$ystream" = "$target_ystream_dash" ]; then
+      echo "ℹ️  Keeping unreleased bundle: $name (matches target Y-stream $target_ystream_dash)"
+      continue
+    fi
+
+    # Remove bundle from other Y-stream
+    echo "⚠️  Removing unreleased bundle from Y-stream $ystream: $name"
+
+    # Extract channel from bundle version
+    local version="${name#submariner.v}"
+    local channel_ystream="${version%.*}"
+    local channel="stable-${channel_ystream}"
+
+    if remove_bundle "$name" "$channel"; then
+      removed_count=$((removed_count + 1))
+    else
+      echo "✗ ERROR: Failed to remove bundle $name"
+      return 1
+    fi
+  done <<< "$unreleased_bundles"
+
+  if [ $removed_count -gt 0 ]; then
+    echo "✓ Removed $removed_count unreleased bundle(s) from other Y-streams"
+  else
+    echo "✓ No cleanup needed (all unreleased bundles match target Y-stream)"
+  fi
+
+  # Update mirrors to target Y-stream
+  ensure_mirror_ystream "$target_ystream_dash"
+
+  return 0
+}
+
+#------------------------------------------------------------------------------
 # parse_args - Parse command-line arguments
 #------------------------------------------------------------------------------
 parse_args() {
@@ -600,18 +690,25 @@ update_template_add() {
   local bundle_name="submariner.v${VERSION}"
   local channel="stable-${YSTREAM}"
 
-  # Phase 1: Add bundle entry
+  # PHASE 0: Clean up unreleased bundles from other Y-streams (also updates mirrors)
+  cleanup_unreleased_ystreams "$YSTREAM_DASH"
+
+  # PHASE 1: Add bundle entry
   echo "Adding bundle entry..."
   add_bundle_entry "$bundle_name" "$BUNDLE_IMAGE"
   echo "✓ Added bundle entry: $bundle_name"
 
-  # Phase 2: Ensure channel exists with proper mirrors
-  ensure_channel_with_mirrors "$channel" "$YSTREAM_DASH"
+  # PHASE 2: Ensure channel exists
+  if ! channel_exists "$channel"; then
+    echo "Creating new channel: $channel"
+    CHANNEL_NAME="$channel" yq eval '.entries += [{"name": env(CHANNEL_NAME), "package": "submariner", "schema": "olm.channel", "entries": []}]' -i catalog-template.yaml
 
-  # Phase 2b: Ensure mirrors include this bundle's Y-stream (may differ from latest)
-  ensure_mirror_ystream "$YSTREAM_DASH"
+    # Update defaultChannel to new channel
+    CHANNEL_NAME="$channel" yq eval '(.entries[] | select(.schema == "olm.package") | .defaultChannel) = env(CHANNEL_NAME)' -i catalog-template.yaml
+    echo "✓ Created channel and updated defaultChannel"
+  fi
 
-  # Phase 3: Add bundle to channel
+  # PHASE 3: Add bundle to channel
   add_bundle_to_channel "$bundle_name" "$channel" "$VERSION" "$SKIPRANGE_BASE"
 
   echo ""
@@ -642,8 +739,8 @@ update_template_update() {
   echo "Updating bundle image..."
   update_bundle_image "$BUNDLE_NAME" "$BUNDLE_IMAGE"
 
-  # Ensure mirrors include this bundle's Y-stream
-  ensure_mirror_ystream "$YSTREAM_DASH"
+  # Clean up unreleased bundles from other Y-streams
+  cleanup_unreleased_ystreams "$YSTREAM_DASH"
 
   echo "✓ Updated $BUNDLE_NAME SHA in catalog-template.yaml"
   echo ""
