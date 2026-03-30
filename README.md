@@ -2,6 +2,8 @@
 
 Manages File-Based Catalogs (FBC) for the Submariner operator across OpenShift Container Platform (OCP) versions 4.14 through 4.21 using GitOps workflows.
 
+> **Audience:** Red Hat employees and partners with Konflux access. Requires Red Hat subscription for registry authentication.
+
 **What is FBC?** A modern declarative YAML format for distributing Kubernetes operators via OLM (Operator Lifecycle Manager). FBCs define operator bundles (versioned packages), channels (upgrade paths), and metadata as files. This enables GitOps workflows and multi-version support, unlike legacy index images.
 
 ## Table of Contents
@@ -85,6 +87,8 @@ See [update-catalog.md](.agents/workflows/update-catalog.md) for detailed workfl
 | --- | --- | --- |
 | `update-bundle` | Add/update bundles with scenario detection | `make update-bundle VERSION=<version> [SNAPSHOT=<name>] [REPLACE=<version>]` |
 
+**Optional flags:** Set `SKIP_BUILD_CATALOGS=true` to skip catalog rebuild for testing.
+
 ### Catalog Operations
 
 | Target | Description | Usage |
@@ -118,7 +122,7 @@ See [update-catalog.md](.agents/workflows/update-catalog.md) for detailed workfl
 | `mdlint` | Lint Markdown files | `make mdlint` |
 | `yamllint` | Lint YAML files | `make yamllint` |
 | `lint` | Run all linting | `make lint` |
-| `ci` | Run catalog validation, linting, and fast tests | `make ci` |
+| `ci` | Run catalog validation, linting, and tests (skips e2e) | `make ci` |
 
 ### Tool Installation
 
@@ -172,7 +176,7 @@ The `make build-catalogs` command:
 
 Validate with `make validate-catalogs`.
 
-## Extracting Production Catalogs
+## Production Catalog Extraction
 
 ```bash
 make fetch-catalog OCP_VERSION=4.19 PACKAGE=submariner
