@@ -271,10 +271,7 @@ error: You must be logged in to the server (Unauthorized)
 unauthorized: access to the requested resource is not authorized
 ```
 
-Verify authentication (see [Prerequisites](#prerequisites) for authentication commands):
-
-- Cluster: Run `oc whoami --show-server` to check status (re-login if expired)
-- Registry: Requires Red Hat subscription for registry.redhat.io access
+**Solution:** Verify cluster (`oc whoami --show-server`) and registry (`podman login registry.redhat.io`) authentication. See Prerequisites.
 
 #### Invalid Version Format
 
