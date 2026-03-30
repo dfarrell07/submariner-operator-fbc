@@ -163,14 +163,14 @@ submariner-operator-fbc/
 
 The `make build-catalogs` command:
 
-1. **Filters** `catalog-template.yaml` per OCP version using `drop-versions.json`
+1. **Filters** `catalog-template.yaml` by OCP version using `drop-versions.json`
    - Excludes bundles with versions older than the configured minimum Y-stream
    - Creates intermediate `catalog-template-4-*.yaml` files
-   - Example: OCP 4.19 with minimum "0.19" excludes versions <0.19 (like 0.18.x), includes 0.19.x and higher
+   - Example: OCP 4.19 with minimum "0.19" excludes versions <0.19 (like 0.18.x) and includes 0.19.x and higher
 2. **Renders** templates with `opm alpha render-template` and splits into individual files
-   - OCP ≤ 4.16: Standard rendering
+   - OCP ≤ 4.16: Uses standard rendering
    - OCP ≥ 4.17: Adds metadata migration flag for newer OCP compatibility
-   - Uses authenticated local opm for private registries, podman for public
+   - Uses authenticated local opm for private registries and podman for public registries
    - Splits output into `catalog-*/bundles/`, `catalog-*/channels/`, `catalog-*/package.yaml`
 3. **Sorts** `catalog-template.yaml` entries (package first, then channels and bundles alphabetically)
 4. **Converts** bundle URLs in generated catalogs from quay.io to registry.redhat.io
@@ -193,7 +193,7 @@ Output: `submariner-catalog-config-4.19.yaml`
 
 Run `make test` for unit and integration tests, or `make test-e2e` for end-to-end validation (requires cluster access).
 
-**Tip:** Skip cluster-dependent tests with `SKIP_AUTH_TESTS=true make test`
+> **Tip:** Skip cluster-dependent tests with `SKIP_AUTH_TESTS=true make test`
 
 ## Troubleshooting
 
@@ -206,7 +206,7 @@ Error: Failed to access registry.redhat.io
 Error: x509: certificate signed by unknown authority
 ```
 
-See [Prerequisites](#prerequisites) - ensure you're disconnected from Red Hat VPN.
+See [Prerequisites](#prerequisites). Ensure you're disconnected from Red Hat VPN.
 
 #### Authentication Failures
 
@@ -273,7 +273,7 @@ No action required - this is expected behavior.
 
 **Core Concepts:**
 
-- **OLM**: Manages operator installation, upgrades, and lifecycle
+- **OLM**: Manages operator installation, upgrades, and lifecycle operations
 - **Bundle**: Versioned operator package with manifests and metadata
 - **Channel**: Upgrade path for bundles (e.g., `stable-0.22`)
 - **skipRange**: OLM metadata allowing direct upgrades (e.g., bundle `submariner.v0.21.2` with skipRange `>=0.20.0 <0.21.2` lets users skip patch versions 0.21.0 and 0.21.1)
