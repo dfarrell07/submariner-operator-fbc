@@ -2,7 +2,7 @@
 
 Automates deployment and lifecycle management of File-Based Catalogs (FBC) for the Submariner operator across multiple OpenShift versions using GitOps workflows.
 
-> **Key Terms:** FBC = File-Based Catalog, OCP = OpenShift Container Platform, OLM = Operator Lifecycle Manager, YAML = data serialization format, VPN = Virtual Private Network, GitOps = Git-based infrastructure management, DCO = Developer Certificate of Origin, CI = Continuous Integration, PR = Pull Request, Konflux = Red Hat CI/CD platform. See [Glossary](#glossary) for full definitions.
+> **Key Terms:** FBC = File-Based Catalog, OCP = OpenShift Container Platform, OLM = Operator Lifecycle Manager, YAML = data serialization format, VPN = Virtual Private Network, GitOps = Git-based infrastructure management, CI = Continuous Integration, PR = Pull Request, Konflux = Red Hat CI/CD platform. See [Glossary](#glossary) for full definitions.
 
 > **Audience:** Red Hat employees and partners with Konflux access. Red Hat subscription required for accessing released bundles at registry.redhat.io.
 
@@ -43,7 +43,7 @@ Automates deployment and lifecycle management of File-Based Catalogs (FBC) for t
   ```
 - **Registry authentication** (requires Red Hat subscription): `podman login registry.redhat.io`
 - **GitHub CLI**: `gh auth login` (required for PR creation)
-- **Git configuration** (required for DCO sign-offs): Ensure `git config user.name` and `git config user.email` are set
+- **Git configuration** (required for signed commits): Ensure `git config user.name` and `git config user.email` are set
 
 **Required Tools:**
 
@@ -60,26 +60,22 @@ Automates deployment and lifecycle management of File-Based Catalogs (FBC) for t
 **Verify prerequisites:**
 
 ```bash
-# Verify authentication
-oc whoami --show-server                    # Should show Konflux cluster URL
-gh auth status                             # Should show GitHub authentication status
-git config user.name && git config user.email  # Required for DCO sign-offs
+# Verify authentication (see Authentication section above for setup)
+oc whoami --show-server
+gh auth status
+git config user.name && git config user.email
+podman login --get-login registry.redhat.io 2>/dev/null || echo "Run: podman login registry.redhat.io"
 
-# Check registry authentication (suppress stderr)
-REGISTRY_LOGIN=$(podman login --get-login registry.redhat.io 2>/dev/null)
-[ -n "$REGISTRY_LOGIN" ] && echo "Registry: authenticated" || echo "Registry: run 'podman login registry.redhat.io'"
+# Verify environment
+export DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}"
 
-# Verify environment (opm auto-installation uses these)
-# Note: For persistence across sessions, add to ~/.bashrc or ~/.zshrc
-export DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}"  # Used by opm for registry auth
-
-# Verify critical tools are installed
-command -v gh >/dev/null || echo "WARNING: gh (GitHub CLI) not found - required for PR creation"
-command -v yq >/dev/null || echo "WARNING: yq not found - required for YAML processing"
-command -v skopeo >/dev/null || echo "WARNING: skopeo not found - required for registry operations"
-command -v jq >/dev/null || echo "WARNING: jq not found - required for JSON processing"
-command -v go >/dev/null || echo "WARNING: go not found - required for platform detection during opm installation"
-./bin/opm version >/dev/null 2>&1 && echo "opm v1.56.0 installed" || echo "WARNING: opm not found - run 'make opm' to install v1.56.0"
+# Verify critical tools
+command -v gh >/dev/null || echo "WARNING: gh not found"
+command -v yq >/dev/null || echo "WARNING: yq not found"
+command -v skopeo >/dev/null || echo "WARNING: skopeo not found"
+command -v jq >/dev/null || echo "WARNING: jq not found"
+command -v go >/dev/null || echo "WARNING: go not found"
+./bin/opm version >/dev/null 2>&1 && echo "opm v1.56.0 installed" || echo "Run: make opm"
 ```
 
 ## Quick Start
@@ -118,17 +114,6 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894
 # Optional: Skip catalog rebuild during template testing (faster iteration)
 SKIP_BUILD_CATALOGS=true make update-bundle VERSION=0.22.1
 ```
-
-**What `make update-bundle` does (automatic):**
-
-1. **Query** the latest passing Konflux snapshot for the Y-stream (or use `SNAPSHOT=` override)
-2. **Detect** your scenario: UPDATE (version exists), ADD (new version), or REPLACE (skip broken version)
-3. **Convert** released bundles from quay.io to registry.redhat.io URLs
-4. **Enforce** single Y-stream constraint for unreleased bundles (removes unreleased bundles from other Y-streams)
-5. **Update** `catalog-template.yaml` with bundle and channel entries for your scenario
-6. **Rebuild** catalogs for all OCP versions and format YAML
-7. **Validate** `catalog-template.yaml`, catalogs, and opm compliance
-8. **Create** signed-off commit with scenario metadata
 
 **Expected output after successful completion:**
 - ✓ New commit created with DCO sign-off (verify: `git log -1 --oneline`)
@@ -318,7 +303,7 @@ Error: Failed to access registry.redhat.io
 Error: x509: certificate signed by unknown authority
 ```
 
-See [Prerequisites](#prerequisites) for VPN and authentication setup.
+**Solution:** Disconnect from Red Hat VPN before accessing registry.redhat.io (see Prerequisites).
 
 #### Authentication Failures
 
@@ -446,74 +431,62 @@ No action required - this is expected behavior.
 ### Version Notation
 
 - `0.X.Y` (semver): Bundle names (e.g., `submariner.v0.22.1`)
-- `0-X-SUFFIX` (dashed): snapshot names with 5-character alphanumeric suffix (e.g., `submariner-0-22-r6894`) or full timestamp
-  (e.g., `submariner-0-22-20260326-225632-000`)
-- `0-X` (Y-stream): Minor version series (the MINOR in 0.MINOR.PATCH semver) - one Y-stream covers all patch releases
-  (e.g., `submariner-bundle-0-22` for 0.22.0, 0.22.1, 0.22.2, etc.)
+- `0-X-SUFFIX` (dashed): Snapshot names with suffix (e.g., `submariner-0-22-r6894` or `submariner-0-22-20260326-225632-000`)
+- `0-X` (Y-stream): Minor version series covering all patch releases (e.g., `submariner-bundle-0-22` for 0.22.0, 0.22.1, 0.22.2)
 
 ### Core Concepts
 
 - **Operator**: Kubernetes extension that automates application management
-- **Manifests**: YAML files defining Kubernetes resources (deployments, services, roles, etc.) packaged in operator bundles
-- **CRDs**: Custom Resource Definitions - Kubernetes API extensions that define new resource types for operators to manage
-- **CSV**: ClusterServiceVersion - OLM metadata file describing an operator version, its requirements, and installation details
-- **Bundle**: Versioned package containing operator manifests, CRDs, CSV, and metadata
-- **Component images**: Container images that make up an operator deployment (e.g., operator image, webhook image, agent images)
+- **Bundle**: Versioned package containing operator manifests, metadata, and container image references
 - **Channel**: Upgrade path defining which bundle versions can replace each other (e.g., `stable-0.22`)
-- **skipRange**: OLM metadata allowing direct upgrades across multiple versions (e.g., `>=0.16.0 <0.17.6` allows upgrading from
-  any 0.16.x directly to 0.17.6)
-- **replaces**: OLM metadata field specifying which bundle version this version replaces in the upgrade path
-- **scenario**: Workflow detection mode for bundle operations - UPDATE (rebuild existing version), ADD (add new version),
-  or REPLACE (skip broken version and release next version)
-- **broken version**: Bundle that failed Konflux tests or contains critical bugs, requiring skipRange replacement with next version
-- **stage/prod**: Branch naming convention for releases - `-stage` indicates pre-release testing, `-prod` indicates production release
-- **sign-off**: Git commit requirement for DCO (Developer Certificate of Origin) - added with `git commit -s` flag
-- **Container image**: OCI-compliant package containing application binaries, libraries, and metadata - referenced by SHA digest in bundles
-- **Registry**: Container image storage service - quay.io for unreleased, registry.redhat.io for production bundles
-- **Push-event snapshot**: Automatic Konflux build triggered by git push to main branch - used for automatic catalog updates and release workflows
+- **skipRange**: OLM metadata allowing direct upgrades across versions (e.g., `>=0.16.0 <0.17.6`)
+- **replaces**: OLM metadata specifying which bundle version this version replaces
+- **scenario**: Workflow mode - UPDATE (rebuild existing), ADD (new version), or REPLACE (skip broken version)
+- **broken version**: Bundle that failed tests or contains critical bugs requiring skipRange replacement
+- **stage/prod**: Branch naming convention - `-stage` for pre-release, `-prod` for production
+- **sign-off**: Git commit certification added with `git commit -s` (see DCO in glossary)
+- **Registry**: Container image storage - quay.io (unreleased), registry.redhat.io (production)
+- **Push-event snapshot**: Automatic Konflux build triggered by git push to main branch
 - **OLM**: Operator Lifecycle Manager - Kubernetes component managing operator installation and upgrades
-- **OLM schemas**: FBC uses standardized schema types - `olm.package` (package metadata), `olm.channel` (upgrade path),
-  `olm.bundle` (bundle reference), `olm.template.basic` (template with variable substitution)
-- **Mirror/Mirroring**: Container image replication from quay.io workspace to cluster-accessible registries (required for unreleased bundles)
-- **Mirror set**: Configuration file (`.tekton/images-mirror-set.yaml`) mapping workspace URLs to accessible locations; limited to 4096 bytes (constrains catalog to one unreleased Y-stream)
-- **GitOps**: Declarative infrastructure management using Git as the source of truth - changes merged to main are automatically applied
-- **DCO**: Developer Certificate of Origin - sign-off certifying you have rights to submit code (required for all commits via `git commit -s`)
-- **Released bundle**: Bundle published to registry.redhat.io production registry (permanent URLs, no mirrors needed)
-- **Unreleased bundle**: Bundle in quay.io workspace registry (temporary URLs, requires mirror entries)
+- **Mirror/Mirroring**: Image replication from quay.io to cluster-accessible registries (required for unreleased bundles)
+- **GitOps**: Git-based infrastructure management where merged changes are automatically applied
+- **DCO**: Developer Certificate of Origin - certifies rights to submit code (required via `git commit -s`)
+- **Released bundle**: Bundle at registry.redhat.io (permanent URLs, no mirrors needed)
+- **Unreleased bundle**: Bundle at quay.io workspace (temporary URLs, requires mirrors)
 
 ### Abbreviations
 
 - **FBC**: File-Based Catalog (YAML format for operator distribution)
 - **OCP**: OpenShift Container Platform
-- **PR**: Pull Request - GitHub code review and merge workflow
+- **PR**: Pull Request (GitHub code review workflow)
 - **SHA**: Secure Hash Algorithm digest uniquely identifying container images
-- **OCI**: Open Container Initiative - standard for container image formats
-- **CI**: Continuous Integration - automated testing and validation of code changes
-- **CD**: Continuous Deployment - automated deployment of validated code changes
-- **CI/CD**: Combined practice of continuous integration and deployment
-- **VPN**: Virtual Private Network - Red Hat corporate VPN blocks registry.redhat.io access for security
-- **YAML**: YAML Ain't Markup Language - human-readable data serialization format used for FBC catalogs and manifests
-- **JSON**: JavaScript Object Notation - data serialization format used for structured data exchange
+- **OCI**: Open Container Initiative (container image format standard)
+- **CI**: Continuous Integration (automated testing)
+- **CD**: Continuous Deployment (automated deployment)
+- **CI/CD**: Continuous integration and deployment
+- **VPN**: Virtual Private Network (Red Hat VPN blocks registry.redhat.io)
+- **YAML**: Human-readable data serialization format
+- **JSON**: Data serialization format for structured exchange
 
 ### Tools & Platforms
 
-- **Kubernetes**: Container orchestration platform that manages application deployment, scaling, and operations
-- **OpenShift**: Red Hat's enterprise Kubernetes distribution with additional developer and operational features
-- **GitHub**: Version control platform for Git repositories, code review, and collaboration
-- **gh**: GitHub CLI - command-line tool for creating PRs and managing GitHub workflows
-- **oc**: OpenShift CLI - command-line tool for interacting with Konflux cluster and Kubernetes resources
-- **opm**: Operator Package Manager - CLI for building and validating FBC catalogs
-- **grpcurl**: gRPC testing tool - command-line client for testing catalog server endpoints
-- **skopeo**: Container image inspection and manipulation tool
+- **Kubernetes**: Container orchestration platform
+- **OpenShift**: Red Hat's enterprise Kubernetes distribution
+- **GitHub**: Version control platform for Git repositories
+- **gh**: GitHub CLI for creating PRs
+- **oc**: OpenShift CLI for cluster and resource management
+- **opm**: Operator Package Manager for building and validating FBC catalogs
+- **grpcurl**: gRPC testing tool for catalog server endpoints
+- **skopeo**: Container image inspection tool
 - **podman**: Container engine for building and running OCI images
 - **Tekton**: Kubernetes-native CI/CD framework used by Konflux
-- **go**: Programming language - used for platform detection during tool installation (via `go env GOOS` and `go env GOARCH`)
-- **npm**: Node.js package manager - provides `npx` for running markdownlint during CI linting
+- **go**: Programming language used for platform detection (`go env GOOS`, `go env GOARCH`)
+- **npm**: Node.js package manager providing `npx` for markdownlint
 
 ### Konflux & Registry
 
-- **Konflux**: Red Hat's internal CI/CD platform for building and testing operators (requires Red Hat employee access)
-- **Snapshot**: Konflux build output containing one or more component images with metadata, test results, and test status annotations (TestPassed/BuildPLRInProgress/other statuses) critical for workflow decisions
-- **Workspace registry**: Container registry namespace for pre-release builds (quay.io/redhat-user-workloads/submariner-tenant)
-- **quay.io**: Temporary workspace registry (pre-release bundles)
-- **registry.redhat.io**: Production registry (released bundles)
+- **Konflux**: Red Hat's CI/CD platform for building and testing operators (requires Red Hat employee access)
+- **Snapshot**: Konflux build output with component images, metadata, and test status (TestPassed/BuildPLRInProgress/other)
+- **Workspace registry**: Pre-release build namespace (quay.io/redhat-user-workloads/submariner-tenant)
+- **quay.io**: Temporary workspace registry for pre-release bundles
+- **registry.redhat.io**: Production registry for released bundles
