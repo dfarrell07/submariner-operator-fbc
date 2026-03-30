@@ -36,13 +36,14 @@ This enables GitOps workflows and multi-version support, unlike legacy index ima
 
 **Environment:**
 
-- Konflux cluster access:
+- Konflux cluster access (required for `update-bundle` workflow to query snapshots; optional for local catalog builds only):
 
   ```bash
   oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/
   ```
 
-- Disconnect from Red Hat VPN before running commands that access registry.redhat.io (catalog builds, image pulls)
+- Disconnect from Red Hat VPN before running commands that access registry.redhat.io (the corporate VPN blocks this registry
+  for security; required for catalog builds and image pulls)
 - Registry authentication:
 
   ```bash
@@ -55,7 +56,7 @@ This enables GitOps workflows and multi-version support, unlike legacy index ima
   `make`, `podman`, `skopeo`, `bash`, `realpath`, `go`
 - Text processing: `curl`, `jq`, `yq`, `grep`, `awk`, `sed`
 - System utilities: `csplit`, `timeout`, `find`, `cat`, `tar`, `sort` (GNU coreutils with --version-sort), `tr`
-- Development (optional): `npm` (for linting), `yamllint`, `shellcheck`
+- Development (optional): `npm` (provides `npx` for markdown linting via markdownlint-cli2), `yamllint`, `shellcheck`
 
 ## Quick Start
 
