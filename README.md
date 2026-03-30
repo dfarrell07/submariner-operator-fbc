@@ -1,8 +1,8 @@
 # Submariner Operator FBC
 
-Automates deployment and lifecycle management of File-Based Catalogs (FBC) for the Submariner operator across multiple OpenShift versions using GitOps workflows.
+Automates File-Based Catalog (FBC) deployment and lifecycle management for the Submariner operator across multiple OpenShift versions using GitOps.
 
-**What is FBC?** Declarative YAML format for distributing Kubernetes operators via OLM, enabling GitOps workflows and multi-version support.
+**What is FBC?** Declarative YAML format for distributing Kubernetes operators via OLM with GitOps and multi-version support.
 
 ## Table of Contents
 
@@ -15,16 +15,16 @@ Automates deployment and lifecycle management of File-Based Catalogs (FBC) for t
 
 ## Prerequisites
 
-**Authentication (required for most workflows):**
+**Authentication:**
 
-- **Konflux cluster access** (required for snapshot queries; optional for local-only builds):
+- **Konflux cluster access** (for snapshot queries):
 
   ```bash
   oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/
   ```
-- **Registry authentication** (requires Red Hat subscription): `podman login registry.redhat.io`
-- **GitHub CLI**: `gh auth login` (required for PR creation)
-- **Git configuration** (required for signed commits): Ensure `git config user.name` and `git config user.email` are set
+- **Registry authentication**: `podman login registry.redhat.io` (requires Red Hat subscription)
+- **GitHub CLI**: `gh auth login`
+- **Git**: Ensure `git config user.name` and `git config user.email` are set
 
 **Required Tools:**
 
@@ -171,15 +171,7 @@ Compare local changes against deployed catalogs:
 make fetch-catalog OCP_VERSION=4.21 PACKAGE=submariner
 ```
 
-## Testing
-
-- **`make test`**: Unit + integration (~90s, no cluster)
-- **`make test-e2e`**: End-to-end (~45s, requires auth)
-- **Flag**: `SKIP_AUTH_TESTS=true make test` (skip auth tests)
-
 ## Troubleshooting
-
-Solutions to common errors encountered during catalog builds and workflow execution.
 
 ### Common Errors
 
@@ -192,15 +184,6 @@ Error: x509: certificate signed by unknown authority
 
 **Solution:** Disconnect from Red Hat VPN before accessing registry.redhat.io.
 
-#### Authentication Failures
-
-```text
-error: You must be logged in to the server (Unauthorized)
-unauthorized: access to the requested resource is not authorized
-```
-
-**Solution:** Re-run Prerequisites verification commands.
-
 #### Snapshot Issues
 
 ```text
@@ -210,24 +193,7 @@ unauthorized: access to the requested resource is not authorized
 ✗ ERROR: Snapshot has no test status (may still be building)
 ```
 
-**Solutions:** Wait for Konflux build; check status with `oc get snapshot $SNAPSHOT -n submariner-tenant -o yaml`; use explicit snapshot: `make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894`.
-
-#### Validation Failures
-
-```text
-✗ Validation failed: catalog-4-21/
-```
-
-**Solution:** Rebuild catalogs (`make build-catalogs validate-catalogs`); verify no manual edits to `catalog-4-*/`.
-
-#### Bundle Image Errors
-
-```text
-✗ ERROR: Could not extract SHA from bundle image
-✗ ERROR: Pipeline produced invalid YAML
-```
-
-**Solution:** Verify bundle URL format (`registry.redhat.io/path@sha256:<64-hex-chars>`); re-run with explicit snapshot.
+**Solutions:** Wait for Konflux build; check status with `oc get snapshot $SNAPSHOT -n submariner-tenant -o yaml`; specify snapshot: `make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894`.
 
 #### Test Failures (Local Development)
 
@@ -236,7 +202,7 @@ ERROR: Required tool not found: oc
 ERROR: Cannot access registry.redhat.io via skopeo
 ```
 
-**Solution:** Install missing tools; use `SKIP_AUTH_TESTS=true make test` if needed.
+**Solution:** Install missing tools; use `SKIP_AUTH_TESTS=true make test` to skip auth tests.
 
 #### REPLACE Scenario Errors
 
@@ -247,11 +213,9 @@ ERROR: Cannot access registry.redhat.io via skopeo
 
 **Solution:** `REPLACE=` specifies existing broken bundle; `VERSION=` specifies new bundle. Check `catalog-template.yaml`.
 
-### Known Constraints
+### Mirror File Size Limit (4096 bytes)
 
-#### Mirror File Size Limit (4096 bytes)
-
-Only one unreleased Y-stream allowed due to `.tekton/images-mirror-set.yaml` size limit (4096 bytes). `make update-bundle` automatically converts released bundles to registry.redhat.io and removes unreleased bundles from other Y-streams. Expected message:
+Only one unreleased Y-stream allowed due to `.tekton/images-mirror-set.yaml` size limit (4096 bytes). `make update-bundle` automatically converts released bundles to registry.redhat.io and removes unreleased bundles from other Y-streams:
 
 ```text
 ℹ️  Removing unreleased bundle from Y-stream 0-21: submariner.v0.21.0
@@ -267,41 +231,30 @@ Only one unreleased Y-stream allowed due to `.tekton/images-mirror-set.yaml` siz
 
 ### Core Concepts
 
-- **Operator**: Kubernetes extension that automates application management
-- **Bundle**: Versioned package containing operator manifests, metadata, and container image references
+- **Bundle**: Versioned operator package
 - **scenario**: Workflow mode - UPDATE (rebuild existing), ADD (new version), or REPLACE (skip broken version)
-- **broken version**: Bundle that failed tests or contains critical bugs
-- **stage/prod**: Branch naming convention - `-stage` for pre-release, `-prod` for production
-- **Registry**: Container image storage - quay.io (unreleased), registry.redhat.io (production)
-- **OLM**: Operator Lifecycle Manager - Kubernetes component managing operator installation/upgrades
-- **Mirror/Mirroring**: Image replication from quay.io to cluster registries (required for unreleased bundles)
-- **GitOps**: Git-based infrastructure management where merged changes are automatically applied
-- **DCO**: Developer Certificate of Origin - certifies rights to submit code (required via `git commit -s`)
-- **Released bundle**: Bundle at registry.redhat.io (permanent URLs, no mirrors needed)
-- **Unreleased bundle**: Bundle at quay.io workspace (temporary URLs, requires mirrors)
+- **Mirror/Mirroring**: Image replication from quay.io to cluster registries
 
 ### Abbreviations
 
-- **FBC**: File-Based Catalog (YAML format for operator distribution)
+- **FBC**: File-Based Catalog
 - **OCP**: OpenShift Container Platform
-- **PR**: Pull Request (GitHub code review workflow)
-- **SHA**: Secure Hash Algorithm digest uniquely identifying container images
-- **OCI**: Open Container Initiative (container image format standard)
-- **CI/CD**: Continuous integration and deployment
-- **VPN**: Virtual Private Network (Red Hat VPN blocks registry.redhat.io)
+- **PR**: Pull Request
+- **SHA**: Secure Hash Algorithm digest
+- **CI/CD**: Continuous Integration/Deployment
+- **VPN**: Virtual Private Network
 - **YAML**: Human-readable data serialization format
 
-### Tools & Platforms
+### Tools
 
-- **opm**: Operator Package Manager for building and validating FBC catalogs
-- **grpcurl**: gRPC testing tool for catalog server endpoints
+- **opm**: Operator Package Manager
 - **skopeo**: Container image inspection tool
-- **podman**: Container engine for building and running OCI images
-- **Tekton**: Kubernetes-native CI/CD framework used by Konflux
+- **podman**: Container engine
+- **Tekton**: Kubernetes-native CI/CD framework
 
 ### Konflux & Registry
 
-- **Konflux**: Red Hat's CI/CD platform for building and testing operators (requires Red Hat employee or partner access)
-- **Snapshot**: Konflux build output with component images, metadata, and test status (TestPassed/BuildPLRInProgress/other)
-- **quay.io**: Temporary workspace registry for pre-release bundles
-- **registry.redhat.io**: Production registry for released bundles
+- **Konflux**: Red Hat's CI/CD platform
+- **Snapshot**: Konflux build output
+- **quay.io**: Pre-release registry
+- **registry.redhat.io**: Production registry
