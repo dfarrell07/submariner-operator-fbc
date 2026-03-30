@@ -13,7 +13,7 @@ Automates the FBC deployment and lifecycle management for Submariner across mult
 - GitHub: `gh auth login`
 - Git: set `user.name` and `user.email`
 
-**Tools:** `oc`, `gh`, `git`, `make`, `podman`, `skopeo`, `bash`, `go`, `opm` v1.56.0 (`make opm`)
+**Tools:** `oc`, `gh`, `git`, `make`, `podman`, `skopeo`, `bash`, `opm` v1.56.0 (`make opm`)
 
 **Additional tools:** `curl`, `jq`, `yq`, `grep`, `awk`, `sed`, `csplit`, `timeout`, `find`, `cat`, `tar`, `sort`, `tr`, `mktemp`, `mkdir`, `chmod`, `realpath`, `basename`, `printf`
 
@@ -42,7 +42,7 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000  
 
 ## Which Workflow Do I Need?
 
-**Submariner bundle released (v0.X.Y)?** → [update-catalog.md](.agents/workflows/update-catalog.md)
+**Submariner bundle released (0.X.Y)?** → [update-catalog.md](.agents/workflows/update-catalog.md)
 
 **Red Hat released new OCP version (4.X)?** → [add-ocp-version.md](.agents/workflows/add-ocp-version.md)
 
@@ -63,9 +63,12 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000  
 
 | Target | Description |
 | --- | --- |
-| `test` | Run unit + integration tests (~20s) |
+| `test` | Run unit + integration tests (~90s) |
 | `test-e2e` | E2E tests (~45s, requires cluster) |
-| `lint` | Lint shell, YAML, and Markdown |
+| `shellcheck` | Lint shell scripts |
+| `mdlint` | Lint markdown files |
+| `yamllint` | Lint YAML files |
+| `lint` | Run all linting (shellcheck + mdlint + yamllint) |
 | `ci` | Full validation: catalogs + linting + tests |
 
 ### Images & Tools
@@ -91,7 +94,7 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000  
 
 ## Troubleshooting
 
-**VPN blocks registry.redhat.io** → Disconnect Red Hat VPN (see Prerequisites)
+**VPN blocks `registry.redhat.io`** → Disconnect Red Hat VPN (see Prerequisites)
 
 **"No push-event snapshot found"** → Wait for Konflux build (`oc get snapshot $SNAPSHOT -n submariner-tenant`) or use explicit: `make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000`
 
@@ -109,7 +112,7 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000  
 - **OLM (Operator Lifecycle Manager)**: Kubernetes component managing operator installation and upgrades
 - **GitOps**: Deployment approach using Git as single source of truth for declarative infrastructure
 - **Konflux**: Red Hat's CI/CD build platform for containerized applications
-- **OCP**: OpenShift Container Platform (versions 4-16 through 4-21)
+- **OCP**: OpenShift Container Platform (versions 4-14 through 4-21; Konflux pipelines for 4-16+)
 - **Version notation**:
   - Bundles: `0.X.Y` format (e.g., `submariner.v0.22.1`)
   - Snapshots: `0-X-YYYYMMDD-HHMMSS-NNN` format (e.g., `submariner-0-22-20260326-225632-000`)
