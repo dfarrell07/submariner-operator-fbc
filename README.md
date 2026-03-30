@@ -202,9 +202,10 @@ submariner-operator-fbc/
 The `make build-catalogs` command:
 
 1. **Filters** `catalog-template.yaml` by OCP version using `drop-versions.json`
-   - Excludes bundles below the minimum Y-stream (minor version series, see [Glossary](#glossary) configured in drop-versions.json
+   - Excludes bundles below the minimum Y-stream (minor version series; see [Glossary](#glossary)) as configured in drop-versions.json
    - Creates temporary OCP-version-specific `catalog-template-4-*.yaml` files
-   - Example: OCP 4.19 with minimum Y-stream "0.19" excludes Submariner versions <0.19.0 (like 0.18.x) and includes 0.19.0+
+   - Example: OCP 4.19 with minimum Y-stream "0.19" excludes all Submariner versions <0.19.0 (such as 0.18.x) and includes
+     all versions ≥0.19.0 (including 0.19.0, 0.19.1, 0.20.0, 0.21.x, etc.)
 2. **Renders** templates with `opm alpha render-template`
    - Uses `--migrate-level=bundle-object-to-csv-metadata` flag for OCP ≥4.17
    - Splits output into `catalog-*/bundles/`, `catalog-*/channels/`, `catalog-*/package.yaml`
