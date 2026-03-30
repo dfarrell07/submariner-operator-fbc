@@ -1,6 +1,6 @@
 # Submariner Operator FBC
 
-Manages File-Based Catalogs (FBC) for the Submariner operator across multiple OpenShift Container Platform (OCP) versions using GitOps workflows.
+Automates the deployment and lifecycle management of File-Based Catalogs (FBC) for the Submariner operator across multiple OpenShift Container Platform (OCP) versions using GitOps workflows.
 
 > **Key Terms:** FBC = File-Based Catalog, OCP = OpenShift Container Platform, OLM = Operator Lifecycle Manager, YAML = data serialization format, VPN = Virtual Private Network, GitOps = Git-based infrastructure management, DCO = Developer Certificate of Origin, CI = Continuous Integration, PR = Pull Request, Konflux = Red Hat CI/CD platform. See [Glossary](#glossary) for full definitions.
 
@@ -87,7 +87,7 @@ command -v go >/dev/null || echo "WARNING: go not found - required for platform 
 
 ## Quick Start
 
-**Before you start:**
+**Initial Setup:**
 
 1. Verify release is completed in submariner-release-management (stage or prod)
 2. Ensure you're in the repository root: `cd ~/konflux/submariner-operator-fbc`
@@ -297,7 +297,7 @@ Run `make test` for unit + integration (~20s total, no cluster required) or `mak
 
 ## Troubleshooting
 
-If you encounter issues while building catalogs or running workflows, consult this section for solutions to common errors.
+Solutions to common errors encountered during catalog builds and workflow execution.
 
 ### Common Errors
 
