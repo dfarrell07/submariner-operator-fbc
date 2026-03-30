@@ -235,20 +235,20 @@ Validate with `make validate-catalogs`.
 
 ## Production Catalog Extraction
 
-Extract the currently deployed production catalog from Red Hat's registries for comparison or debugging:
+Download Red Hat's currently deployed production catalog for comparison or debugging:
 
 ```bash
 make fetch-catalog OCP_VERSION=4.21 PACKAGE=submariner
 # Output: submariner-catalog-config-4.21.yaml
 ```
 
-Use this to verify production state or compare against local changes.
+Compare this against your local changes to verify production state.
 
 ## Testing
 
-Tests validate catalog structure, bundle references, and OCP version filtering.
+The test suite validates catalog structure, bundle references, and OCP version filtering (~90s runtime).
 
-> **Tip:** Skip cluster-dependent tests with `SKIP_AUTH_TESTS=true make test`
+> **Tip:** To skip cluster-dependent tests: `SKIP_AUTH_TESTS=true make test`
 
 ## Troubleshooting
 
