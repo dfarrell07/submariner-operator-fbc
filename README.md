@@ -168,11 +168,13 @@ The `make build-catalogs` command:
 
 1. **Filters** `catalog-template.yaml` by OCP version using `drop-versions.json`
    - Excludes bundles below the minimum Y-stream (see [Glossary](#glossary)) configured in drop-versions.json
-   - Creates intermediate `catalog-template-4-*.yaml` files
+   - Creates temporary OCP-version-specific `catalog-template-4-*.yaml` files
    - Example: OCP 4.19 with minimum "0.19" excludes versions <0.19 (like 0.18.x) and includes 0.19.x and higher
-2. **Renders** templates with `opm alpha render-template` (adds metadata migration flag for OCP ≥4.17) and splits into bundles/, channels/, package.yaml files
-3. **Converts** bundle URLs in generated catalogs from quay.io to registry.redhat.io
-4. **Formats** YAML files and cleans up intermediate templates
+2. **Renders** templates with `opm alpha render-template`
+   - Uses `--migrate-level=bundle-object-to-csv-metadata` flag for OCP ≥4.17
+   - Splits output into `catalog-*/bundles/`, `catalog-*/channels/`, `catalog-*/package.yaml`
+3. **Converts** bundle URLs in generated catalog files from quay.io workspace URLs to registry.redhat.io production URLs (preserves SHAs)
+4. **Formats** YAML files and removes temporary template files
 
 Validate with `make validate-catalogs`.
 
