@@ -6,9 +6,16 @@ Automates the FBC deployment and lifecycle management for Submariner across mult
 
 ## Prerequisites
 
-**Auth:** Konflux (`oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`), registry.redhat.io (`podman login` - requires Red Hat subscription), GitHub (`gh auth login`), Git (set `user.name` and `user.email`)
+**Auth:**
 
-**Tools:** `oc`, `gh`, `git`, `make`, `podman`, `skopeo`, `bash`, `go`, `opm` v1.56.0 (`make opm`), `curl`, `jq`, `yq`, `grep`, `awk`, `sed`, `csplit`, `timeout`, `find`, `cat`, `tar`, `sort`, `tr`, `mktemp`, `mkdir`, `chmod`, `realpath`, `basename`, `printf`
+- Konflux: `oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`
+- registry.redhat.io: `podman login` (requires Red Hat subscription)
+- GitHub: `gh auth login`
+- Git: set `user.name` and `user.email`
+
+**Tools:** `oc`, `gh`, `git`, `make`, `podman`, `skopeo`, `bash`, `go`, `opm` v1.56.0 (`make opm`)
+
+**Additional tools:** `curl`, `jq`, `yq`, `grep`, `awk`, `sed`, `csplit`, `timeout`, `find`, `cat`, `tar`, `sort`, `tr`, `mktemp`, `mkdir`, `chmod`, `realpath`, `basename`, `printf`
 
 **CI only:** `yamllint`, `shellcheck`, `npm`
 
@@ -26,11 +33,18 @@ make update-bundle VERSION=0.22.3 REPLACE=0.22.2           # REPLACE
 make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000  # Explicit snapshot
 ```
 
-**After the script creates a commit:** Review (`git show`), push, create PR, wait for CI (~5-15 min), and merge. Post-merge, verify snapshots (see [section 5](.agents/workflows/update-catalog.md#5-verify-konflux-snapshots), ~15-30 min).
+**After the script creates a commit:**
+
+1. Review: `git show`
+2. Push and create PR
+3. Wait for CI (~5-15 min) and merge
+4. Post-merge: Verify snapshots (see [section 5](.agents/workflows/update-catalog.md#5-verify-konflux-snapshots), ~15-30 min)
 
 ## Which Workflow Do I Need?
 
-**Submariner bundle released (v0.X.Y)?** [update-catalog.md](.agents/workflows/update-catalog.md) • **Red Hat released new OCP version (4.X)?** [add-ocp-version.md](.agents/workflows/add-ocp-version.md)
+**Submariner bundle released (v0.X.Y)?** → [update-catalog.md](.agents/workflows/update-catalog.md)
+
+**Red Hat released new OCP version (4.X)?** → [add-ocp-version.md](.agents/workflows/add-ocp-version.md)
 
 *Note: [update-prod-url.md](.agents/workflows/update-prod-url.md) is deprecated; automatic URL conversion is now handled by `update-bundle`.*
 
@@ -96,7 +110,10 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000  
 - **GitOps**: Deployment approach using Git as single source of truth for declarative infrastructure
 - **Konflux**: Red Hat's CI/CD build platform for containerized applications
 - **OCP**: OpenShift Container Platform (versions 4-16 through 4-21)
-- **Version notation**: `0.X.Y` (bundles: `submariner.v0.22.1`), `0-X-YYYYMMDD-HHMMSS-NNN` (snapshots: `submariner-0-22-20260326-225632-000`), `0-X` (Y-stream: `submariner-bundle-0-22`)
+- **Version notation**:
+  - Bundles: `0.X.Y` format (e.g., `submariner.v0.22.1`)
+  - Snapshots: `0-X-YYYYMMDD-HHMMSS-NNN` format (e.g., `submariner-0-22-20260326-225632-000`)
+  - Y-stream: `0-X` format (e.g., `submariner-bundle-0-22`)
 - **Bundle**: Versioned operator package containing metadata, CRDs, and deployment manifests
 - **Scenario**: UPDATE (rebuild), ADD (new), REPLACE (skip broken)
 - **Mirror**: Image mirror configuration allowing unreleased quay.io workspace images to be accessed via registry.redhat.io during testing (ImageDigestMirrorSet)
