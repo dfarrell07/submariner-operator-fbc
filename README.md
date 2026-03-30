@@ -190,7 +190,7 @@ Error: Failed to access registry.redhat.io
 Error: x509: certificate signed by unknown authority
 ```
 
-**Solution:** Disconnect from Red Hat VPN before accessing registry.redhat.io (see Prerequisites).
+**Solution:** Disconnect from Red Hat VPN before accessing registry.redhat.io.
 
 #### Authentication Failures
 
@@ -199,15 +199,7 @@ error: You must be logged in to the server (Unauthorized)
 unauthorized: access to the requested resource is not authorized
 ```
 
-**Solution:** Verify cluster (`oc whoami --show-server`) and registry (`podman login registry.redhat.io`) authentication. See Prerequisites.
-
-#### Invalid Version Format
-
-```text
-✗ ERROR: Invalid version format '$VERSION' (expected X.Y.Z, e.g., 0.22.1)
-```
-
-**Solution:** Use `0.22.1` format (not `v0.22.1`).
+**Solution:** Re-run Prerequisites verification commands.
 
 #### Snapshot Issues
 
@@ -244,7 +236,7 @@ ERROR: Required tool not found: oc
 ERROR: Cannot access registry.redhat.io via skopeo
 ```
 
-**Solution:** Install missing tools (see Prerequisites); skip auth tests: `SKIP_AUTH_TESTS=true make test`.
+**Solution:** Install missing tools; use `SKIP_AUTH_TESTS=true make test` if needed.
 
 #### REPLACE Scenario Errors
 
@@ -254,23 +246,6 @@ ERROR: Cannot access registry.redhat.io via skopeo
 ```
 
 **Solution:** `REPLACE=` specifies existing broken bundle; `VERSION=` specifies new bundle. Check `catalog-template.yaml`.
-
-#### Script Location Errors
-
-```text
-error: Script must be run from the base of the repository.
-```
-
-**Solution:** Run from repository root: `cd ~/konflux/submariner-operator-fbc`.
-
-#### Tool Installation Errors
-
-```text
-yq could not be found, please install it.
-✗ opm installation failed
-```
-
-**Solution:** Install missing tools (see Prerequisites); for opm run `make opm`.
 
 ### Known Constraints
 
