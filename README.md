@@ -1,155 +1,367 @@
 # Submariner Operator FBC
 
-This repository manages File-Based Catalogs (FBC) for the Submariner operator across OCP versions 4-14 through 4-21
-using automated GitOps workflows.
+Manages File-Based Catalogs (FBC) for the Submariner operator across multiple OpenShift Container Platform (OCP) versions using GitOps workflows.
 
-**What is FBC?** Modern declarative YAML format for distributing Kubernetes operators via OLM. Unlike legacy index
-images, FBCs define operator bundles, channels, and upgrade paths as files, enabling GitOps workflows and
-multi-version support.
+> **Audience:** Red Hat employees and partners with Konflux access. Red Hat subscription required for accessing released bundles at registry.redhat.io.
 
-## Glossary
+**What is FBC?** A modern declarative YAML format for distributing Kubernetes operators via OLM (Operator Lifecycle Manager).
+FBCs define operator bundles (versioned packages), channels (upgrade paths), and metadata as files.
+This enables GitOps workflows and multi-version support, unlike legacy index images.
 
-**Core Concepts:**
+## Table of Contents
 
-- **OLM**: Manages operator installation, upgrades, and lifecycle
-- **Bundle**: Versioned operator package with manifests and metadata
-- **Channel**: Upgrade path grouping bundles (e.g., `stable-0.22`)
-- **skipRange**: OLM metadata controlling upgrade paths
+**Getting Started:**
 
-**Version Notation:**
+- [Prerequisites](#prerequisites)
+- [Quick Start](#quick-start)
+- [Which Workflow Do I Need?](#which-workflow-do-i-need)
 
-- `0.X.Y` (semver): Bundle names (e.g., `submariner.v0.22.1`)
-- `0-X-Y` (dashed): URLs and snapshots (e.g., `submariner-0-22-1`)
-- `0-X` (Y-stream): Component names (e.g., `submariner-bundle-0-22`)
+**Reference:**
 
-**Konflux & Registry:**
+- [Makefile Targets](#makefile-targets)
 
-- **Konflux**: Red Hat CI/CD platform for operator builds
-- **Snapshot**: Konflux build output containing bundle image
-- **quay.io**: Temporary workspace registry (pre-release)
-- **registry.redhat.io**: Production registry (released bundles)
+**Understanding the Repository:**
+
+- [Repository Structure](#repository-structure)
+- [Catalog Generation](#catalog-generation)
+- [Production Catalog Extraction](#production-catalog-extraction)
+- [Testing](#testing)
+
+**Help:**
+
+- [Troubleshooting](#troubleshooting)
+- [Glossary](#glossary)
+
+## Prerequisites
+
+**Environment:**
+
+- Konflux cluster access:
+
+  ```bash
+  oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/
+  ```
+
+- Disconnect from Red Hat VPN before running commands that access registry.redhat.io (catalog builds, image pulls)
+- Registry authentication:
+
+  ```bash
+  podman login registry.redhat.io
+  ```
+
+**Required Tools:**
+
+- Core: `oc` (authenticated), `gh` (authenticated), `git` (with user.name/user.email configured for DCO signed-off commits),
+  `make`, `podman`, `skopeo`, `bash`, `realpath`, `go`
+- Text processing: `curl`, `jq`, `yq`, `grep`, `awk`, `sed`
+- System utilities: `csplit`, `timeout`, `find`, `cat`, `tar`, `sort` (GNU coreutils with --version-sort), `tr`
+- Development (optional): `npm` (for linting), `yamllint`, `shellcheck`
+
+## Quick Start
+
+Add or update Submariner bundles:
+
+```bash
+# UPDATE: Rebuild existing version with new SHA (most common)
+make update-bundle VERSION=0.22.1
+
+# ADD: Add new version to catalog
+make update-bundle VERSION=0.23.0
+
+# REPLACE: Skip broken version
+make update-bundle VERSION=0.23.1 REPLACE=0.23.0
+```
+
+**What `make update-bundle` does (automatic):**
+
+1. Finds the latest passing Konflux snapshot for the Y-stream (or uses `SNAPSHOT=` override)
+2. Detects your scenario: UPDATE (version exists), ADD (new version), or REPLACE (skip broken version)
+3. Converts released bundles from quay.io to registry.redhat.io URLs
+4. Updates `catalog-template.yaml` for your scenario (enforces one-unreleased Y-stream constraint;
+   Y-stream = minor version series, see [Glossary](#glossary))
+5. Rebuilds catalogs for all OCP versions and formats YAML
+6. Validates `catalog-template.yaml`, catalogs, and opm compliance
+7. Creates signed-off commit with scenario metadata
+
+**Before running:** Create a feature branch: `git checkout -b 22.1-stage` (pattern: `<minor>.<patch>-stage` or `-prod`)
+
+**After running:** Review changes (`git show`), push (`git push origin <branch-name>`), and create a PR (`gh pr create`).
+Local validation complete; CI will verify multi-OCP builds.
+
+See [update-catalog.md](.agents/workflows/update-catalog.md) for detailed workflow documentation.
+
+## Which Workflow Do I Need?
+
+**Common tasks:**
+
+- **Adding or updating Submariner bundles** (most common): [update-catalog.md](.agents/workflows/update-catalog.md)
+- **Adding support for new OCP version**: [add-ocp-version.md](.agents/workflows/add-ocp-version.md)
+
+> **Note:** The manual URL sync workflow ([update-prod-url.md](.agents/workflows/update-prod-url.md)) is deprecated.
+> The `update-bundle` script handles URL conversion automatically.
+
+## Makefile Targets
+
+### Main Workflow
+
+| Target | Description | Usage |
+| --- | --- | --- |
+| `update-bundle` | Add/update bundles with scenario detection | `make update-bundle VERSION=<version> [SNAPSHOT=...] [REPLACE=...]` |
+
+**Optional flags:** Skip catalog rebuild for template-only edits during testing:
+
+```bash
+SKIP_BUILD_CATALOGS=true make update-bundle VERSION=<version>
+```
+
+### Catalog Operations
+
+| Target | Description | Usage |
+| --- | --- | --- |
+| `build-catalogs` | Build catalogs for all supported OCP versions (see drop-versions.json) | `make build-catalogs` |
+| `validate-catalogs` | Validate catalog structure | `make validate-catalogs` |
+| `fetch-catalog` | Extract production catalog | `make fetch-catalog [OCP_VERSION=4.21] [PACKAGE=submariner]` |
+| `extract-image` | Extract container image filesystem | `make extract-image IMAGE=<image> [OUTPUT_DIR=<path>]` |
+
+### Container Image Operations
+
+| Target | Description | Usage |
+| --- | --- | --- |
+| `build-image` | Build OCI catalog image | `make build-image` |
+| `run-image` | Build and run catalog image on port 50051 | `make run-image` |
+| `test-image` | Test catalog image | `make test-image` |
+| `stop-image` | Stop catalog image | `make stop-image` |
+
+### Test Targets
+
+| Target | Description | Usage |
+| --- | --- | --- |
+| `test` | Run unit + integration tests (~90s) | `make test` |
+| `test-e2e` | Run end-to-end tests (~45s, requires cluster) | `make test-e2e` |
+
+### Linting
+
+| Target | Description | Usage |
+| --- | --- | --- |
+| `shellcheck` | Lint shell scripts | `make shellcheck` |
+| `mdlint` | Lint Markdown files | `make mdlint` |
+| `yamllint` | Lint YAML files | `make yamllint` |
+| `lint` | Run all linting | `make lint` |
+| `ci` | Run catalog validation, linting, and tests (skips e2e) | `make ci` |
+
+### Tool Installation
+
+| Target | Description | Usage |
+| --- | --- | --- |
+| `opm` | Install `opm` (Operator Package Manager) | `make opm` |
+| `grpcurl` | Install `grpcurl` | `make grpcurl` |
+
+### Utilities
+
+| Target | Description | Usage |
+| --- | --- | --- |
+| `clean` | Clean build/test artifacts and restore from git | `make clean` |
 
 ## Repository Structure
 
 ```text
 submariner-operator-fbc/
-├── catalog-template.yaml       # Source template for all catalogs (EDIT THIS, not generated catalogs)
-├── catalog-4-14/ ... 4-21/     # Generated catalogs (DO NOT EDIT - rebuilt from template)
-├── scripts/
-│   ├── update-bundle.sh        # Main automation for bundle updates
-│   ├── generate-catalog-template.sh
-│   ├── render-catalog.sh
-│   ├── format-yaml.sh
-│   └── lib/
-│       ├── catalog-functions.sh   # Pure functions for FBC manipulation
-│       └── test-helpers.sh        # Test assertion helpers
+├── catalog-template.yaml       # Source template (edit this)
+├── catalog-4-14/ ... 4-21/     # Generated catalogs (do not edit; CI builds via Tekton for 4-16+)
+├── drop-versions.json          # OCP version filtering config
+├── catalog.Dockerfile          # OCI catalog image build
+├── Makefile                    # Build automation
+├── .gitignore                  # Git ignore patterns
+├── .yamllint                   # YAML linting config
+├── .markdownlint.yml           # Markdown linting config
+├── bin/                        # Downloaded tools (opm on-demand)
+├── scripts/                    # Bundle automation and rendering
+│   └── lib/                    # Shared functions
 ├── build/
-│   └── build.sh                # Orchestrates catalog generation
-├── .agents/workflows/          # Detailed workflow documentation
-└── test/
-    ├── unit/                   # Unit tests (pure function testing)
-    ├── integration/            # Integration tests (workflow scenarios)
-    ├── scripts/                # Build validation tests (catalog generation, template rendering)
-    ├── e2e/                    # End-to-end tests (real Konflux cluster, real registries)
-    ├── fixtures/               # Test data (catalog templates, snapshots)
-    ├── lib/                    # Shared test infrastructure (mock commands, test constants)
-    └── test.sh                 # Test orchestrator (runs all tests)
+│   └── build.sh                # Catalog generation orchestrator
+├── .agents/workflows/          # Workflow documentation
+├── .github/workflows/          # CI automation (lint, test, validate)
+├── .tekton/                    # Konflux pipelines (per-OCP-version)
+│   └── images-mirror-set.yaml  # Image mirroring configuration
+└── test/                       # Unit, integration, e2e tests
+    └── lib/                    # Shared test infrastructure
 ```
-
-## Which Workflow Do I Need?
-
-**Choose based on your task:**
-
-1. **Adding or updating Submariner bundles** (most common)
-   → Use [update-catalog.md](.agents/workflows/update-catalog.md) - Add new versions or rebuild with new image SHAs
-
-2. **Converting staged URLs to production** (after prod release)
-   → Use [update-prod-url.md](.agents/workflows/update-prod-url.md) - Update template from quay.io to registry.redhat.io
-
-3. **Adding support for new OCP version** (when Red Hat releases new OpenShift)
-   → Use [add-ocp-version.md](.agents/workflows/add-ocp-version.md) - Configure catalog for new OCP version
-
-## Quick Start
-
-```bash
-# Update existing version with new SHA (most common)
-make update-bundle VERSION=0.22.1
-
-# Add first release of new Y-stream
-make update-bundle VERSION=0.23.0
-
-# Skip broken version
-make update-bundle VERSION=0.22.2 REPLACE=0.22.1
-```
-
-**Prerequisites:** Konflux access (`oc login`), `gh` CLI, off VPN, release completed in submariner-release-management
-
-**After:** Script creates signed commit. Review with `git show`, push, create PR.
-See [update-catalog.md](.agents/workflows/update-catalog.md) for details.
 
 ## Catalog Generation
 
 The `make build-catalogs` command:
 
-1. Filters `catalog-template.yaml` per OCP version using `drop-versions.json`
-2. Renders templates with `opm` (4.17+ use `--migrate-level` flag), decomposes to file-based structure
-3. Converts quay.io URLs to registry.redhat.io
-4. Validates and formats YAML
+1. **Filters** `catalog-template.yaml` by OCP version using `drop-versions.json`
+   - Excludes bundles below the minimum Y-stream (see [Glossary](#glossary)) configured in drop-versions.json
+   - Creates temporary OCP-version-specific `catalog-template-4-*.yaml` files
+   - Example: OCP 4.19 with minimum "0.19" excludes versions <0.19 (like 0.18.x) and includes 0.19.x and higher
+2. **Renders** templates with `opm alpha render-template`
+   - Uses `--migrate-level=bundle-object-to-csv-metadata` flag for OCP ≥4.17
+   - Splits output into `catalog-*/bundles/`, `catalog-*/channels/`, `catalog-*/package.yaml`
+3. **Converts** bundle URLs in generated catalog files from quay.io workspace URLs to registry.redhat.io production URLs (preserves SHAs)
+4. **Formats** YAML files and removes temporary template files
 
-See `build/build.sh` for implementation.
+Validate with `make validate-catalogs`.
+
+## Production Catalog Extraction
+
+Extract the currently deployed production catalog from Red Hat's registries for comparison or debugging:
+
+```bash
+make fetch-catalog OCP_VERSION=4.21 PACKAGE=submariner
+# Output: submariner-catalog-config-4.21.yaml
+```
+
+Use this to verify production state or compare against local changes.
 
 ## Testing
 
-Comprehensive test coverage organized into three levels:
+Tests validate catalog structure, bundle references, and OCP version filtering.
 
-- `make test-scripts` - Fast tests (unit + integration, ~6-7s) - **runs in CI**
-- `make test-e2e` - End-to-end tests (real cluster/network, ~5-15min) - **manual only**
-- `make validate-catalogs` - Validates generated catalogs with `opm`
-- `make test-images` - Tests catalog image functionality
+> **Tip:** Skip cluster-dependent tests with `SKIP_AUTH_TESTS=true make test`
 
-**Test organization:**
+## Troubleshooting
 
-- `test/unit/` - Pure function tests (~2s, runs in CI). 4 suites: audit-bundle-urls, catalog-queries, convert-released-bundles, format-validators
-- `test/integration/` + `test/scripts/` - Workflow scenarios (~4-5s, runs in CI). ADD/UPDATE/REPLACE workflows with mocked external deps
-- `test/e2e/` - Real cluster/registry tests (~5-15min, manual only). Requires: `oc login`, `podman login registry.redhat.io`
+### Common Errors
 
-Use `SKIP_AUTH_TESTS=true make test-scripts` for local testing without cluster access.
+#### VPN Connection Issues
 
-## Makefile Targets
+```text
+Error: Failed to access registry.redhat.io
+Error: x509: certificate signed by unknown authority
+```
 
-### Primary Targets
+See [Prerequisites](#prerequisites) for VPN and authentication setup.
 
-| Target | Description | Usage |
-| --- | --- | --- |
-| `update-bundle` | Automated workflow to add/update operator bundles with scenario detection | `make update-bundle VERSION=0.23.1` |
-| `build-catalogs` | Builds File-Based Catalogs for all 8 supported OCP versions (4-14 through 4-21) | `make build-catalogs` |
-| `validate-catalogs` | Validates FBC structure and bundle references using `opm validate` | `make validate-catalogs` |
-| `test-scripts` | Runs the test suite (56 assertions across unit, integration, and build validation tests) | `make test-scripts` |
-| `clean` | Removes build artifacts and temporary files | `make clean` |
+#### Authentication Failures
 
-### Container Image Targets
+```text
+error: You must be logged in to the server (Unauthorized)
+unauthorized: access to the requested resource is not authorized
+```
 
-| Target | Description |
-| --- | --- |
-| `build-images` | Builds the OCI image for the generated catalog |
-| `run-images` | Runs the catalog OCI image in the background on port 50051 |
-| `test-images` | Tests the running catalog image (availability and package list) |
-| `stop-images` | Stops any running catalog OCI image instances |
+Verify authentication (see [Prerequisites](#prerequisites) for authentication commands):
 
-### Development Targets
+- Cluster: Run `oc whoami --show-console` to check status (re-login if expired)
+- Registry: Requires Red Hat subscription for registry.redhat.io access
 
-| Target | Description |
-| --- | --- |
-| `opm` | Installs the `opm` (Operator Package Manager) binary v1.56.0 |
-| `grpcurl` | Installs the `grpcurl` tool v1.9.3 for testing |
-| `validate-markdown` | Validates all Markdown documentation files |
+#### Invalid Version Format
 
-## Known Issues
+```text
+✗ ERROR: Invalid version format '$VERSION' (expected X.Y.Z, e.g., 0.22.1)
+```
 
-- **Mirror File Size Limit:** The `.tekton/images-mirror-set.yaml` file is limited to 4096 bytes due to
-  Tekton task result constraints. To stay within this limit, **only one unreleased Y-stream** can exist
-  in the mirror file at a time. When adding a bundle from a new Y-stream (e.g., 0-23), the script
-  automatically REPLACES the previous Y-stream (e.g., 0-22) in the mirrors. Unreleased bundles from
-  the old Y-stream must be either released to registry.redhat.io, removed from the catalog, or rebuilt
-  with the new Y-stream. This is enforced by the `ensure_mirror_ystream()` function in
-  `scripts/update-bundle.sh`.
+Verify VERSION argument format: `0.22.1` (not `v0.22.1`)
+
+#### Snapshot Issues
+
+```text
+✗ ERROR: No push-event snapshot found for version X-Y
+✗ ERROR: Snapshot has no test status (may still be building)
+✗ ERROR: Snapshot has tests that are not TestPassed
+```
+
+- Wait for Konflux build to complete
+- Check snapshot status: `oc get snapshot $SNAPSHOT -n submariner-tenant -o yaml`
+- Use explicit snapshot: `make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894`
+
+#### Validation Failures
+
+```text
+✗ Validation failed: catalog-4-21
+```
+
+- Verify no manual edits to `catalog-4-*/` directories
+- Rebuild catalogs: `make build-catalogs validate-catalogs`
+- Check template syntax: `yq eval catalog-template.yaml`
+
+#### Test Failures (Local Development)
+
+```text
+ERROR: Required tool not found: oc
+ERROR: Cannot access registry.redhat.io via skopeo
+```
+
+- Install missing tools (see [Prerequisites](#prerequisites))
+- Skip authentication-required tests (see [Testing](#testing) section tip)
+
+#### REPLACE Scenario Errors
+
+```text
+✗ ERROR: Cannot replace - version X.Y.Z not found in catalog
+✗ ERROR: Cannot replace - version X.Y.Z already exists in catalog
+```
+
+- The `REPLACE=` parameter must specify an existing broken bundle (e.g., 0.21.0)
+- The `VERSION=` parameter must specify a new bundle that doesn't exist yet (e.g., 0.21.2)
+- Check `catalog-template.yaml` for current versions
+
+### Known Constraints
+
+#### Mirror File Size Limit (4096 bytes)
+
+The Tekton task result constraint limits `.tekton/images-mirror-set.yaml` to 4096 bytes, restricting catalogs to one unreleased
+Y-stream at a time.
+
+**Why the constraint matters:** Unreleased bundles use temporary quay.io workspace URLs that require mirror entries for
+cluster access. Each Y-stream requires ~9 mirror entries (bundle + 8 component images). Released bundles use
+registry.redhat.io URLs and don't need mirrors.
+
+**Automatic enforcement:** `make update-bundle` enforces the one-Y-stream limit by:
+
+- Converting released bundles to registry.redhat.io (removes their mirror entries)
+- Removing unreleased bundles from other Y-stream versions when adding/updating
+
+```text
+ℹ️  Removing unreleased bundle from Y-stream 0-23: submariner.v0.23.0
+```
+
+No action required - this is expected behavior.
+
+## Glossary
+
+**Version Notation:**
+
+- `0.X.Y` (semver): Bundle names (e.g., `submariner.v0.22.1`)
+- `0-X-SUFFIX` (dashed): snapshot names with 5-character alphanumeric suffix (e.g., `submariner-0-22-r6894`) or full timestamp
+  (e.g., `submariner-0-22-20260326-225632-000`)
+- `0-X` (Y-stream): Minor version series (the MINOR in 0.MINOR.PATCH semver) - one Y-stream covers all patch releases
+  (e.g., `submariner-bundle-0-22` for 0.22.0, 0.22.1, 0.22.2, etc.)
+
+**Core Concepts:**
+
+- **Operator**: Kubernetes extension that automates application management
+- **Bundle**: Versioned package containing operator manifests, CRDs, and metadata
+- **Channel**: Upgrade path defining which bundle versions can replace each other (e.g., `stable-0.22`)
+- **skipRange**: OLM metadata allowing direct upgrades across multiple versions (e.g., `>=0.16.0 <0.17.6` allows upgrading from
+  any 0.16.x directly to 0.17.6)
+- **OLM**: Operator Lifecycle Manager - Kubernetes component managing operator installation and upgrades
+- **GitOps**: Declarative infrastructure management using Git as the source of truth - changes merged to main are automatically applied
+- **DCO**: Developer Certificate of Origin - sign-off certifying you have rights to submit code (required for all commits via `git commit -s`)
+- **Released bundle**: Bundle published to registry.redhat.io production registry (permanent, doesn't require mirrors)
+- **Unreleased bundle**: Bundle in quay.io workspace registry (temporary, requires mirror entries for cluster access)
+
+**Abbreviations:**
+
+- **FBC**: File-Based Catalog (YAML format for operator distribution)
+- **OCP**: OpenShift Container Platform
+- **SHA**: Secure Hash Algorithm digest uniquely identifying container images
+- **OCI**: Open Container Initiative - standard for container image formats
+- **CI/CD**: Continuous Integration/Continuous Deployment
+
+**Tools:**
+
+- **gh**: GitHub CLI - command-line tool for creating PRs and managing GitHub workflows
+- **oc**: OpenShift CLI - command-line tool for interacting with Konflux cluster and Kubernetes resources
+- **opm**: Operator Package Manager - CLI for building and validating FBC catalogs
+- **grpcurl**: gRPC testing tool - command-line client for testing catalog server endpoints
+- **skopeo**: Container image inspection and manipulation tool
+- **podman**: Container engine for building and running OCI images
+- **Tekton**: Kubernetes-native CI/CD framework used by Konflux
+
+**Konflux & Registry:**
+
+- **Konflux**: Red Hat's internal CI/CD platform for building and testing operators (requires Red Hat employee access)
+- **Snapshot**: Konflux build output containing one or more component images with metadata and test results
+- **quay.io**: Temporary workspace registry (pre-release bundles)
+- **registry.redhat.io**: Production registry (released bundles)
