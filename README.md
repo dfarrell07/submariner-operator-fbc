@@ -1,6 +1,6 @@
 # Submariner Operator FBC
 
-Automates the deployment and lifecycle management of File-Based Catalogs (FBC) for the Submariner operator across multiple OpenShift Container Platform (OCP) versions using GitOps workflows.
+Automates deployment and lifecycle management of File-Based Catalogs (FBC) for the Submariner operator across multiple OpenShift versions using GitOps workflows.
 
 > **Key Terms:** FBC = File-Based Catalog, OCP = OpenShift Container Platform, OLM = Operator Lifecycle Manager, YAML = data serialization format, VPN = Virtual Private Network, GitOps = Git-based infrastructure management, DCO = Developer Certificate of Origin, CI = Continuous Integration, PR = Pull Request, Konflux = Red Hat CI/CD platform. See [Glossary](#glossary) for full definitions.
 
@@ -34,20 +34,16 @@ Automates the deployment and lifecycle management of File-Based Catalogs (FBC) f
 
 ## Prerequisites
 
-**Environment:**
-
-- **⚠️ VPN Requirement:** Disconnect from Red Hat corporate VPN before running catalog builds or registry operations—VPN blocks registry.redhat.io for security. Affects: `make build-catalogs`, `make update-bundle`, `podman login registry.redhat.io`
+**Authentication (required for most workflows):**
 
 - **Konflux cluster access** (required for snapshot queries; optional for local-only builds):
 
   ```bash
   oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/
   ```
-- Authentication requirements:
-  - Konflux cluster: See login command above
-  - Registry (requires Red Hat subscription): `podman login registry.redhat.io`
-  - GitHub CLI (required for PR creation): `gh auth login`
-  - Git configuration (required for DCO sign-offs): Ensure `git config user.name` and `git config user.email` are set
+- **Registry authentication** (requires Red Hat subscription): `podman login registry.redhat.io`
+- **GitHub CLI**: `gh auth login` (required for PR creation)
+- **Git configuration** (required for DCO sign-offs): Ensure `git config user.name` and `git config user.email` are set
 
 **Required Tools:**
 
@@ -58,7 +54,10 @@ Automates the deployment and lifecycle management of File-Based Catalogs (FBC) f
   `mktemp`, `mkdir`, `chmod`
 - Linting (required for CI): `yamllint` (install via `pip install yamllint`), `shellcheck`, `npm` (provides `npx` for markdown linting via markdownlint-cli2)
 
-**Supported OCP Versions:** 4.14 through 4.21 (see `drop-versions.json` for OCP-to-Submariner minimum version mappings)
+**Environment Notes:**
+
+- **⚠️ VPN:** Disconnect from Red Hat corporate VPN before running `make build-catalogs`, `make update-bundle`, or `podman login registry.redhat.io` (VPN blocks registry.redhat.io for security)
+- **Supported OCP Versions:** 4.14 through 4.21 (see `drop-versions.json` for OCP-to-Submariner minimum version mappings)
 
 **Verify prerequisites:**
 
@@ -95,6 +94,11 @@ command -v go >/dev/null || echo "WARNING: go not found - required for platform 
 
 **Add or update Submariner bundles:**
 
+> **About scenarios:** The script auto-detects your workflow scenario based on catalog state:
+> - **UPDATE** = Version exists, rebuild with new SHA (most common)
+> - **ADD** = New version doesn't exist in catalog
+> - **REPLACE** = Skip a broken version using OLM skipRange
+
 ```bash
 # UPDATE: Rebuild existing version with new SHA (most common)
 make update-bundle VERSION=0.22.1
@@ -126,7 +130,13 @@ SKIP_BUILD_CATALOGS=true make update-bundle VERSION=0.22.1
 7. **Validate** `catalog-template.yaml`, catalogs, and opm compliance
 8. **Create** signed-off commit with scenario metadata
 
-**After running:** Review changes (`git show`), push, create PR (`gh pr create`), wait for CI (~5-15 min), then merge.
+**Expected output after successful completion:**
+- ✓ New commit created with DCO sign-off (verify: `git log -1 --oneline`)
+- ✓ Modified files: `catalog-template.yaml` and `catalog-4-*/` directories
+- ✓ Terminal shows "✅ Update complete!" with no ERROR messages
+- ✓ Validation passed for all catalogs
+
+**Next steps:** Review changes (`git show`), push, create PR (`gh pr create`), wait for CI (~5-15 min), then merge.
 
 **Post-merge verification** (~15-30 min for snapshots):
 ```bash
