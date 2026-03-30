@@ -6,7 +6,7 @@ Automates deployment and lifecycle management of File-Based Catalogs (FBC) for t
 
 > **Audience:** Red Hat employees and partners with Konflux access. Red Hat subscription required for accessing released bundles at registry.redhat.io.
 
-**What is FBC?** A modern declarative YAML format for distributing Kubernetes operators via OLM. Unlike legacy index images, FBCs enable GitOps workflows and multi-version support by expressing operator bundles (versioned packages), channels (upgrade paths), and metadata as declarative YAML files.
+**What is FBC?** Declarative YAML format for distributing Kubernetes operators via OLM, enabling GitOps workflows and multi-version support.
 
 ## Table of Contents
 
@@ -102,10 +102,7 @@ make update-bundle VERSION=0.22.1
 # ADD: Add new version to catalog
 make update-bundle VERSION=0.22.2
 
-# REPLACE: Skip a broken version using skipRange to jump to the next version
-# Use when a released version (e.g., 0.22.2) failed tests or had critical bugs
-# VERSION is the new version to release; REPLACE is the broken version to skip
-# This allows users to upgrade directly from 0.22.1 to 0.22.3, skipping 0.22.2
+# REPLACE: Skip broken version (VERSION=new, REPLACE=broken)
 make update-bundle VERSION=0.22.3 REPLACE=0.22.2
 
 # SNAPSHOT: Use explicit snapshot instead of auto-detection
@@ -115,13 +112,12 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894
 SKIP_BUILD_CATALOGS=true make update-bundle VERSION=0.22.1
 ```
 
-**Expected output after successful completion:**
-- ✓ New commit created with DCO sign-off (verify: `git log -1 --oneline`)
-- ✓ Modified files: `catalog-template.yaml` and `catalog-4-*/` directories
-- ✓ Terminal shows "✅ Update complete!" with no ERROR messages
-- ✓ Validation passed for all catalogs
+**Expected output:**
+- ✓ Signed commit created (`git log -1 --oneline`)
+- ✓ Files modified: `catalog-template.yaml`, `catalog-4-*/`
+- ✓ Terminal: "✅ Update complete!" (no errors)
 
-**Next steps:** Review changes (`git show`), push, create PR (`gh pr create`), wait for CI (~5-15 min), then merge.
+**Next steps:** Review (`git show`), push, create PR (`gh pr create`), wait for CI (~5-15 min), merge.
 
 **Post-merge verification** (~15-30 min for snapshots):
 ```bash
@@ -252,20 +248,7 @@ submariner-operator-fbc/
 
 ## Catalog Generation
 
-The `make build-catalogs` command:
-
-1. **Filters** `catalog-template.yaml` by OCP version using `drop-versions.json`
-   - Excludes bundles below the minimum [Y-stream](#glossary) as configured in drop-versions.json
-   - Creates temporary OCP-version-specific `catalog-template-4-*.yaml` files
-   - Example: OCP 4.19 with minimum Y-stream 0-19 excludes versions below 0.19.0 (like 0.18.x) and includes all
-     versions from 0.19.0 onward
-2. **Renders** templates with `opm alpha render-template`
-   - Uses `--migrate-level=bundle-object-to-csv-metadata` flag for OCP ≥4.17
-   - Splits output into `catalog-*/bundles/`, `catalog-*/channels/`, `catalog-*/package.yaml`
-3. **Converts** bundle URLs from quay.io workspace to registry.redhat.io production (preserving SHA digests)
-4. **Formats** YAML files and removes temporary template files
-
-Validate with `make validate-catalogs`.
+`make build-catalogs` filters `catalog-template.yaml` per OCP version (via `drop-versions.json`), renders with `opm alpha render-template`, converts bundle URLs from quay.io to registry.redhat.io, and formats YAML. Validate with `make validate-catalogs`.
 
 ## Production Catalog Extraction
 
