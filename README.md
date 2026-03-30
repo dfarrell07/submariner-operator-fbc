@@ -44,7 +44,7 @@ Manages File-Based Catalogs (FBC) for the Submariner operator across OpenShift C
   ```
 
 **Required Tools:**
-- Core: `oc` (authenticated), `gh` (authenticated), `git` (with user.name/user.email for signed-off commits), `make`, `podman`, `skopeo`, `bash`, `realpath`
+- Core: `oc` (authenticated), `gh` (authenticated), `git` (with user.name/user.email configured for DCO signed-off commits), `make`, `podman`, `skopeo`, `bash`, `realpath`, `go`
 - Text processing: `curl`, `jq`, `yq`, `grep`, `awk`, `sed`
 - System utilities: `csplit`, `timeout`, `find`, `cat`, `tar`, `sort` (GNU coreutils with --version-sort), `tr`
 - Development (optional): `npm` (for linting), `yamllint`, `shellcheck`
@@ -68,9 +68,9 @@ make update-bundle VERSION=0.21.2 REPLACE=0.21.0
 
 1. Finds the latest Konflux snapshot (or uses `SNAPSHOT=` override)
 2. Detects your scenario: UPDATE (version exists), ADD (new version), or REPLACE (skip broken version)
-3. Updates catalog template and converts released bundles to registry.redhat.io
-4. Enforces the one-unreleased-Y-stream constraint
-5. Rebuilds and validates all OCP catalogs, formats YAML, creates signed-off commit
+3. Converts released bundles from quay.io to registry.redhat.io URLs
+4. Updates catalog template for your scenario and enforces the one-unreleased-Y-stream constraint
+5. Rebuilds catalogs for all OCP versions, validates with opm, formats YAML, creates signed-off commit
 
 **After running:** Review with `git show`, then push and create a PR (validation already completed by script).
 
@@ -295,7 +295,7 @@ No action required - this is expected behavior.
 
 - `0.X.Y` (semver): Bundle names (e.g., `submariner.v0.22.1`)
 - `0-X-SUFFIX` (dashed): snapshot names with 5-character alphanumeric suffix (e.g., `submariner-0-22-r6894`) or full timestamp (e.g., `submariner-0-22-20260326-225632-000`)
-- `0-X` (Y-stream): Minor version identifier (the Y in X.Y.Z semver) used in component names (e.g., `submariner-bundle-0-22` for all 0.22.x releases)
+- `0-X` (Y-stream): Minor version series identifier (the MINOR in 0.MINOR.PATCH semver) used in component names (e.g., `submariner-bundle-0-22` for all 0.22.x releases)
 
 **Core Concepts:**
 
