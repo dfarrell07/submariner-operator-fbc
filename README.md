@@ -4,15 +4,15 @@ GitOps automation for managing Submariner operator catalogs across multiple Open
 
 ## What is This?
 
-**Submariner** enables direct networking between pods and services across multiple Kubernetes clusters. It provides L3 connectivity using encrypted tunnels and automated service discovery.
-
 **This repository** maintains operator catalogs that make Submariner installable via OpenShift's OLM. It automates:
 - Adding new releases to catalogs
 - Managing multiple OCP versions
 - Building and validating catalog images
 - Converting released bundles to production URLs
 
-**File-Based Catalog (FBC)** is a declarative YAML format for distributing Kubernetes operators via OLM, using version-controlled files instead of database catalogs.
+**Submariner** is a multi-cluster networking operator that enables direct networking between pods and services across Kubernetes clusters. It provides L3 connectivity using encrypted tunnels and automated service discovery.
+
+**File-Based Catalog (FBC)** is the declarative YAML format for distributing Kubernetes operators via OLM, using version-controlled files instead of database catalogs.
 
 ## Key Features
 
