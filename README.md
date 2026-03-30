@@ -47,12 +47,10 @@ Automates deployment and lifecycle management of File-Based Catalogs (FBC) for t
 
 **Required Tools:**
 
-- Core: `oc` (authenticated), `gh` (authenticated), `git` (with user.name/user.email configured for DCO signed-off commits),
-  `make`, `podman`, `skopeo`, `bash`, `realpath`, `go` (for platform detection during `make opm`), `opm` v1.56.0 (auto-installed by `make opm`)
-- Text processing: `curl`, `jq`, `yq`, `grep`, `awk`, `sed`
-- System utilities: `csplit`, `timeout`, `find`, `cat`, `tar`, `sort` (GNU coreutils with --version-sort), `tr`,
-  `mktemp`, `mkdir`, `chmod`
-- Linting (required for CI): `yamllint` (install via `pip install yamllint`), `shellcheck`, `npm` (provides `npx` for markdown linting via markdownlint-cli2)
+- **Core:** `oc`, `gh`, `git`, `make`, `podman`, `skopeo`, `bash`, `realpath`, `go` (for platform detection), `opm` v1.56.0 (auto-installed via `make opm`)
+- **Text processing:** `curl`, `jq`, `yq`, `grep`, `awk`, `sed`
+- **System utilities:** `csplit`, `timeout`, `find`, `cat`, `tar`, `sort` (with --version-sort), `tr`, `mktemp`, `mkdir`, `chmod`
+- **Linting (CI only):** `yamllint` (install via `pip install yamllint`), `shellcheck`, `npm` (provides markdownlint)
 
 **Environment Notes:**
 
@@ -90,7 +88,7 @@ command -v go >/dev/null || echo "WARNING: go not found - required for platform 
 
 1. Verify release is completed in submariner-release-management (stage or prod)
 2. Ensure you're in the repository root: `cd ~/konflux/submariner-operator-fbc`
-3. Create a feature branch: `git checkout -b 0.22.1-stage` (pattern: `0.<minor>.<patch>-stage` or `-prod`)
+3. Create a feature branch: `git checkout -b 0.22.1-stage` (pattern: `0.<MINOR>.<PATCH>-stage` or `-prod`)
 
 **Add or update Submariner bundles:**
 
