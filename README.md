@@ -294,7 +294,7 @@ The Tekton task result constraint limits `.tekton/images-mirror-set.yaml` to 409
 **Automatic enforcement:** `make update-bundle` enforces the one-Y-stream limit by:
 
 - Converting released bundles to registry.redhat.io (removes their mirror entries)
-- Removing unreleased bundles from other Y-streams when adding/updating
+- Removing unreleased bundles from other Y-stream versions when adding/updating
 
 ```text
 ℹ️  Removing unreleased bundle from Y-stream 0-23: submariner.v0.23.0
