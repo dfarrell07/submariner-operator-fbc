@@ -72,7 +72,7 @@ make update-bundle VERSION=0.21.2 REPLACE=0.21.0
 4. Updates catalog template for your scenario and enforces the one-unreleased-Y-stream constraint
 5. Rebuilds catalogs for all OCP versions, validates with opm, formats YAML, creates signed-off commit
 
-**After running:** Review with `git show`, then push and create a PR (validation already completed by script).
+**After running:** Review changes with `git show`, push your branch (`git push origin <branch>`), and create a PR (`gh pr create`). Validation already completed; CI will verify multi-OCP builds.
 
 See [update-catalog.md](.agents/workflows/update-catalog.md) for detailed workflow documentation.
 
@@ -93,7 +93,10 @@ See [update-catalog.md](.agents/workflows/update-catalog.md) for detailed workfl
 | --- | --- | --- |
 | `update-bundle` | Add/update bundles with scenario detection | `make update-bundle VERSION=<version> [SNAPSHOT=<name>] [REPLACE=<version>]` |
 
-**Optional flags:** Skip catalog rebuild for testing: `SKIP_BUILD_CATALOGS=true make update-bundle VERSION=<version>`
+**Optional flags:** Skip catalog rebuild for template-only edits during testing:
+```bash
+SKIP_BUILD_CATALOGS=true make update-bundle VERSION=<version>
+```
 
 ### Catalog Operations
 
@@ -186,12 +189,18 @@ Validate with `make validate-catalogs`.
 
 ## Production Catalog Extraction
 
+Extract the currently deployed production catalog from Red Hat's registries for comparison or debugging:
+
 ```bash
 make fetch-catalog OCP_VERSION=4.21 PACKAGE=submariner
 # Output: submariner-catalog-config-4.21.yaml
 ```
 
+Use this to verify production state or compare against local changes.
+
 ## Testing
+
+Tests validate catalog structure, bundle references, and OCP version filtering.
 
 > **Tip:** Skip cluster-dependent tests with `SKIP_AUTH_TESTS=true make test`
 
