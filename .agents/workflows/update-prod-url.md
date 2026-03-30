@@ -116,13 +116,13 @@ Template shows URL change (quay.io → registry.redhat.io); generated catalogs r
 Create branch and commit:
 
 ```bash
-# Branch naming: <major>.<minor>-prod-url (example for 0.22.1: 22.1-prod-url)
-git checkout -b 22.1-prod-url
+# Branch naming: 0.<minor>.<patch>-prod-url (example for 0.22.1: 0.22.1-prod-url)
+git checkout -b 0.22.1-prod-url
 git add catalog-template.yaml catalog-4-*/
 git commit -s -m "Update catalog template to prod bundle URL for v0.22.1" \
   -m "Changes quay.io pre-release URL to registry.redhat.io production URL." \
   -m "Same SHA digest, prevents quay.io expiration."
-git push origin 22.1-prod-url
+git push origin 0.22.1-prod-url
 ```
 
 Create pull request:

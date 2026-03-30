@@ -129,12 +129,12 @@ Mirror file updates (.tekton/images-mirror-set.yaml) add 1 file if Y-stream chan
 Create branch and commit:
 
 ```bash
-# Branch naming: <major>.<minor>-stage or <major>.<minor>-prod
-# Example for version 0.21.2: 21.2-stage
-git checkout -b 21.2-stage
+# Branch naming: 0.<minor>.<patch>-stage or 0.<minor>.<patch>-prod
+# Example for version 0.21.2: 0.21.2-stage
+git checkout -b 0.21.2-stage
 git add catalog-template.yaml catalog-4-*/
 git commit -s -m "Update catalog with bundle v0.21.2 stage" -m "Snapshot: submariner-0-21-abc123"
-git push origin 21.2-stage
+git push origin 0.21.2-stage
 ```
 
 Create pull request:
