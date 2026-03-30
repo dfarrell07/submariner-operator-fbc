@@ -203,44 +203,64 @@ See [Prerequisites](#prerequisites). Ensure you're disconnected from Red Hat VPN
 #### Authentication Failures
 
 ```text
-Error: No push-event snapshot found
-Error: Unauthorized: authentication required
+error: You must be logged in to the server (Unauthorized)
+unauthorized: access to the requested resource is not authorized
 ```
 
 Verify authentication (see [Prerequisites](#prerequisites) for setup):
-- Check cluster access: `oc whoami --show-console`
-- If expired, re-authenticate to Konflux and registry.redhat.io
+- Cluster: `oc whoami --show-console` (re-login if expired)
+- Registry: `podman login registry.redhat.io` (requires Red Hat subscription)
 
-#### Bundle Version Mismatch
+#### Invalid Version Format
 
 ```text
-Error: opm validate fails
-Error: Bundle submariner.vX.Y.Z not found in channel
+✗ ERROR: Invalid version format '$VERSION' (expected X.Y.Z, e.g., 0.22.1)
 ```
 
-- Verify VERSION argument format in make commands: `0.22.1` (not `v0.22.1`)
-- Check bundle exists in snapshot: `oc get snapshot $SNAPSHOT -n submariner-tenant -o yaml`
+Verify VERSION argument format: `0.22.1` (not `v0.22.1`)
+
+#### Snapshot Issues
+
+```text
+✗ ERROR: No push-event snapshot found for version X-Y
+✗ ERROR: Snapshot has no test status (may still be building)
+✗ ERROR: Snapshot has tests that are not TestPassed
+```
+
+- Wait for Konflux build to complete
+- Check snapshot status: `oc get snapshot $SNAPSHOT -n submariner-tenant -o yaml`
+- Use explicit snapshot: `make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-xxxxx`
+
+#### Validation Failures
+
+```text
+✗ Validation failed: catalog-4-XX
+```
+
+- Verify no manual edits to `catalog-4-*/` directories
 - Rebuild catalogs: `make build-catalogs validate-catalogs`
+- Check template syntax: `yq eval catalog-template.yaml`
 
 #### Test Failures (Local Development)
 
 ```text
-Error: skopeo inspect failed
-Error: oc command not found
+ERROR: Required tool not found: oc
+ERROR: Cannot access registry.redhat.io via skopeo
 ```
 
-Skip authentication-required tests: `SKIP_AUTH_TESTS=true make test`
+- Install missing tools (see [Prerequisites](#prerequisites))
+- Skip authentication-required tests: `SKIP_AUTH_TESTS=true make test`
 
-#### Catalog Build Errors
+#### REPLACE Scenario Errors
 
 ```text
-Error: SHA mismatch between template and catalogs
-Error: Catalog-4-XX validation failed
+✗ ERROR: Cannot replace - version X.Y.Z not found in catalog
+✗ ERROR: Cannot replace - version X.Y.Z already exists in catalog
 ```
 
-- Verify no manual edits to `catalog-4-*/` directories
-- Re-run build process: `make build-catalogs`
-- Check template syntax: `yq eval catalog-template.yaml`
+- REPLACE version must exist in catalog (the broken version to skip)
+- New VERSION must not already exist
+- Check catalog-template.yaml for current versions
 
 ### Known Constraints
 
