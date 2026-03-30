@@ -219,7 +219,7 @@ Error: Failed to access registry.redhat.io
 Error: x509: certificate signed by unknown authority
 ```
 
-See [Prerequisites](#prerequisites). Ensure you're disconnected from Red Hat VPN.
+See [Prerequisites](#prerequisites) for VPN and authentication setup.
 
 #### Authentication Failures
 
@@ -228,9 +228,9 @@ error: You must be logged in to the server (Unauthorized)
 unauthorized: access to the requested resource is not authorized
 ```
 
-Verify authentication (see [Prerequisites](#prerequisites) for setup):
-- Cluster: `oc whoami --show-console` (re-login if expired)
-- Registry: `podman login registry.redhat.io` (requires Red Hat subscription)
+Verify authentication (see [Prerequisites](#prerequisites) for authentication commands):
+- Cluster: Run `oc whoami --show-console` to check status (re-login if expired)
+- Registry: Requires Red Hat subscription for registry.redhat.io access
 
 #### Invalid Version Format
 
