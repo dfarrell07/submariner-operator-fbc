@@ -79,7 +79,7 @@ make opm >/dev/null 2>&1 || echo "WARNING: opm not installed - run 'make opm' to
 - System utilities: `csplit`, `timeout`, `find`, `cat`, `tar`, `sort` (GNU coreutils with --version-sort), `tr`,
   `mktemp`, `mkdir`, `chmod`
 - Linting (required for CI): `yamllint`, `shellcheck`, `npm` (provides `npx` for markdown linting via markdownlint-cli2)
-- Development (optional): `go` (required for `make opm` auto-installation to detect platform; not needed if opm already installed)
+- Development (optional): `go` (only needed if opm is not installed and `make opm` needs to build from source)
 
 ## Quick Start
 
@@ -163,9 +163,9 @@ SKIP_BUILD_CATALOGS=true make update-bundle VERSION=0.22.1
 | Target | Description | Usage |
 | --- | --- | --- |
 | `build-image` | Build OCI catalog image | `make build-image` |
-| `run-image` | Build and run catalog image on port 50051 | `make run-image` |
-| `test-image` | Test catalog image | `make test-image` |
-| `stop-image` | Stop catalog image | `make stop-image` |
+| `run-image` | Build and run catalog image on port 50051 (stops existing first) | `make run-image` |
+| `test-image` | Build, run, and test catalog image | `make test-image` |
+| `stop-image` | Stop running catalog image | `make stop-image` |
 
 ### Test Targets
 
