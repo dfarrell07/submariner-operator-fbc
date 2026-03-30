@@ -2,7 +2,7 @@
 
 Automates the FBC deployment and lifecycle management for Submariner across multiple OpenShift versions using GitOps.
 
-**What is FBC?** File-Based Catalog - declarative YAML for distributing Kubernetes operators via OLM with GitOps and multi-version support.
+**What is FBC?** File-Based Catalog is a declarative YAML format for distributing Kubernetes operators via the Operator Lifecycle Manager (OLM), enabling GitOps workflows and multi-version support across OpenShift releases.
 
 ## Prerequisites
 
@@ -71,7 +71,7 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000  
 | `shellcheck` | Lint shell scripts |
 | `mdlint` | Lint markdown files |
 | `yamllint` | Lint YAML files |
-| `lint` | Run all linting (shellcheck + mdlint + yamllint) |
+| `lint` | Run all linting (shell + Markdown + YAML) |
 | `ci` | Full validation: catalogs + linting + tests |
 
 ### Images & Tools
