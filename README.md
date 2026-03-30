@@ -1,6 +1,6 @@
 # Submariner Operator FBC
 
-Manages File-Based Catalogs (FBC) for the Submariner operator across OpenShift Container Platform (OCP) versions 4.14 through 4.21 using GitOps workflows.
+Manages File-Based Catalogs (FBC) for the Submariner operator across multiple OpenShift Container Platform (OCP) versions using GitOps workflows.
 
 > **Audience:** Red Hat employees and partners with Konflux access. Red Hat subscription required for accessing released bundles at registry.redhat.io.
 
@@ -102,7 +102,7 @@ SKIP_BUILD_CATALOGS=true make update-bundle VERSION=<version>
 
 | Target | Description | Usage |
 | --- | --- | --- |
-| `build-catalogs` | Build catalogs for all OCP versions (4-14 through 4-21) | `make build-catalogs` |
+| `build-catalogs` | Build catalogs for all supported OCP versions (see drop-versions.json) | `make build-catalogs` |
 | `validate-catalogs` | Validate catalog structure | `make validate-catalogs` |
 | `fetch-catalog` | Extract production catalog (defaults: OCP_VERSION=4.21, PACKAGE=submariner) | `[OCP_VERSION=<version>] [PACKAGE=<name>] make fetch-catalog` |
 | `extract-image` | Extract container image filesystem | `make extract-image IMAGE=<image> [OUTPUT_DIR=<path>]` |
@@ -137,8 +137,8 @@ SKIP_BUILD_CATALOGS=true make update-bundle VERSION=<version>
 
 | Target | Description | Usage |
 | --- | --- | --- |
-| `opm` | Install `opm` (Operator Package Manager) v1.56.0 | `make opm` |
-| `grpcurl` | Install `grpcurl` v1.9.3 | `make grpcurl` |
+| `opm` | Install `opm` (Operator Package Manager) | `make opm` |
+| `grpcurl` | Install `grpcurl` | `make grpcurl` |
 
 ### Utilities
 
