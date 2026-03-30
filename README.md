@@ -153,8 +153,8 @@ SKIP_BUILD_CATALOGS=true make update-bundle VERSION=<version>
 
 | Target | Description | Usage |
 | --- | --- | --- |
-| `opm` | Install `opm` (Operator Package Manager) | `make opm` |
-| `grpcurl` | Install `grpcurl` | `make grpcurl` |
+| `opm` | Install `opm` v1.56.0 (Operator Package Manager) | `make opm` |
+| `grpcurl` | Install `grpcurl` v1.9.3 (gRPC testing tool) | `make grpcurl` |
 
 ### Utilities
 
