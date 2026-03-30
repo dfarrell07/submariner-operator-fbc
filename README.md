@@ -6,9 +6,11 @@ Automates FBC deployment and lifecycle management for Submariner across multiple
 
 ## Prerequisites
 
-**Auth:** Konflux (`oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`), registry.redhat.io (`podman login`), GitHub (`gh auth login`), Git (`user.name` and `user.email` must be set)
+**Auth:** Konflux (`oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`), registry.redhat.io (`podman login` - requires Red Hat subscription), GitHub (`gh auth login`), Git (set `user.name` and `user.email`)
 
-**Tools:** `oc`, `gh`, `git`, `make`, `podman`, `skopeo`, `bash`, `go`, `opm` v1.56.0 (`make opm`), `curl`, `jq`, `yq`, `grep`, `awk`, `sed`, `csplit`, `timeout`, `find`, `cat`, `tar`, `sort`, `tr`, `mktemp`, `mkdir`, `chmod` • **CI only:** `yamllint`, `shellcheck`, `npm`
+**Tools:** `oc`, `gh`, `git`, `make`, `podman`, `skopeo`, `bash`, `go`, `opm` v1.56.0 (`make opm`), `curl`, `jq`, `yq`, `grep`, `awk`, `sed`, `csplit`, `timeout`, `find`, `cat`, `tar`, `sort`, `tr`, `mktemp`, `mkdir`, `chmod`, `realpath`, `basename`, `printf`
+
+**CI only:** `yamllint`, `shellcheck`, `npm`
 
 **⚠️ VPN:** Disconnect Red Hat VPN before running `make build-catalogs`, `make update-bundle`, or `podman login registry.redhat.io` (VPN blocks registry.redhat.io)
 
@@ -24,13 +26,13 @@ make update-bundle VERSION=0.22.3 REPLACE=0.22.2           # REPLACE
 make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894  # Explicit snapshot
 ```
 
-**After commit:** Review (`git show`), push, create PR, wait for CI (~5-15 min), merge. Post-merge: verify snapshots ([section 5](.agents/workflows/update-catalog.md#5-verify-konflux-snapshots), ~15-30 min).
+**After the script creates a commit:** Review (`git show`), push, create PR, wait for CI (~5-15 min), merge. Post-merge: verify snapshots ([section 5](.agents/workflows/update-catalog.md#5-verify-konflux-snapshots), ~15-30 min).
 
 ## Which Workflow Do I Need?
 
 **Add/update bundles** (most common): [update-catalog.md](.agents/workflows/update-catalog.md) • **New OCP version**: [add-ocp-version.md](.agents/workflows/add-ocp-version.md)
 
-*Note: [update-prod-url.md](.agents/workflows/update-prod-url.md) deprecated (automatic URL conversion handled by `update-bundle`).*
+*Note: [update-prod-url.md](.agents/workflows/update-prod-url.md) is deprecated; automatic URL conversion is now handled by `update-bundle`.*
 
 ## Makefile Targets
 
@@ -56,20 +58,21 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894  # Explicit sna
 | Target | Description |
 | --- | --- |
 | `build-image` | Build catalog image |
-| `test-image` | Build, run, test image |
+| `run-image` | Build and run image on port 50051 |
+| `test-image` | Build, run, and test image |
 | `stop-image` | Stop running image |
 | `extract-image` | Extract image to filesystem (`IMAGE=<img> [OUTPUT_DIR=<dir>]`) |
-| `opm` | Install opm v1.56.0 to ./bin/ |
-| `grpcurl` | Install grpcurl v1.9.3 to ./bin/ |
-| `clean` | Clean artifacts (git restore) |
+| `opm` | Ensure opm v1.56.0 is installed |
+| `grpcurl` | Ensure grpcurl v1.9.3 is installed |
+| `clean` | Clean build/test artifacts and restore from git |
 
 ## Repository Structure
 
 - **Template:** `catalog-template.yaml` (editable) → auto-generates `catalog-4-14/` through `catalog-4-21/` (read-only)
-- **Scripts:** `update-bundle.sh` (workflow), `render-catalog.sh` (builder)
-- **Config:** `drop-versions.json` (OCP mappings), `.tekton/` (pipelines)
+- **Scripts:** `scripts/update-bundle.sh` (workflow), `scripts/render-catalog.sh` (builder)
+- **Config:** `drop-versions.json` (OCP mappings), `.tekton/` (pipelines for 4-16 through 4-21)
 
-**Catalog generation:** `make build-catalogs` filters template per OCP version, renders with `opm alpha render-template`, converts URLs (quay.io → registry.redhat.io), formats YAML. Validate: `make validate-catalogs`
+**Catalog generation:** `make build-catalogs` filters template per OCP version, renders with `opm alpha render-template`, converts URLs (quay.io → registry.redhat.io), and formats YAML. To validate, run `make validate-catalogs`.
 
 ## Troubleshooting
 
@@ -83,6 +86,6 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894  # Explicit sna
 
 - **Version notation**: `0.X.Y` (bundles: `submariner.v0.22.1`), `0-X-SUFFIX` (snapshots: `submariner-0-22-r6894`), `0-X` (Y-stream: `submariner-bundle-0-22`)
 - **Bundle**: Versioned operator package
-- **scenario**: UPDATE (rebuild), ADD (new), REPLACE (skip broken)
+- **Scenario**: UPDATE (rebuild), ADD (new), REPLACE (skip broken)
 - **Mirror**: Image replication (quay.io → cluster registries)
 - **Snapshot**: Konflux build output
