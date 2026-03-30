@@ -4,15 +4,11 @@ GitOps automation for managing Submariner operator catalogs across multiple Open
 
 ## What is This?
 
-**This repository** maintains operator catalogs that make Submariner installable via OpenShift's OLM. It automates:
-- Adding new releases to catalogs
-- Managing multiple OCP versions
-- Building and validating catalog images
-- Converting released bundles to production URLs
+**This repository** automates operator catalog distribution for Submariner across OpenShift versions. It handles release management, multi-version catalog generation, and production URL validation.
 
-**Submariner** is a multi-cluster networking operator that enables direct networking between pods and services across Kubernetes clusters. It provides L3 connectivity using encrypted tunnels and automated service discovery.
+**Submariner** is a multi-cluster networking operator that enables direct pod and service communication across Kubernetes clusters using secure tunnels.
 
-**File-Based Catalog (FBC)** is the declarative YAML format for distributing Kubernetes operators via OLM, using version-controlled files instead of database catalogs.
+**File-Based Catalog (FBC)** is OLM's declarative format for distributing operators using version-controlled YAML files.
 
 ## Key Features
 
@@ -44,13 +40,12 @@ GitOps automation for managing Submariner operator catalogs across multiple Open
 ## Quick Start
 
 ```bash
-# Create branch first (before running update-bundle)
-git checkout -b 0.22.1-stage
+# ⚠️ CRITICAL: Create branch BEFORE running update-bundle
+# The script commits to your CURRENT branch
+git checkout -b 0.22.1-stage  # Format: <version>-stage or <version>-prod
 
 # Run update-bundle (auto-detects UPDATE/ADD/REPLACE scenarios)
-make update-bundle VERSION=0.22.1                          # UPDATE (most common)
-make update-bundle VERSION=0.22.2                          # ADD
-make update-bundle VERSION=0.22.3 REPLACE=0.22.2           # REPLACE
+make update-bundle VERSION=0.22.1                          # Most common
 make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000  # Explicit snapshot
 ```
 
