@@ -63,8 +63,10 @@ export DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}"  # Used by opm for regist
 
 # Verify critical tools are installed
 command -v gh >/dev/null || echo "WARNING: gh (GitHub CLI) not found - required for PR creation"
+command -v yq >/dev/null || echo "WARNING: yq not found - required for YAML processing"
 command -v skopeo >/dev/null || echo "WARNING: skopeo not found - required for registry operations"
 command -v jq >/dev/null || echo "WARNING: jq not found - required for JSON processing"
+make opm >/dev/null 2>&1 || echo "WARNING: opm not installed - run 'make opm' to install v1.56.0"
 ```
 
 **Required Tools:**
@@ -74,9 +76,8 @@ command -v jq >/dev/null || echo "WARNING: jq not found - required for JSON proc
 - Text processing: `curl`, `jq`, `yq`, `grep`, `awk`, `sed`
 - System utilities: `csplit`, `timeout`, `find`, `cat`, `tar`, `sort` (GNU coreutils with --version-sort), `tr`,
   `mktemp`, `mkdir`, `chmod`
-- Linting (required for CI): `yamllint`, `shellcheck`
-- Development (optional): `npm` (provides `npx` for markdown linting via markdownlint-cli2), `go` (required for `make opm`
-  auto-installation to detect platform; not needed if opm already installed)
+- Linting (required for CI): `yamllint`, `shellcheck`, `npm` (provides `npx` for markdown linting via markdownlint-cli2)
+- Development (optional): `go` (required for `make opm` auto-installation to detect platform; not needed if opm already installed)
 
 ## Quick Start
 
@@ -279,7 +280,7 @@ unauthorized: access to the requested resource is not authorized
 
 Verify authentication (see [Prerequisites](#prerequisites) for authentication commands):
 
-- Cluster: Run `oc whoami --show-console` to check status (re-login if expired)
+- Cluster: Run `oc whoami --show-server` to check status (re-login if expired)
 - Registry: Requires Red Hat subscription for registry.redhat.io access
 
 #### Invalid Version Format
