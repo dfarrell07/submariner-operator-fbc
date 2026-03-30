@@ -47,19 +47,19 @@ See [workflow docs](.agents/workflows/) for detailed requirements per scenario.
 Add or update Submariner operator bundles:
 
 ```bash
-# Update existing version with new SHA (most common)
+# UPDATE: Rebuild existing version with new SHA (most common)
 make update-bundle VERSION=0.21.2
 
-# Add next patch version in current Y-stream
-make update-bundle VERSION=0.22.1
+# ADD: Add new version to catalog
+make update-bundle VERSION=0.23.0
 
-# Skip broken version
-make update-bundle VERSION=0.22.2 REPLACE=0.22.1
+# REPLACE: Skip broken version
+make update-bundle VERSION=0.21.2 REPLACE=0.21.1
 ```
 
-**What this does:** Automatically detects your scenario (UPDATE existing SHA, ADD new version, or REPLACE broken version), updates the catalog template, rebuilds catalogs for OCP 4.14-4.21, and creates a signed-off commit.
+**What this does:** Detects your scenario (UPDATE if version exists, ADD if new, REPLACE if skipping broken version), updates the catalog template, converts released bundles to production URLs, rebuilds catalogs for all supported OCP versions, validates with opm, and creates a signed-off commit.
 
-**After running:** Review with `git show`, validate with `make validate-catalogs`, then push and create a PR.
+**After running:** Review with `git show`, then push and create a PR (validation already completed by script).
 
 See [update-catalog.md](.agents/workflows/update-catalog.md) for detailed workflow documentation.
 
@@ -81,7 +81,7 @@ See [update-catalog.md](.agents/workflows/update-catalog.md) for detailed workfl
 
 | Target | Description | Usage |
 | --- | --- | --- |
-| `update-bundle` | Add/update operator bundles with scenario detection | `make update-bundle VERSION=<version>` |
+| `update-bundle` | Add/update operator bundles with scenario detection | `make update-bundle VERSION=<version> [SNAPSHOT=<name>] [REPLACE=<version>]` |
 
 ### Catalog Operations
 
@@ -89,7 +89,7 @@ See [update-catalog.md](.agents/workflows/update-catalog.md) for detailed workfl
 | --- | --- | --- |
 | `build-catalogs` | Build catalogs for all OCP versions (4-14 through 4-21) | `make build-catalogs` |
 | `validate-catalogs` | Validate catalog structure | `make validate-catalogs` |
-| `fetch-catalog` | Extract production catalog | `make fetch-catalog [OCP_VERSION=<version>] [PACKAGE=<name>]` |
+| `fetch-catalog` | Extract production catalog (defaults: OCP_VERSION=4.21, PACKAGE=submariner) | `OCP_VERSION=<version> PACKAGE=<name> make fetch-catalog` |
 | `extract-image` | Extract container image filesystem | `make extract-image IMAGE=<image> [OUTPUT_DIR=<path>]` |
 
 ### Container Image Operations
@@ -171,9 +171,9 @@ submariner-operator-fbc/
 The `make build-catalogs` command:
 
 1. **Filters** `catalog-template.yaml` per OCP version using `drop-versions.json`
-   - Excludes bundles with versions less than or equal to the configured minimum
+   - Excludes bundles with versions older than the configured minimum Y-stream
    - Creates intermediate `catalog-template-4-*.yaml` files
-   - Example: OCP 4.19 with minimum "0.19" excludes all 0.19.x versions, includes only 0.20+
+   - Example: OCP 4.19 with minimum "0.19" excludes versions <0.19 (like 0.18.x), includes 0.19.x and higher
 2. **Renders** templates with `opm alpha render-template` and splits into individual files
    - OCP ≤ 4.16: Standard rendering
    - OCP ≥ 4.17: Adds metadata migration flag for newer OCP compatibility
@@ -281,12 +281,12 @@ No action required - this is expected behavior.
 - **OLM**: Manages operator installation, upgrades, and lifecycle
 - **Bundle**: Versioned operator package with manifests and metadata
 - **Channel**: Upgrade path for bundles (e.g., `stable-0.22`)
-- **skipRange**: OLM metadata allowing direct upgrades (e.g., `>=0.21.0 <0.22.0` lets users skip patch versions)
+- **skipRange**: OLM metadata allowing direct upgrades (e.g., bundle `submariner.v0.21.2` with skipRange `>=0.20.0 <0.21.2` lets users skip patch versions 0.21.0 and 0.21.1)
 
 **Version Notation:**
 
 - `0.X.Y` (semver): Bundle names (e.g., `submariner.v0.22.1`)
-- `0-X-TIMESTAMP` (dashed): Snapshot names (e.g., `submariner-0-22-20260326-143000-000`)
+- `0-X-SUFFIX` (dashed): Snapshot names with 5-character alphanumeric suffix (e.g., `submariner-0-22-r6894`) or full timestamp (e.g., `submariner-0-22-20260326-225632-000`)
 - `0-X` (Y-stream): Minor version identifier used in component names (e.g., `submariner-bundle-0-22` for all 0.22.x releases)
 
 **Konflux & Registry:**
