@@ -58,7 +58,7 @@ Add or update Submariner bundles:
 make update-bundle VERSION=0.21.2
 
 # ADD: Add new version to catalog
-make update-bundle VERSION=0.24.0
+make update-bundle VERSION=0.23.0
 
 # REPLACE: Skip broken version
 make update-bundle VERSION=0.21.2 REPLACE=0.21.0
@@ -66,7 +66,7 @@ make update-bundle VERSION=0.21.2 REPLACE=0.21.0
 
 **What `make update-bundle` does (automatic):**
 
-1. Finds the latest passing Konflux snapshot for the version's Y-stream (or uses `SNAPSHOT=` override)
+1. Finds the latest passing Konflux snapshot for the Y-stream (or uses `SNAPSHOT=` override)
 2. Detects your scenario: UPDATE (version exists), ADD (new version), or REPLACE (skip broken version)
 3. Converts released bundles from quay.io to registry.redhat.io URLs
 4. Updates `catalog-template.yaml` for your scenario (enforces one-unreleased Y-stream constraint; Y-stream = minor version series, see [Glossary](#glossary))
