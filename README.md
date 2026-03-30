@@ -74,7 +74,7 @@ make update-bundle VERSION=0.23.1 REPLACE=0.23.0
 6. Validates `catalog-template.yaml`, catalogs, and opm compliance
 7. Creates signed-off commit with scenario metadata
 
-**Before running:** Create a feature branch: `git checkout -b 22.1-stage` (pattern: `<major>.<minor>-stage` or `-prod`)
+**Before running:** Create a feature branch: `git checkout -b 22.1-stage` (pattern: `<minor>.<patch>-stage` or `-prod`)
 
 **After running:** Review changes (`git show`), push (`git push origin <branch-name>`), and create a PR (`gh pr create`). Local validation complete; CI will verify multi-OCP builds.
 
