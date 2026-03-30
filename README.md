@@ -36,10 +36,9 @@ Manages File-Based Catalogs (FBC) for the Submariner operator across multiple Op
 
 **Environment:**
 
-- **⚠️ VPN Requirement:** Disconnect from Red Hat corporate VPN before running catalog builds or registry operations (VPN blocks
-  registry.redhat.io for security). This affects `make build-catalogs`, `make update-bundle`, and `podman login registry.redhat.io`
+- **⚠️ VPN Requirement:** Disconnect from Red Hat corporate VPN before running catalog builds or registry operations—VPN blocks registry.redhat.io for security. Affects: `make build-catalogs`, `make update-bundle`, `podman login registry.redhat.io`
 
-- Konflux cluster access (required for `update-bundle` workflow to query snapshots; optional for local catalog builds only):
+- **Konflux cluster access** (required for snapshot queries; optional for local-only builds):
 
   ```bash
   oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/
@@ -453,14 +452,12 @@ No action required - this is expected behavior.
 - **OLM**: Operator Lifecycle Manager - Kubernetes component managing operator installation and upgrades
 - **OLM schemas**: FBC uses standardized schema types - `olm.package` (package metadata), `olm.channel` (upgrade path),
   `olm.bundle` (bundle reference), `olm.template.basic` (template with variable substitution)
-- **Mirror/Mirroring**: Container image replication from one registry to another - required for unreleased bundles to make
-  quay.io workspace images accessible to Konflux build clusters (subject to 4KB `.tekton/images-mirror-set.yaml` size limit)
-- **Mirror set**: Configuration file (`.tekton/images-mirror-set.yaml`) mapping quay.io workspace URLs to cluster-accessible
-  locations - limited to 4096 bytes, constraining catalog to one unreleased Y-stream at a time
+- **Mirror/Mirroring**: Container image replication from quay.io workspace to cluster-accessible registries (required for unreleased bundles)
+- **Mirror set**: Configuration file (`.tekton/images-mirror-set.yaml`) mapping workspace URLs to accessible locations; limited to 4096 bytes (constrains catalog to one unreleased Y-stream)
 - **GitOps**: Declarative infrastructure management using Git as the source of truth - changes merged to main are automatically applied
 - **DCO**: Developer Certificate of Origin - sign-off certifying you have rights to submit code (required for all commits via `git commit -s`)
-- **Released bundle**: Bundle published to registry.redhat.io production registry (permanent, doesn't require mirrors)
-- **Unreleased bundle**: Bundle in quay.io workspace registry (temporary, requires mirror entries for cluster access)
+- **Released bundle**: Bundle published to registry.redhat.io production registry (permanent URLs, no mirrors needed)
+- **Unreleased bundle**: Bundle in quay.io workspace registry (temporary URLs, requires mirror entries)
 
 ### Abbreviations
 
