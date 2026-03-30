@@ -55,13 +55,13 @@ Add or update Submariner bundles:
 
 ```bash
 # UPDATE: Rebuild existing version with new SHA (most common)
-make update-bundle VERSION=0.21.2
+make update-bundle VERSION=0.22.1
 
 # ADD: Add new version to catalog
 make update-bundle VERSION=0.23.0
 
 # REPLACE: Skip broken version
-make update-bundle VERSION=0.21.2 REPLACE=0.21.0
+make update-bundle VERSION=0.23.1 REPLACE=0.23.0
 ```
 
 **What `make update-bundle` does (automatic):**
@@ -74,7 +74,7 @@ make update-bundle VERSION=0.21.2 REPLACE=0.21.0
 6. Validates `catalog-template.yaml`, catalogs, and opm compliance
 7. Creates signed-off commit with scenario metadata
 
-**Before running:** Create a feature branch: `git checkout -b 21.2-stage` (pattern: `<major>.<minor>-stage` or `-prod`)
+**Before running:** Create a feature branch: `git checkout -b 22.1-stage` (pattern: `<major>.<minor>-stage` or `-prod`)
 
 **After running:** Review changes (`git show`), push (`git push origin <branch-name>`), and create a PR (`gh pr create`). Local validation complete; CI will verify multi-OCP builds.
 
@@ -155,7 +155,7 @@ SKIP_BUILD_CATALOGS=true make update-bundle VERSION=<version>
 ```text
 submariner-operator-fbc/
 ├── catalog-template.yaml       # Source template (edit this)
-├── catalog-4-14/ ... 4-21/     # Generated catalogs (do not edit; Tekton pipelines for 4-16 through 4-21)
+├── catalog-4-14/ ... 4-21/     # Generated catalogs (do not edit; CI builds via Tekton for 4-16+)
 ├── drop-versions.json          # OCP version filtering config
 ├── catalog.Dockerfile          # OCI catalog image build
 ├── Makefile                    # Build automation
