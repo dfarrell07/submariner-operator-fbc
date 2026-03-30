@@ -67,7 +67,10 @@ Manages File-Based Catalogs (FBC) for the Submariner operator across multiple Op
 oc whoami --show-server                    # Should show Konflux cluster URL
 gh auth status                             # Should show GitHub authentication status
 git config user.name && git config user.email  # Required for DCO sign-offs
-test -n "$(podman login --get-login registry.redhat.io 2>/dev/null)" && echo "Registry: authenticated" || echo "Registry: run 'podman login registry.redhat.io'"
+
+# Check registry authentication (suppress stderr)
+REGISTRY_LOGIN=$(podman login --get-login registry.redhat.io 2>/dev/null)
+[ -n "$REGISTRY_LOGIN" ] && echo "Registry: authenticated" || echo "Registry: run 'podman login registry.redhat.io'"
 
 # Verify environment (opm auto-installation uses these)
 # Note: For persistence across sessions, add to ~/.bashrc or ~/.zshrc
@@ -99,7 +102,10 @@ make update-bundle VERSION=0.22.1
 # ADD: Add new version to catalog
 make update-bundle VERSION=0.22.2
 
-# REPLACE: Skip broken version (if 0.22.2 was broken, release 0.22.3 instead)
+# REPLACE: Skip a broken version using skipRange to jump to the next version
+# Use when a released version (e.g., 0.22.2) failed tests or had critical bugs
+# VERSION is the new version to release; REPLACE is the broken version to skip
+# This allows users to upgrade directly from 0.22.1 to 0.22.3, skipping 0.22.2
 make update-bundle VERSION=0.22.3 REPLACE=0.22.2
 
 # SNAPSHOT: Use explicit snapshot instead of auto-detection
@@ -279,9 +285,15 @@ Compare this against your local catalog build to verify your changes match produ
 
 ## Testing
 
-The test suite validates catalog structure, bundle references, and OCP version filtering (~20s runtime).
+The test suite includes three test categories:
 
-> **Tip:** To skip cluster-dependent tests: `SKIP_AUTH_TESTS=true make test`
+- **Unit tests** (~2s): Fast, isolated tests with no external dependencies
+- **Integration tests** (~4-5s): Realistic scenarios with strategic mocking of external APIs
+- **E2E tests** (~45s): Real Konflux cluster and registry access (requires authentication)
+
+Run `make test` for unit + integration (~20s total, no cluster required) or `make test-e2e` for end-to-end tests.
+
+> **Note:** To skip authentication-required tests in specific scripts: `SKIP_AUTH_TESTS=true make test`
 
 ## Troubleshooting
 
