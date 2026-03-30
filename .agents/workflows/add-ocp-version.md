@@ -157,7 +157,7 @@ Update OCP version references in workflow files:
 
 **[`update-catalog.md`](update-catalog.md):**
 
-- Version loop: Search for `for VERSION in 14 15` and add your new version number to the end of that list
+- Version loop: Search for `for VERSION in 14 15 16 17 18 19 20 21; do` and add your new version number to the end of that list
 
 **[`update-prod-url.md`](update-prod-url.md):**
 
