@@ -33,7 +33,7 @@ GitOps automation for managing Submariner operator catalogs across multiple Open
 
 **Tools:** `oc`, `gh`, `git`, `make`, `podman`, `skopeo`, `bash`, `opm` v1.56.0 (`make opm`)
 
-**Additional tools:** `curl`, `jq`, `yq`, `grep`, `awk`, `sed`, `csplit`, `timeout`, `find`, `cat`, `tar`, `sort`, `tr`, `mktemp`, `mkdir`, `chmod`, `realpath`, `basename`, `printf`, `rm`
+**Additional tools:** `curl`, `jq`, `yq`, and standard POSIX utilities
 
 **CI only:** `yamllint`, `shellcheck`, `npm`
 
@@ -75,7 +75,7 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000  
 
 | Target | Description |
 | --- | --- |
-| `update-bundle` | Add or update bundles (auto-detects scenario); see Quick Start |
+| `update-bundle` | Add or update bundles (auto-detects scenario) |
 | `build-catalogs` | Build catalogs for all OCP versions |
 | `validate-catalogs` | Validate catalog structure with opm |
 | `fetch-catalog` | Extract production catalog from registry.redhat.io (`OCP_VERSION=<ver> PACKAGE=<pkg>`) |
@@ -111,11 +111,11 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000  
 - **Scripts:** `scripts/update-bundle.sh` (workflow automation), `scripts/render-catalog.sh` (catalog builder)
 - **Config:** `drop-versions.json` (OCP version mappings), `.tekton/` (Konflux pipelines for 4-16+)
 
-**Catalog generation:** `make build-catalogs` filters the template per OCP version, renders via `opm alpha render-template`, converts quay.io URLs to registry.redhat.io, and formats output as YAML.
+**Catalog generation:** `make build-catalogs` filters the template per OCP version, renders via `opm alpha render-template`, converts quay.io URLs to registry.redhat.io, and formats YAML.
 
 ## Troubleshooting
 
-**VPN blocks `registry.redhat.io`** → Disconnect Red Hat VPN (see Prerequisites)
+**VPN blocks `registry.redhat.io`** → Disconnect Red Hat VPN
 
 **"No push-event snapshot found"** → Wait for Konflux build (`oc get snapshot $SNAPSHOT -n submariner-tenant`) or use explicit: `make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000`
 
@@ -123,9 +123,9 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000  
 
 **"Invalid version format"** → VERSION must be X.Y.Z format (e.g., 0.22.1, not v0.22.1)
 
-**"Template SHA ≠ catalogs"** → Re-run `make build-catalogs`; verify no manual edits to catalog-4-*
+**"Template SHA ≠ catalogs"** → Re-run `make build-catalogs`
 
-**OPM validation fails** → Check bundle version mismatches, verify image accessible, run `make validate-catalogs` for details
+**OPM validation fails** → Run `make validate-catalogs` for details
 
 ## Glossary
 
