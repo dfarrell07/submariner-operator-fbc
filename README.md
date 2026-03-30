@@ -33,39 +33,41 @@ GitOps automation for managing Submariner operator catalogs across multiple Open
 
 **Tools:** `oc`, `gh`, `git`, `make`, `podman`, `skopeo`, `bash`, `opm` v1.56.0 (`make opm`)
 
-**Additional tools:** `curl`, `jq`, `yq`, `grep`, `awk`, `sed`, `csplit`, `timeout`, `find`, `cat`, `tar`, `sort`, `tr`, `mktemp`, `mkdir`, `chmod`, `realpath`, `basename`, `printf`
+**Additional tools:** `curl`, `jq`, `yq`, `grep`, `awk`, `sed`, `csplit`, `timeout`, `find`, `cat`, `tar`, `sort`, `tr`, `mktemp`, `mkdir`, `chmod`, `realpath`, `basename`, `printf`, `rm`
 
 **CI only:** `yamllint`, `shellcheck`, `npm`
 
 **⚠️ VPN:** Disconnect Red Hat VPN before running `make build-catalogs`, `make update-bundle`, or `podman login registry.redhat.io` (the VPN blocks registry.redhat.io)
 
-**Verify:** `make opm && command -v jq yq podman skopeo >/dev/null && oc whoami && gh auth status && git config user.name`
+**Verify:** `make opm && command -v jq yq podman skopeo >/dev/null && oc whoami && gh auth status && git config user.name && git config user.email`
 
 ## Quick Start
 
 ```bash
-# Scenarios auto-detected: UPDATE (rebuild), ADD (new), REPLACE (skip broken)
+# Create branch first (before running update-bundle)
+git checkout -b 0.22.1-stage
+
+# Run update-bundle (auto-detects UPDATE/ADD/REPLACE scenarios)
 make update-bundle VERSION=0.22.1                          # UPDATE (most common)
 make update-bundle VERSION=0.22.2                          # ADD
 make update-bundle VERSION=0.22.3 REPLACE=0.22.2           # REPLACE
 make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000  # Explicit snapshot
 ```
 
-**After the script creates a commit:**
+**After the script completes** (creates a signed-off commit on your branch):
 
 1. Review: `git show`
-2. Create branch: `git checkout -b 0.22.1-stage` (use version from step above)
-3. Push: `git push origin 0.22.1-stage`
-4. Create PR: `gh pr create --title "Update catalog with bundle v0.22.1" --body "Snapshot: <name>"`
-5. Wait for CI (~5-15 min): `gh pr checks`
-6. Merge: `gh pr merge --squash`
-7. Post-merge: Verify snapshots (see [section 5](.agents/workflows/update-catalog.md#5-verify-konflux-snapshots), ~15-30 min)
+2. Push: `git push origin 0.22.1-stage`
+3. Create PR: `gh pr create --title "Update catalog with bundle v0.22.1" --body "Snapshot: submariner-0-22-20260326-225632-000"`
+4. Wait for CI (~5-15 min): `gh pr checks`
+5. Merge: `gh pr merge --squash`
+6. Post-merge: Verify snapshots (see [section 5](.agents/workflows/update-catalog.md#5-verify-konflux-snapshots), ~15-30 min)
 
 ## Which Workflow Do I Need?
 
 **Submariner bundle released (0.X.Y)?** → [update-catalog.md](.agents/workflows/update-catalog.md)
 
-**Red Hat released new OCP version (4.X)?** → [add-ocp-version.md](.agents/workflows/add-ocp-version.md)
+**Red Hat released new OCP version (4-X)?** → [add-ocp-version.md](.agents/workflows/add-ocp-version.md)
 
 ## Makefile Targets
 
