@@ -6,9 +6,7 @@ Manages File-Based Catalogs (FBC) for the Submariner operator across multiple Op
 
 > **Audience:** Red Hat employees and partners with Konflux access. Red Hat subscription required for accessing released bundles at registry.redhat.io.
 
-**What is FBC?** A modern declarative YAML format for distributing Kubernetes operators via OLM (Operator Lifecycle Manager).
-FBCs define operator bundles (versioned packages), channels (upgrade paths), and metadata as files.
-This enables GitOps workflows (Git-based declarative infrastructure management) and multi-version support, unlike legacy index images.
+**What is FBC?** A modern declarative YAML format for distributing Kubernetes operators via OLM. Unlike legacy index images, FBCs enable GitOps workflows and multi-version support by expressing operator bundles (versioned packages), channels (upgrade paths), and metadata as declarative YAML files.
 
 ## Table of Contents
 
@@ -108,20 +106,20 @@ make update-bundle VERSION=0.22.3 REPLACE=0.22.2
 # SNAPSHOT: Use explicit snapshot instead of auto-detection
 make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894
 
-# TIP: Skip catalog rebuild during template testing (faster iteration)
+# Optional: Skip catalog rebuild during template testing (faster iteration)
 SKIP_BUILD_CATALOGS=true make update-bundle VERSION=0.22.1
 ```
 
 **What `make update-bundle` does (automatic):**
 
-1. Finds the latest passing Konflux snapshot for the Y-stream (or uses `SNAPSHOT=` override)
-2. Detects your scenario: UPDATE (version exists), ADD (new version), or REPLACE (skip broken version)
-3. Converts released bundles from quay.io to registry.redhat.io URLs
-4. Enforces one-unreleased [Y-stream](#glossary) constraint (removes unreleased bundles from other Y-streams)
-5. Updates `catalog-template.yaml` for your scenario with bundle and channel entries
-6. Rebuilds catalogs for all OCP versions and formats YAML
-7. Validates `catalog-template.yaml`, catalogs, and opm compliance
-8. Creates signed-off commit with scenario metadata
+1. **Query** the latest passing Konflux snapshot for the Y-stream (or use `SNAPSHOT=` override)
+2. **Detect** your scenario: UPDATE (version exists), ADD (new version), or REPLACE (skip broken version)
+3. **Convert** released bundles from quay.io to registry.redhat.io URLs
+4. **Enforce** single Y-stream constraint for unreleased bundles (removes unreleased bundles from other Y-streams)
+5. **Update** `catalog-template.yaml` with bundle and channel entries for your scenario
+6. **Rebuild** catalogs for all OCP versions and format YAML
+7. **Validate** `catalog-template.yaml`, catalogs, and opm compliance
+8. **Create** signed-off commit with scenario metadata
 
 **After running:** Review changes (`git show`), push, create PR (`gh pr create`), wait for CI (~5-15 min), then merge.
 
@@ -138,7 +136,7 @@ for VERSION in 14 15 16 17 18 19 20 21; do
 done
 ```
 
-See [update-catalog.md](.agents/workflows/update-catalog.md) for detailed workflow documentation.
+See [update-catalog.md](.agents/workflows/update-catalog.md) for step-by-step workflow instructions.
 
 ## Which Workflow Do I Need?
 
@@ -278,7 +276,7 @@ make fetch-catalog OCP_VERSION=4.21 PACKAGE=submariner
 # Output: submariner-catalog-config-4.21.yaml
 ```
 
-Compare this against your local changes to verify production state.
+Compare this against your local catalog build to verify your changes match production expectations.
 
 ## Testing
 
@@ -405,14 +403,13 @@ yq could not be found, please install it.
 
 #### Mirror File Size Limit (4096 bytes)
 
-The Tekton task result constraint limits `.tekton/images-mirror-set.yaml` to 4096 bytes, restricting catalogs to one unreleased
-Y-stream at a time.
+**What happens:** Only one unreleased Y-stream allowed at a time.
 
-**Why the constraint matters:** Unreleased bundles use temporary quay.io workspace URLs that require mirror entries for
-cluster access. Each Y-stream requires ~9 mirror entries (bundle + 8 component images). Released bundles use
-registry.redhat.io URLs and don't need mirrors.
+**Why:** Unreleased bundles use temporary quay.io workspace URLs that require mirror entries for cluster access. Each Y-stream needs ~9 mirror entries (bundle + 8 component images). Released bundles use registry.redhat.io URLs and don't need mirrors.
 
-**Automatic enforcement:** `make update-bundle` enforces the one-Y-stream limit by:
+**Technical constraint:** Tekton task result limits `.tekton/images-mirror-set.yaml` to 4096 bytes.
+
+**Automatic handling:** `make update-bundle` enforces this by:
 
 - Converting released bundles to registry.redhat.io (removes their mirror entries)
 - Removing unreleased bundles from other Y-stream versions when adding/updating
