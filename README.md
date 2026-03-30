@@ -4,23 +4,23 @@ GitOps automation for managing Submariner operator catalogs across multiple Open
 
 ## What is This?
 
-**Submariner** enables direct networking between pods and services across multiple Kubernetes clusters, both on-premises and in the cloud. It provides L3 connectivity using encrypted tunnels and automated service discovery across clusters.
+**Submariner** enables direct networking between pods and services across multiple Kubernetes clusters. It provides L3 connectivity using encrypted tunnels and automated service discovery.
 
-**This repository** maintains the operator catalogs that make Submariner installable via OpenShift's Operator Lifecycle Manager (OLM). It automates:
-- Adding new Submariner releases to catalogs
+**This repository** maintains operator catalogs that make Submariner installable via OpenShift's OLM. It automates:
+- Adding new releases to catalogs
 - Managing multiple OCP versions
-- Building and validating catalog images for each OCP version
-- Converting released bundles to production registry URLs
+- Building and validating catalog images
+- Converting released bundles to production URLs
 
 **File-Based Catalog (FBC)** is a declarative YAML format for distributing Kubernetes operators via OLM, using version-controlled files instead of database catalogs.
 
 ## Key Features
 
-- **Automated scenario detection**: Detects UPDATE, ADD, or REPLACE scenarios for bundle versions
-- **Multi-version support**: Single template generates catalogs for all supported OCP versions (4-14 through 4-21)
-- **GitOps workflow**: Git-tracked changes with automated CI validation and Konflux builds
-- **Production URL conversion**: Auto-converts pre-release quay.io URLs to production registry.redhat.io
-- **Comprehensive validation**: OPM validation, linting, and integration tests ensure catalog integrity
+- **Automated scenario detection**: Detects UPDATE, ADD, or REPLACE scenarios
+- **Multi-version support**: Single template generates catalogs for OCP 4-14 through 4-21
+- **GitOps workflow**: Git-tracked changes with CI validation and Konflux builds
+- **Production URL conversion**: Auto-converts pre-release quay.io to registry.redhat.io URLs
+- **Comprehensive validation**: OPM validation, linting, and integration tests
 
 ## Prerequisites
 
