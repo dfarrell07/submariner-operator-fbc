@@ -7,7 +7,7 @@
 **Access & Environment:**
 
 - Konflux cluster access: `oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`
-- Off VPN (registry.redhat.io blocks RH VPN)
+- Disconnect from Red Hat VPN (registry.redhat.io blocks RH VPN)
 - Repo root: `cd ~/konflux/submariner-operator-fbc`
 - GitHub repository write permissions (for creating PRs)
 - Release completed in submariner-release-management

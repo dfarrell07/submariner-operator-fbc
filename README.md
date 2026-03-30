@@ -317,6 +317,17 @@ Verify VERSION argument format: `0.22.1` (not `v0.22.1`)
 - Rebuild catalogs: `make build-catalogs validate-catalogs`
 - Check template syntax: `yq eval catalog-template.yaml`
 
+#### Bundle Image Errors
+
+```text
+✗ ERROR: Could not extract SHA from bundle image
+✗ ERROR: Pipeline produced invalid YAML
+```
+
+- Verify bundle image URL format: `registry.redhat.io/path@sha256:<64-hex-chars>`
+- Check for manual edits to `catalog-template.yaml` that may have corrupted YAML structure
+- Re-run with explicit snapshot: `make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-xxxxx`
+
 #### Test Failures (Local Development)
 
 ```text
@@ -409,8 +420,12 @@ No action required - this is expected behavior.
 - **stage/prod**: Branch naming convention for releases - `-stage` indicates pre-release testing, `-prod` indicates production release
 - **sign-off**: Git commit requirement for DCO (Developer Certificate of Origin) - added with `git commit -s` flag
 - **OLM**: Operator Lifecycle Manager - Kubernetes component managing operator installation and upgrades
+- **OLM schemas**: FBC uses standardized schema types - `olm.package` (package metadata), `olm.channel` (upgrade path),
+  `olm.bundle` (bundle reference), `olm.template.basic` (template with variable substitution)
 - **Mirror/Mirroring**: Container image replication from one registry to another - required for unreleased bundles to make
   quay.io workspace images accessible to Konflux build clusters (subject to 4KB `.tekton/images-mirror-set.yaml` size limit)
+- **Mirror set**: Configuration file (`.tekton/images-mirror-set.yaml`) mapping quay.io workspace URLs to cluster-accessible
+  locations - limited to 4096 bytes, constraining catalog to one unreleased Y-stream at a time
 - **GitOps**: Declarative infrastructure management using Git as the source of truth - changes merged to main are automatically applied
 - **DCO**: Developer Certificate of Origin - sign-off certifying you have rights to submit code (required for all commits via `git commit -s`)
 - **Released bundle**: Bundle published to registry.redhat.io production registry (permanent, doesn't require mirrors)
