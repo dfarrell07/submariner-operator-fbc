@@ -307,25 +307,20 @@ Only one unreleased Y-stream allowed due to `.tekton/images-mirror-set.yaml` siz
 
 ### Version Notation
 
-- `0.X.Y` (semver): Bundle names (e.g., `submariner.v0.22.1`)
-- `0-X-SUFFIX` (dashed): Snapshot names with suffix (e.g., `submariner-0-22-r6894` or `submariner-0-22-20260326-225632-000`)
-- `0-X` (Y-stream): Minor version series covering all patch releases (e.g., `submariner-bundle-0-22` for 0.22.0, 0.22.1, 0.22.2)
+- `0.X.Y`: Bundle names (e.g., `submariner.v0.22.1`)
+- `0-X-SUFFIX`: Snapshot names (e.g., `submariner-0-22-r6894`)
+- `0-X` (Y-stream): Minor version series covering all patch releases (e.g., `submariner-bundle-0-22`)
 
 ### Core Concepts
 
 - **Operator**: Kubernetes extension that automates application management
 - **Bundle**: Versioned package containing operator manifests, metadata, and container image references
-- **Channel**: Upgrade path defining which bundle versions can replace each other (e.g., `stable-0.22`)
-- **skipRange**: OLM metadata allowing direct upgrades across versions (e.g., `>=0.16.0 <0.17.6`)
-- **replaces**: OLM metadata specifying which bundle version this version replaces
 - **scenario**: Workflow mode - UPDATE (rebuild existing), ADD (new version), or REPLACE (skip broken version)
-- **broken version**: Bundle that failed tests or contains critical bugs requiring skipRange replacement
+- **broken version**: Bundle that failed tests or contains critical bugs
 - **stage/prod**: Branch naming convention - `-stage` for pre-release, `-prod` for production
-- **sign-off**: Git commit certification added with `git commit -s` (see DCO in glossary)
 - **Registry**: Container image storage - quay.io (unreleased), registry.redhat.io (production)
-- **Push-event snapshot**: Automatic Konflux build triggered by git push to main branch
-- **OLM**: Operator Lifecycle Manager - Kubernetes component managing operator installation and upgrades
-- **Mirror/Mirroring**: Image replication from quay.io to cluster-accessible registries (required for unreleased bundles)
+- **OLM**: Operator Lifecycle Manager - Kubernetes component managing operator installation/upgrades
+- **Mirror/Mirroring**: Image replication from quay.io to cluster registries (required for unreleased bundles)
 - **GitOps**: Git-based infrastructure management where merged changes are automatically applied
 - **DCO**: Developer Certificate of Origin - certifies rights to submit code (required via `git commit -s`)
 - **Released bundle**: Bundle at registry.redhat.io (permanent URLs, no mirrors needed)
@@ -338,32 +333,21 @@ Only one unreleased Y-stream allowed due to `.tekton/images-mirror-set.yaml` siz
 - **PR**: Pull Request (GitHub code review workflow)
 - **SHA**: Secure Hash Algorithm digest uniquely identifying container images
 - **OCI**: Open Container Initiative (container image format standard)
-- **CI**: Continuous Integration (automated testing)
-- **CD**: Continuous Deployment (automated deployment)
 - **CI/CD**: Continuous integration and deployment
 - **VPN**: Virtual Private Network (Red Hat VPN blocks registry.redhat.io)
 - **YAML**: Human-readable data serialization format
-- **JSON**: Data serialization format for structured exchange
 
 ### Tools & Platforms
 
-- **Kubernetes**: Container orchestration platform
-- **OpenShift**: Red Hat's enterprise Kubernetes distribution
-- **GitHub**: Version control platform for Git repositories
-- **gh**: GitHub CLI for creating PRs
-- **oc**: OpenShift CLI for cluster and resource management
 - **opm**: Operator Package Manager for building and validating FBC catalogs
 - **grpcurl**: gRPC testing tool for catalog server endpoints
 - **skopeo**: Container image inspection tool
 - **podman**: Container engine for building and running OCI images
 - **Tekton**: Kubernetes-native CI/CD framework used by Konflux
-- **go**: Programming language used for platform detection (`go env GOOS`, `go env GOARCH`)
-- **npm**: Node.js package manager providing `npx` for markdownlint
 
 ### Konflux & Registry
 
-- **Konflux**: Red Hat's CI/CD platform for building and testing operators (requires Red Hat employee access)
+- **Konflux**: Red Hat's CI/CD platform for building and testing operators (requires Red Hat employee or partner access)
 - **Snapshot**: Konflux build output with component images, metadata, and test status (TestPassed/BuildPLRInProgress/other)
-- **Workspace registry**: Pre-release build namespace (quay.io/redhat-user-workloads/submariner-tenant)
 - **quay.io**: Temporary workspace registry for pre-release bundles
 - **registry.redhat.io**: Production registry for released bundles
