@@ -171,6 +171,10 @@ submariner-operator-fbc/
 ├── drop-versions.json          # OCP version filtering config
 ├── catalog.Dockerfile          # OCI catalog image build
 ├── Makefile                    # Build automation
+├── CLAUDE.md                   # Claude Code project instructions
+├── DCO                         # Developer Certificate of Origin
+├── LICENSE                     # Apache 2.0 license
+├── OWNERS                      # GitHub approvers and reviewers
 ├── .gitignore                  # Git ignore patterns
 ├── .yamllint                   # YAML linting config
 ├── .markdownlint.yml           # Markdown linting config
