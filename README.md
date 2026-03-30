@@ -184,17 +184,24 @@ submariner-operator-fbc/
 ├── .gitignore                  # Git ignore patterns
 ├── .yamllint                   # YAML linting config
 ├── .markdownlint.yml           # Markdown linting config
-├── bin/                        # Downloaded tools (opm on-demand)
+├── bin/                        # Downloaded tools (opm v1.56.0, grpcurl v1.9.3)
 ├── scripts/                    # Bundle automation and rendering
+│   ├── update-bundle.sh        # Main workflow automation script
+│   ├── render-catalog.sh       # Catalog rendering with opm
+│   ├── format-yaml.sh          # YAML formatting utilities
 │   └── lib/                    # Shared functions
 ├── build/
 │   └── build.sh                # Catalog generation orchestrator
-├── .agents/workflows/          # Workflow documentation
-├── .github/workflows/          # CI automation (lint, test, validate)
-├── .tekton/                    # Konflux pipelines (per-OCP-version)
-│   └── images-mirror-set.yaml  # Image mirroring configuration
-└── test/                       # Unit, integration, e2e tests
-    └── lib/                    # Shared test infrastructure
+├── .agents/workflows/          # Workflow documentation (update-catalog.md, add-ocp-version.md, update-prod-url.md)
+├── .github/workflows/          # CI automation (markdownlint, shellcheck, test, validate, yamllint)
+├── .tekton/                    # Konflux pipelines (per-OCP-version for 4-16 through 4-21)
+│   └── images-mirror-set.yaml  # Image mirroring configuration (4KB limit)
+└── test/                       # Test suites with dedicated READMEs
+    ├── unit/                   # Unit tests
+    ├── integration/            # Integration tests
+    ├── e2e/                    # End-to-end workflow tests
+    ├── lib/                    # Shared test infrastructure
+    └── test.sh                 # Test runner
 ```
 
 ## Catalog Generation
