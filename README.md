@@ -2,33 +2,14 @@
 
 Automates deployment and lifecycle management of File-Based Catalogs (FBC) for the Submariner operator across multiple OpenShift versions using GitOps workflows.
 
-> **Key Terms:** FBC = File-Based Catalog, OCP = OpenShift Container Platform, OLM = Operator Lifecycle Manager, YAML = data serialization format, VPN = Virtual Private Network, GitOps = Git-based infrastructure management, CI = Continuous Integration, PR = Pull Request, Konflux = Red Hat CI/CD platform. See [Glossary](#glossary) for full definitions.
-
-> **Audience:** Red Hat employees and partners with Konflux access. Red Hat subscription required for accessing released bundles at registry.redhat.io.
-
 **What is FBC?** Declarative YAML format for distributing Kubernetes operators via OLM, enabling GitOps workflows and multi-version support.
 
 ## Table of Contents
 
-**Getting Started:**
-
 - [Prerequisites](#prerequisites)
 - [Quick Start](#quick-start)
 - [Which Workflow Do I Need?](#which-workflow-do-i-need)
-
-**Reference:**
-
 - [Makefile Targets](#makefile-targets)
-
-**Understanding the Repository:**
-
-- [Repository Structure](#repository-structure)
-- [Catalog Generation](#catalog-generation)
-- [Production Catalog Extraction](#production-catalog-extraction)
-- [Testing](#testing)
-
-**Help:**
-
 - [Troubleshooting](#troubleshooting)
 - [Glossary](#glossary)
 
@@ -64,10 +45,7 @@ Automates deployment and lifecycle management of File-Based Catalogs (FBC) for t
 oc whoami --show-server && gh auth status && git config user.name
 podman login --get-login registry.redhat.io 2>/dev/null || echo "Run: podman login registry.redhat.io"
 
-# Environment
-export DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}"
-
-# Tools (see error messages if missing)
+# Tools
 for tool in gh yq skopeo jq go; do command -v $tool >/dev/null || echo "WARNING: $tool not found"; done
 ./bin/opm version >/dev/null 2>&1 || echo "Run: make opm"
 ```
