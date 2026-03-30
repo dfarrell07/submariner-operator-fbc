@@ -36,9 +36,12 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000  
 **After the script creates a commit:**
 
 1. Review: `git show`
-2. Push and create PR
-3. Wait for CI (~5-15 min) and merge
-4. Post-merge: Verify snapshots (see [section 5](.agents/workflows/update-catalog.md#5-verify-konflux-snapshots), ~15-30 min)
+2. Create branch: `git checkout -b 0.22.1-stage` (use version from step above)
+3. Push: `git push origin 0.22.1-stage`
+4. Create PR: `gh pr create --title "Update catalog with bundle v0.22.1" --body "Snapshot: <name>"`
+5. Wait for CI (~5-15 min): `gh pr checks`
+6. Merge: `gh pr merge --squash`
+7. Post-merge: Verify snapshots (see [section 5](.agents/workflows/update-catalog.md#5-verify-konflux-snapshots), ~15-30 min)
 
 ## Which Workflow Do I Need?
 
@@ -115,7 +118,7 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000  
 - **OCP**: OpenShift Container Platform (versions 4-14 through 4-21; Konflux pipelines for 4-16+)
 - **Version notation**:
   - Bundles: `0.X.Y` format (e.g., `submariner.v0.22.1`)
-  - Snapshots: `0-X-YYYYMMDD-HHMMSS-NNN` format (e.g., `submariner-0-22-20260326-225632-000`)
+  - Snapshots: `submariner-0-X-YYYYMMDD-HHMMSS-NNN` format (e.g., `submariner-0-22-20260326-225632-000`)
   - Y-stream: `0-X` format (e.g., `submariner-bundle-0-22`)
 - **Bundle**: Versioned operator package containing metadata, CRDs, and deployment manifests
 - **Scenario**: UPDATE (rebuild), ADD (new), REPLACE (skip broken)
