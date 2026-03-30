@@ -60,40 +60,23 @@ Automates deployment and lifecycle management of File-Based Catalogs (FBC) for t
 **Verify prerequisites:**
 
 ```bash
-# Verify authentication (see Authentication section above for setup)
-oc whoami --show-server
-gh auth status
-git config user.name && git config user.email
+# Authentication
+oc whoami --show-server && gh auth status && git config user.name
 podman login --get-login registry.redhat.io 2>/dev/null || echo "Run: podman login registry.redhat.io"
 
-# Verify environment
+# Environment
 export DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}"
 
-# Verify critical tools
-command -v gh >/dev/null || echo "WARNING: gh not found"
-command -v yq >/dev/null || echo "WARNING: yq not found"
-command -v skopeo >/dev/null || echo "WARNING: skopeo not found"
-command -v jq >/dev/null || echo "WARNING: jq not found"
-command -v go >/dev/null || echo "WARNING: go not found"
-./bin/opm version >/dev/null 2>&1 && echo "opm v1.56.0 installed" || echo "Run: make opm"
+# Tools (see error messages if missing)
+for tool in gh yq skopeo jq go; do command -v $tool >/dev/null || echo "WARNING: $tool not found"; done
+./bin/opm version >/dev/null 2>&1 || echo "Run: make opm"
 ```
 
 ## Quick Start
 
-**Initial Setup:**
+**Setup:** Verify release completed, cd to repo root, create branch: `git checkout -b 0.22.1-stage`
 
-1. Verify release is completed in submariner-release-management (stage or prod)
-2. Ensure you're in the repository root: `cd ~/konflux/submariner-operator-fbc`
-3. Create a feature branch: `git checkout -b 0.22.1-stage` (pattern: `0.<MINOR>.<PATCH>-stage` or `-prod`)
-
-**Add or update Submariner bundles:**
-
-> **Key concepts:** A [Y-stream](#glossary) (e.g., 0-22) is a minor version series covering all patches (0.22.0, 0.22.1, etc.). A [snapshot](#glossary) is a Konflux build output containing component images and test results.
-
-> **About scenarios:** The script auto-detects your workflow scenario based on catalog state:
-> - **UPDATE** = Version exists, rebuild with new SHA (most common)
-> - **ADD** = New version doesn't exist in catalog
-> - **REPLACE** = Skip a broken version using OLM skipRange
+**Scenarios** (auto-detected): UPDATE (rebuild existing), ADD (new version), REPLACE (skip broken version).
 
 ```bash
 # UPDATE: Rebuild existing version with new SHA (most common)
