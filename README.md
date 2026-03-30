@@ -146,65 +146,41 @@ See [update-catalog.md](.agents/workflows/update-catalog.md) for step-by-step wo
 
 ## Makefile Targets
 
-### Main Workflow
+### Workflows
 
 | Target | Description | Usage |
 | --- | --- | --- |
 | `update-bundle` | Add/update bundles with scenario detection | `make update-bundle VERSION=<version> [SNAPSHOT=...] [REPLACE=...]` |
+| `build-catalogs` | Build catalogs for all OCP versions | `make build-catalogs` |
+| `validate-catalogs` | Validate catalog structure with opm | `make validate-catalogs` |
+| `fetch-catalog` | Extract production catalog | `make fetch-catalog [OCP_VERSION=<version>] [PACKAGE=<package>]` |
 
-**Optional flags:** Skip catalog rebuild for template-only edits during testing:
+**Flags:** `SKIP_BUILD_CATALOGS=true` (skip catalog rebuild), `SKIP_AUTH_TESTS=true` (skip auth tests).
 
-```bash
-SKIP_BUILD_CATALOGS=true make update-bundle VERSION=0.22.1
-```
-
-### Catalog Operations
+### Testing & Quality
 
 | Target | Description | Usage |
 | --- | --- | --- |
-| `build-catalogs` | Build catalogs for all supported OCP versions (see drop-versions.json) | `make build-catalogs` |
-| `validate-catalogs` | Validate catalog structure with opm | `make validate-catalogs` |
-| `fetch-catalog` | Extract production catalog (defaults: OCP_VERSION=4.21, PACKAGE=submariner) | `make fetch-catalog [OCP_VERSION=<version>] [PACKAGE=<package>]` |
-| `extract-image` | Extract container image filesystem contents (defaults to current directory) | `make extract-image IMAGE=<image> [OUTPUT_DIR=<path>]` |
+| `test` | Unit + integration tests (~20s) | `make test` |
+| `test-e2e` | End-to-end tests (~45s, requires cluster) | `make test-e2e` |
+| `shellcheck` | Lint shell scripts | `make shellcheck` |
+| `mdlint` | Lint Markdown | `make mdlint` |
+| `yamllint` | Lint YAML | `make yamllint` |
+| `lint` | Run all linting | `make lint` |
+| `ci` | Validation + linting + tests (no e2e) | `make ci` |
 
-### Container Image Operations
+### Images & Tools
 
 | Target | Description | Usage |
 | --- | --- | --- |
 | `build-image` | Build OCI catalog image | `make build-image` |
-| `run-image` | Build and run catalog image on port 50051 (stops existing first) | `make run-image` |
-| `test-image` | Build, run, and test catalog image | `make test-image` |
-| `stop-image` | Stop running catalog image | `make stop-image` |
-
-### Test Targets
-
-| Target | Description | Usage |
-| --- | --- | --- |
-| `test` | Run unit + integration tests (~20s) | `make test` or `SKIP_AUTH_TESTS=true make test` |
-| `test-e2e` | Run end-to-end tests (~45s, requires cluster) | `make test-e2e` |
-
-### Linting
-
-| Target | Description | Usage |
-| --- | --- | --- |
-| `shellcheck` | Lint shell scripts | `make shellcheck` |
-| `mdlint` | Lint Markdown files | `make mdlint` |
-| `yamllint` | Lint YAML files | `make yamllint` |
-| `lint` | Run all linting | `make lint` |
-| `ci` | Run catalog validation, linting, and tests (skips e2e) | `make ci` |
-
-### Tool Installation
-
-| Target | Description | Usage |
-| --- | --- | --- |
-| `opm` | Install `opm` v1.56.0 (Operator Package Manager) | `make opm` |
-| `grpcurl` | Install `grpcurl` v1.9.3 (gRPC testing tool) | `make grpcurl` |
-
-### Utilities
-
-| Target | Description | Usage |
-| --- | --- | --- |
-| `clean` | Clean build/test artifacts and restore from git | `make clean` |
+| `run-image` | Build and run on port 50051 | `make run-image` |
+| `test-image` | Build, run, and test image | `make test-image` |
+| `stop-image` | Stop running image | `make stop-image` |
+| `extract-image` | Extract image filesystem | `make extract-image IMAGE=<image> [OUTPUT_DIR=<path>]` |
+| `opm` | Install opm v1.56.0 | `make opm` |
+| `grpcurl` | Install grpcurl v1.9.3 | `make grpcurl` |
+| `clean` | Clean artifacts and restore from git | `make clean` |
 
 ## Repository Structure
 
