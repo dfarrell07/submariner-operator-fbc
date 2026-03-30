@@ -67,10 +67,10 @@ Add or update Submariner bundles:
 make update-bundle VERSION=0.22.1
 
 # ADD: Add new version to catalog
-make update-bundle VERSION=0.23.0
+make update-bundle VERSION=0.22.2
 
-# REPLACE: Skip broken version
-make update-bundle VERSION=0.23.1 REPLACE=0.23.0
+# REPLACE: Skip broken version (if 0.22.2 was broken, release 0.22.3 instead)
+make update-bundle VERSION=0.22.3 REPLACE=0.22.2
 ```
 
 **What `make update-bundle` does (automatic):**
@@ -322,7 +322,7 @@ registry.redhat.io URLs and don't need mirrors.
 - Removing unreleased bundles from other Y-stream versions when adding/updating
 
 ```text
-ℹ️  Removing unreleased bundle from Y-stream 0-23: submariner.v0.23.0
+ℹ️  Removing unreleased bundle from Y-stream 0-21: submariner.v0.21.0
 ```
 
 No action required - this is expected behavior.
