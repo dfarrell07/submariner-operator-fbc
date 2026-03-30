@@ -60,7 +60,12 @@ This enables GitOps workflows and multi-version support, unlike legacy index ima
 
 ## Quick Start
 
-Add or update Submariner bundles:
+**Before you start:**
+
+1. Ensure you're in the repository root: `cd ~/konflux/submariner-operator-fbc`
+2. Create a feature branch: `git checkout -b 0.22.1-stage` (pattern: `0.<minor>.<patch>-stage` or `-prod`)
+
+**Add or update Submariner bundles:**
 
 ```bash
 # UPDATE: Rebuild existing version with new SHA (most common)
@@ -83,8 +88,6 @@ make update-bundle VERSION=0.22.3 REPLACE=0.22.2
 5. Rebuilds catalogs for all OCP versions and formats YAML
 6. Validates `catalog-template.yaml`, catalogs, and opm compliance
 7. Creates signed-off commit with scenario metadata
-
-**Before running:** Create a feature branch: `git checkout -b 0.22.1-stage` (pattern: `0.<minor>.<patch>-stage` or `-prod`)
 
 **After running:** Review changes (`git show`), push (`git push origin <branch-name>`), and create a PR (`gh pr create`).
 Local validation complete; CI will verify multi-OCP builds.
