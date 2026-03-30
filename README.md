@@ -37,7 +37,7 @@ Manages File-Based Catalogs (FBC) for the Submariner operator across multiple Op
   ```bash
   oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/
   ```
-- Disconnect from Red Hat VPN before running commands that access registry.redhat.io (catalog builds, validations, image pulls)
+- Disconnect from Red Hat VPN before running commands that access registry.redhat.io (catalog builds, image pulls)
 - Registry authentication:
   ```bash
   podman login registry.redhat.io
@@ -58,7 +58,7 @@ Add or update Submariner bundles:
 make update-bundle VERSION=0.21.2
 
 # ADD: Add new version to catalog
-make update-bundle VERSION=0.23.0
+make update-bundle VERSION=0.24.0
 
 # REPLACE: Skip broken version
 make update-bundle VERSION=0.21.2 REPLACE=0.21.0
@@ -74,7 +74,9 @@ make update-bundle VERSION=0.21.2 REPLACE=0.21.0
 6. Validates `catalog-template.yaml`, catalogs, and opm compliance
 7. Creates signed-off commit with scenario metadata
 
-**After running:** Create a branch, review changes (`git show`), push (`git push origin your-branch-name`), and create a PR (`gh pr create`). Local validation complete; CI will verify multi-OCP builds.
+**Before running:** Create a feature branch: `git checkout -b 21.2-stage` (pattern: `<major>.<minor>-stage` or `-prod`)
+
+**After running:** Review changes (`git show`), push (`git push origin <branch-name>`), and create a PR (`gh pr create`). Local validation complete; CI will verify multi-OCP builds.
 
 See [update-catalog.md](.agents/workflows/update-catalog.md) for detailed workflow documentation.
 
@@ -153,7 +155,7 @@ SKIP_BUILD_CATALOGS=true make update-bundle VERSION=<version>
 ```text
 submariner-operator-fbc/
 ├── catalog-template.yaml       # Source template (edit this)
-├── catalog-4-14/ ... 4-21/     # Generated catalogs (do not edit; Tekton pipelines exist for 4-16+)
+├── catalog-4-14/ ... 4-21/     # Generated catalogs (do not edit; Tekton pipelines for 4-16 through 4-21)
 ├── drop-versions.json          # OCP version filtering config
 ├── catalog.Dockerfile          # OCI catalog image build
 ├── Makefile                    # Build automation
