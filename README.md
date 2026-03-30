@@ -66,10 +66,10 @@ make update-bundle VERSION=0.21.2 REPLACE=0.21.0
 
 **What `make update-bundle` does (automatic):**
 
-1. Finds the latest Konflux snapshot (or uses `SNAPSHOT=` override)
+1. Finds the latest passing Konflux snapshot for the version's Y-stream (or uses `SNAPSHOT=` override)
 2. Detects your scenario: UPDATE (version exists), ADD (new version), or REPLACE (skip broken version)
 3. Converts released bundles from quay.io to registry.redhat.io URLs
-4. Updates `catalog-template.yaml` for your scenario (enforces one-unreleased-Y-stream constraint during update)
+4. Updates `catalog-template.yaml` for your scenario (enforces one-unreleased Y-stream constraint; Y-stream = minor version series, see [Glossary](#glossary))
 5. Rebuilds catalogs for all OCP versions and formats YAML
 6. Validates `catalog-template.yaml`, catalogs, and opm compliance
 7. Creates signed-off commit with scenario metadata
@@ -332,7 +332,10 @@ No action required - this is expected behavior.
 
 **Tools:**
 
+- **gh**: GitHub CLI - command-line tool for creating PRs and managing GitHub workflows
+- **oc**: OpenShift CLI - command-line tool for interacting with Konflux cluster and Kubernetes resources
 - **opm**: Operator Package Manager - CLI for building and validating FBC catalogs
+- **grpcurl**: gRPC testing tool - command-line client for testing catalog server endpoints
 - **skopeo**: Container image inspection and manipulation tool
 - **podman**: Container engine for building and running OCI images
 - **Tekton**: Kubernetes-native CI/CD framework used by Konflux
