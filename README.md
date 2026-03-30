@@ -1,22 +1,22 @@
 # Submariner Operator FBC
 
-GitOps automation for managing Submariner operator catalogs across multiple OpenShift versions.
+Automated catalog distribution for the Submariner multi-cluster networking operator.
 
 ## What is This?
 
-**This repository** automates operator catalog distribution for Submariner across OpenShift versions. It handles release management, multi-version catalog generation, and production URL validation.
+This repository maintains file-based catalogs that make **Submariner** installable via OpenShift's Operator Lifecycle Manager. It automates release updates, multi-version catalog generation, and production URL management across OCP 4-14 through 4-21.
 
-**Submariner** is a multi-cluster networking operator that enables direct pod and service communication across Kubernetes clusters using secure tunnels.
+**Submariner** enables secure networking between pods and services across multiple Kubernetes clusters.
 
-**File-Based Catalog (FBC)** is OLM's declarative format for distributing operators using version-controlled YAML files.
+**File-Based Catalog (FBC)** is OLM's declarative YAML format for distributing operators via version control.
 
 ## Key Features
 
-- **Automated scenario detection**: Detects UPDATE, ADD, or REPLACE scenarios
-- **Multi-version support**: Single template generates catalogs for all supported OCP versions
+- **Scenario detection**: Automatically handles UPDATE, ADD, and REPLACE workflows
+- **Multi-version support**: Single template maintains 8 OCP catalogs (4-14 through 4-21)
 - **GitOps workflow**: Git-tracked changes with CI validation and Konflux builds
-- **Production URL conversion**: Auto-converts pre-release quay.io to registry.redhat.io URLs
-- **Comprehensive validation**: OPM validation, linting, and integration tests
+- **Production URL conversion**: Converts pre-release quay.io URLs to registry.redhat.io
+- **Comprehensive validation**: OPM, linting, and integration tests
 
 ## Prerequisites
 
