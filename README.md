@@ -240,7 +240,7 @@ Validate with `make validate-catalogs`.
 
 ## Production Catalog Extraction
 
-Download Red Hat's currently deployed production catalog for comparison or debugging:
+To compare your changes against what's currently deployed or debug production issues, download Red Hat's deployed catalog:
 
 ```bash
 make fetch-catalog OCP_VERSION=4.21 PACKAGE=submariner
@@ -256,6 +256,8 @@ The test suite validates catalog structure, bundle references, and OCP version f
 > **Tip:** To skip cluster-dependent tests: `SKIP_AUTH_TESTS=true make test`
 
 ## Troubleshooting
+
+If you encounter issues while building catalogs or running workflows, consult this section for solutions to common errors.
 
 ### Common Errors
 
