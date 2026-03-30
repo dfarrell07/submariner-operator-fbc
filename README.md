@@ -339,11 +339,17 @@ No action required - this is expected behavior.
 **Core Concepts:**
 
 - **Operator**: Kubernetes extension that automates application management
-- **Bundle**: Versioned package containing operator manifests, CRDs, and metadata
+- **Manifests**: YAML files defining Kubernetes resources (deployments, services, roles, etc.) packaged in operator bundles
+- **CRDs**: Custom Resource Definitions - Kubernetes API extensions that define new resource types for operators to manage
+- **CSV**: ClusterServiceVersion - OLM metadata file describing an operator version, its requirements, and installation details
+- **Bundle**: Versioned package containing operator manifests, CRDs, CSV, and metadata
+- **Component images**: Container images that make up an operator deployment (e.g., operator image, webhook image, agent images)
 - **Channel**: Upgrade path defining which bundle versions can replace each other (e.g., `stable-0.22`)
 - **skipRange**: OLM metadata allowing direct upgrades across multiple versions (e.g., `>=0.16.0 <0.17.6` allows upgrading from
   any 0.16.x directly to 0.17.6)
 - **OLM**: Operator Lifecycle Manager - Kubernetes component managing operator installation and upgrades
+- **Mirror/Mirroring**: Container image replication from one registry to another - required for unreleased bundles to make
+  quay.io workspace images accessible to Konflux build clusters (subject to 4KB `.tekton/images-mirror-set.yaml` size limit)
 - **GitOps**: Declarative infrastructure management using Git as the source of truth - changes merged to main are automatically applied
 - **DCO**: Developer Certificate of Origin - sign-off certifying you have rights to submit code (required for all commits via `git commit -s`)
 - **Released bundle**: Bundle published to registry.redhat.io production registry (permanent, doesn't require mirrors)
@@ -371,5 +377,6 @@ No action required - this is expected behavior.
 
 - **Konflux**: Red Hat's internal CI/CD platform for building and testing operators (requires Red Hat employee access)
 - **Snapshot**: Konflux build output containing one or more component images with metadata and test results
+- **Workspace registry**: Container registry namespace for pre-release builds (quay.io/redhat-user-workloads/submariner-tenant)
 - **quay.io**: Temporary workspace registry (pre-release bundles)
 - **registry.redhat.io**: Production registry (released bundles)
