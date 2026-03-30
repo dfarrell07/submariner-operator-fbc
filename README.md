@@ -261,12 +261,16 @@ Verify VERSION argument format: `0.22.1` (not `v0.22.1`)
 
 ```text
 ✗ ERROR: No push-event snapshot found for version X-Y
+✗ ERROR: Snapshot <snapshot-name> not found
+✗ ERROR: Bundle component <component-name> not found in snapshot
 ✗ ERROR: Snapshot has no test status (may still be building)
 ✗ ERROR: Snapshot has tests that are not TestPassed
 ```
 
 - Wait for Konflux build to complete
 - Check snapshot status: `oc get snapshot $SNAPSHOT -n submariner-tenant -o yaml`
+- Verify snapshot name is correct (must match Y-stream: `submariner-0-<minor>-<suffix>`)
+- Verify bundle component exists for the version (e.g., `submariner-bundle-0-22` for v0.22.x)
 - Use explicit snapshot: `make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894`
 
 #### Validation Failures
