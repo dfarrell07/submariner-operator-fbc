@@ -6,13 +6,13 @@ GitOps automation for managing Submariner operator catalogs across multiple Open
 
 **Submariner** enables direct networking between pods and services across multiple Kubernetes clusters, both on-premises and in the cloud. It provides L3 connectivity using encrypted tunnels and automated service discovery across clusters.
 
-**This repository** maintains the operator catalogs that make Submariner installable via OpenShift's Operator Lifecycle Manager (OLM). It automates the process of:
-- Adding new Submariner releases to the catalog
-- Managing multiple OCP versions (currently 4-14 through 4-21)
+**This repository** maintains the operator catalogs that make Submariner installable via OpenShift's Operator Lifecycle Manager (OLM). It automates:
+- Adding new Submariner releases to catalogs
+- Managing multiple OCP versions
 - Building and validating catalog images for each OCP version
-- Ensuring released bundles use production registry URLs
+- Converting released bundles to production registry URLs
 
-**File-Based Catalog (FBC)** is a declarative YAML format for distributing Kubernetes operators via OLM. Instead of maintaining separate catalog databases, FBC uses version-controlled YAML files that define which operator versions are available for each OCP release.
+**File-Based Catalog (FBC)** is a declarative YAML format for distributing Kubernetes operators via OLM, using version-controlled files instead of database catalogs.
 
 ## Key Features
 
@@ -129,16 +129,19 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000  
 
 ## Glossary
 
+- **Bundle**: Versioned operator package containing metadata, CRDs, and deployment manifests
+- **Channel**: OLM upgrade path defining bundle sequence (e.g., `stable-0.22`)
 - **FBC (File-Based Catalog)**: Declarative YAML format for distributing Kubernetes operators via OLM
-- **OLM (Operator Lifecycle Manager)**: Kubernetes component managing operator installation and upgrades
 - **GitOps**: Deployment approach using Git as single source of truth for declarative infrastructure
 - **Konflux**: Red Hat's CI/CD build platform for containerized applications
+- **Mirror**: Image mirror configuration allowing unreleased quay.io workspace images to be accessed via registry.redhat.io during testing (ImageDigestMirrorSet)
 - **OCP**: OpenShift Container Platform (versions 4-14 through 4-21; Konflux pipelines for 4-16+)
+- **OLM (Operator Lifecycle Manager)**: Kubernetes component managing operator installation and upgrades
+- **OPM (Operator Package Manager)**: CLI tool for building and validating OLM catalogs (v1.56.0)
+- **Scenario**: UPDATE (rebuild with new SHA), ADD (new version), REPLACE (skip broken version)
+- **Snapshot**: Konflux build output artifact containing component images
+- **Template**: Source file (`catalog-template.yaml`) that generates all OCP-specific catalogs
 - **Version notation**:
   - Bundles: `0.X.Y` format (e.g., `submariner.v0.22.1`)
   - Snapshots: `submariner-0-X-YYYYMMDD-HHMMSS-NNN` format (e.g., `submariner-0-22-20260326-225632-000`)
-  - Y-stream: `0-X` format (e.g., `submariner-bundle-0-22`)
-- **Bundle**: Versioned operator package containing metadata, CRDs, and deployment manifests
-- **Scenario**: UPDATE (rebuild), ADD (new), REPLACE (skip broken)
-- **Mirror**: Image mirror configuration allowing unreleased quay.io workspace images to be accessed via registry.redhat.io during testing (ImageDigestMirrorSet)
-- **Snapshot**: Konflux build output artifact containing component images
+  - Y-stream: `0-X` format representing minor version family (e.g., `0-22` for all v0.22.x releases)
