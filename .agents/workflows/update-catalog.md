@@ -30,9 +30,9 @@ For most use cases, use the automated script:
 
 ```bash
 make update-bundle VERSION=0.22.1                          # UPDATE: rebuild with new SHA (most common)
-make update-bundle VERSION=0.22.0                          # ADD: new Y-stream version
-make update-bundle VERSION=0.22.1 REPLACE=0.22.0           # REPLACE: skip broken version
-make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-xxxxx  # SNAPSHOT: explicit build
+make update-bundle VERSION=0.22.2                          # ADD: new version
+make update-bundle VERSION=0.22.3 REPLACE=0.22.2           # REPLACE: skip broken 0.22.2, release 0.22.3
+make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894  # SNAPSHOT: explicit build
 ```
 
 **What the script does automatically:**

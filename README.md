@@ -2,6 +2,8 @@
 
 Manages File-Based Catalogs (FBC) for the Submariner operator across multiple OpenShift Container Platform (OCP) versions using GitOps workflows.
 
+> **Key Terms:** FBC = File-Based Catalog, OCP = OpenShift Container Platform, OLM = Operator Lifecycle Manager, YAML = data serialization format, VPN = Virtual Private Network. See [Glossary](#glossary) for full definitions.
+
 > **Audience:** Red Hat employees and partners with Konflux access. Red Hat subscription required for accessing released bundles at registry.redhat.io.
 
 **What is FBC?** A modern declarative YAML format for distributing Kubernetes operators via OLM (Operator Lifecycle Manager).
@@ -456,6 +458,7 @@ No action required - this is expected behavior.
 
 - **FBC**: File-Based Catalog (YAML format for operator distribution)
 - **OCP**: OpenShift Container Platform
+- **PR**: Pull Request - GitHub code review and merge workflow
 - **SHA**: Secure Hash Algorithm digest uniquely identifying container images
 - **OCI**: Open Container Initiative - standard for container image formats
 - **CI/CD**: Continuous Integration/Continuous Deployment
