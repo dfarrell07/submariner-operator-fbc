@@ -39,7 +39,7 @@ GitOps automation for managing Submariner operator catalogs across multiple Open
 
 **⚠️ VPN:** Disconnect Red Hat VPN before running `make build-catalogs`, `make update-bundle`, or `podman login registry.redhat.io` (the VPN blocks registry.redhat.io)
 
-**Verify:** `make opm && command -v jq yq podman skopeo >/dev/null && oc whoami && gh auth status && git config user.name && git config user.email`
+**Verify:** `make opm && command -v bash jq yq podman skopeo >/dev/null && oc whoami && gh auth status && git config user.name && git config user.email`
 
 ## Quick Start
 
@@ -126,6 +126,10 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000  
 **"Template SHA ≠ catalogs"** → Re-run `make build-catalogs`
 
 **OPM validation fails** → Run `make validate-catalogs` for details
+
+**Not logged into cluster** → Run `oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`
+
+**Snapshot tests failed** → Wait for tests to pass or check status: `oc get snapshot $SNAPSHOT -n submariner-tenant -o jsonpath='{.metadata.annotations["test.appstudio.openshift.io/status"]}'`
 
 ## Glossary
 
