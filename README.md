@@ -1,8 +1,8 @@
 # Submariner Operator FBC
 
-This repository manages File-Based Catalogs (FBC) for the Submariner operator across OpenShift Container Platform (OCP) versions 4.14 through 4.21 using GitOps workflows.
+Manages File-Based Catalogs (FBC) for the Submariner operator across OpenShift Container Platform (OCP) versions 4.14 through 4.21 using GitOps workflows.
 
-**What is FBC?** Modern declarative YAML format for distributing Kubernetes operators via OLM (Operator Lifecycle Manager). FBCs define operator bundles (versioned packages), channels (upgrade paths), and metadata as files, enabling GitOps workflows and multi-version support unlike legacy index images.
+**What is FBC?** A modern declarative YAML format for distributing Kubernetes operators via OLM (Operator Lifecycle Manager). FBCs define operator bundles (versioned packages), channels (upgrade paths), and metadata as files. This enables GitOps workflows and multi-version support, unlike legacy index images.
 
 ## Table of Contents
 
@@ -31,9 +31,15 @@ This repository manages File-Based Catalogs (FBC) for the Submariner operator ac
 ## Prerequisites
 
 **Environment:**
-- Konflux cluster access: `oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`
-- Disconnect from Red Hat VPN (registry.redhat.io blocks corporate VPN)
-- Registry authentication: `podman login registry.redhat.io`
+- Konflux cluster access:
+  ```bash
+  oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/
+  ```
+- Disconnect from Red Hat VPN before catalog operations (registry.redhat.io blocks corporate VPN connections)
+- Registry authentication:
+  ```bash
+  podman login registry.redhat.io
+  ```
 
 **Required Tools:**
 - Core: `oc`, `gh`, `git`, `make`, `podman`, `skopeo`
@@ -65,13 +71,10 @@ See [update-catalog.md](.agents/workflows/update-catalog.md) for detailed workfl
 
 ## Which Workflow Do I Need?
 
-**Choose based on your task:**
+**Common tasks:**
 
-1. **Adding or updating Submariner bundles** (most common)
-   Use [update-catalog.md](.agents/workflows/update-catalog.md)
-
-2. **Adding support for new OCP version**
-   Use [add-ocp-version.md](.agents/workflows/add-ocp-version.md)
+- **Adding or updating Submariner bundles** (most common): [update-catalog.md](.agents/workflows/update-catalog.md)
+- **Adding support for new OCP version**: [add-ocp-version.md](.agents/workflows/add-ocp-version.md)
 
 > **Note:** The manual URL sync workflow ([update-prod-url.md](.agents/workflows/update-prod-url.md)) is deprecated. The `update-bundle` script handles this automatically.
 
@@ -140,30 +143,20 @@ submariner-operator-fbc/
 ├── drop-versions.json          # OCP version filtering config
 ├── catalog.Dockerfile          # OCI catalog image build
 ├── Makefile                    # Build automation
-├── bin/                        # Downloaded tools (opm, grpcurl)
-├── scripts/
-│   ├── update-bundle.sh        # Bundle automation
-│   ├── generate-catalog-template.sh
-│   ├── render-catalog.sh
-│   ├── format-yaml.sh
-│   ├── fetch-catalog-containerized.sh
-│   ├── image-extract.sh
-│   ├── reset-test-environment.sh
-│   └── lib/
-│       ├── catalog-functions.sh   # FBC functions
-│       └── test-helpers.sh        # Test helpers
+├── .gitignore                  # Git ignore patterns
+├── .yamllint                   # YAML linting config
+├── .markdownlint.yml           # Markdown linting config
+├── bin/                        # Downloaded tools (opm on-demand)
+├── scripts/                    # Bundle automation and rendering
+│   └── lib/                    # Shared functions
 ├── build/
-│   └── build.sh                # Catalog generation
+│   └── build.sh                # Catalog generation orchestrator
 ├── .agents/workflows/          # Workflow documentation
-├── .tekton/                    # CI/CD pipeline definitions
-└── test/
-    ├── unit/                   # Unit tests
-    ├── integration/            # Integration tests
-    ├── scripts/                # Build validation tests
-    ├── e2e/                    # End-to-end tests
-    ├── fixtures/               # Test data
-    ├── lib/                    # Shared test infrastructure
-    └── test.sh                 # Test orchestrator
+├── .github/workflows/          # CI automation (lint, test, validate)
+├── .tekton/                    # Konflux pipelines (per-OCP-version)
+│   └── images-mirror-set.yaml  # Image mirroring configuration
+└── test/                       # Unit, integration, e2e tests
+    └── lib/                    # Shared test infrastructure
 ```
 
 ## Catalog Generation
@@ -233,7 +226,7 @@ Error: opm validate fails
 Error: Bundle submariner.vX.Y.Z not found in channel
 ```
 
-- Verify version format: `0.22.1` (not `v0.22.1`)
+- Verify VERSION argument format in make commands: `0.22.1` (not `v0.22.1`)
 - Check bundle exists in snapshot: `oc get snapshot $SNAPSHOT -n submariner-tenant -o yaml`
 - Rebuild catalogs: `make build-catalogs validate-catalogs`
 
@@ -261,12 +254,14 @@ Error: Catalog-4-XX validation failed
 
 #### Mirror File Size Limit (4096 bytes)
 
-The `.tekton/images-mirror-set.yaml` file is limited to 4096 bytes (Tekton task result constraint), restricting catalogs to one unreleased Y-stream at a time.
+The Tekton task result constraint limits `.tekton/images-mirror-set.yaml` to 4096 bytes, restricting catalogs to one unreleased Y-stream at a time.
 
-`make update-bundle` automatically handles this by:
+**Why the constraint matters:** Unreleased bundles use temporary quay.io workspace URLs that require mirror entries for cluster access. Each Y-stream requires ~9 mirror entries (bundle + 8 component images). Released bundles use registry.redhat.io URLs and don't need mirrors.
 
-- Converting released bundles to registry.redhat.io (no mirrors needed)
-- Removing unreleased bundles from other Y-streams with a warning
+**Automatic enforcement:** `make update-bundle` enforces this by:
+
+- Converting released bundles to registry.redhat.io (removes their mirror entries)
+- Removing unreleased bundles from other Y-streams when adding/updating
 
 ```text
 ℹ️  Removing unreleased bundle from Y-stream 0-23: submariner.v0.23.0
@@ -287,11 +282,16 @@ No action required - this is expected behavior.
 
 - `0.X.Y` (semver): Bundle names (e.g., `submariner.v0.22.1`)
 - `0-X-SUFFIX` (dashed): Snapshot names with 5-character alphanumeric suffix (e.g., `submariner-0-22-r6894`) or full timestamp (e.g., `submariner-0-22-20260326-225632-000`)
-- `0-X` (Y-stream): Minor version identifier used in component names (e.g., `submariner-bundle-0-22` for all 0.22.x releases)
+- `0-X` (Y-stream): Minor version identifier (the Y in X.Y.Z semver) used in component names (e.g., `submariner-bundle-0-22` for all 0.22.x releases)
+
+**Additional Terms:**
+
+- **FBC**: File-Based Catalog (YAML format for operator distribution)
+- **OCP**: OpenShift Container Platform
 
 **Konflux & Registry:**
 
-- **Konflux**: Red Hat CI/CD platform for operator builds
+- **Konflux**: Red Hat's internal CI/CD platform for building and testing operators (requires Red Hat employee access)
 - **Snapshot**: Konflux build output containing bundle image
-- **quay.io**: Temporary workspace registry (pre-release)
+- **quay.io**: Temporary workspace registry (pre-release bundles)
 - **registry.redhat.io**: Production registry (released bundles)
