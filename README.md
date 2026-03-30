@@ -44,11 +44,23 @@ This enables GitOps workflows and multi-version support, unlike legacy index ima
 
 - Disconnect from Red Hat VPN before running commands that access registry.redhat.io (the corporate VPN blocks this registry
   for security; required for catalog builds and image pulls)
-- Registry authentication:
+- Registry authentication (requires Red Hat subscription):
 
   ```bash
   podman login registry.redhat.io
   ```
+
+**Verify prerequisites:**
+
+```bash
+# Verify authentication
+oc whoami --show-server                    # Should show Konflux cluster URL
+git config user.name && git config user.email  # Required for DCO sign-offs
+podman login --check-validity registry.redhat.io || podman login registry.redhat.io
+
+# Verify environment (opm auto-installation uses these)
+export DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}"  # Used by opm for registry auth
+```
 
 **Required Tools:**
 
@@ -58,7 +70,8 @@ This enables GitOps workflows and multi-version support, unlike legacy index ima
 - System utilities: `csplit`, `timeout`, `find`, `cat`, `tar`, `sort` (GNU coreutils with --version-sort), `tr`,
   `mktemp`, `mkdir`, `chmod`
 - Linting (required for CI): `yamllint`, `shellcheck`
-- Development (optional): `npm` (provides `npx` for markdown linting via markdownlint-cli2), `go` (only for Makefile introspection)
+- Development (optional): `npm` (provides `npx` for markdown linting via markdownlint-cli2), `go` (required for `make opm`
+  auto-installation to detect platform; not needed if opm already installed)
 
 ## Quick Start
 
