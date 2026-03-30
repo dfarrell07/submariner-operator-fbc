@@ -57,7 +57,7 @@ This enables GitOps workflows (Git-based declarative infrastructure management) 
 oc whoami --show-server                    # Should show Konflux cluster URL
 gh auth status                             # Should show GitHub authentication status
 git config user.name && git config user.email  # Required for DCO sign-offs
-podman login --get-login registry.redhat.io >/dev/null 2>&1 && echo "Registry: authenticated" || echo "Registry: run 'podman login registry.redhat.io'"
+test -n "$(podman login --get-login registry.redhat.io 2>/dev/null)" && echo "Registry: authenticated" || echo "Registry: run 'podman login registry.redhat.io'"
 
 # Verify environment (opm auto-installation uses these)
 # Note: For persistence across sessions, add to ~/.bashrc or ~/.zshrc
@@ -68,7 +68,7 @@ command -v gh >/dev/null || echo "WARNING: gh (GitHub CLI) not found - required 
 command -v yq >/dev/null || echo "WARNING: yq not found - required for YAML processing"
 command -v skopeo >/dev/null || echo "WARNING: skopeo not found - required for registry operations"
 command -v jq >/dev/null || echo "WARNING: jq not found - required for JSON processing"
-make opm >/dev/null 2>&1 || echo "WARNING: opm not installed - run 'make opm' to install v1.56.0"
+command -v opm >/dev/null || echo "WARNING: opm not found - run 'make opm' to install v1.56.0"
 ```
 
 **Required Tools:**
@@ -171,7 +171,7 @@ SKIP_BUILD_CATALOGS=true make update-bundle VERSION=0.22.1
 
 | Target | Description | Usage |
 | --- | --- | --- |
-| `test` | Run unit + integration tests (~90s) | `make test` |
+| `test` | Run unit + integration tests (~90s) | `make test` or `SKIP_AUTH_TESTS=true make test` |
 | `test-e2e` | Run end-to-end tests (~45s, requires cluster) | `make test-e2e` |
 
 ### Linting
@@ -432,8 +432,12 @@ No action required - this is expected behavior.
 - **replaces**: OLM metadata field specifying which bundle version this version replaces in the upgrade path
 - **scenario**: Workflow detection mode for bundle operations - UPDATE (rebuild existing version), ADD (add new version),
   or REPLACE (skip broken version and release next version)
+- **broken version**: Bundle that failed Konflux tests or contains critical bugs, requiring skipRange replacement with next version
 - **stage/prod**: Branch naming convention for releases - `-stage` indicates pre-release testing, `-prod` indicates production release
 - **sign-off**: Git commit requirement for DCO (Developer Certificate of Origin) - added with `git commit -s` flag
+- **Container image**: OCI-compliant package containing application binaries, libraries, and metadata - referenced by SHA digest in bundles
+- **Registry**: Container image storage service - quay.io for unreleased, registry.redhat.io for production bundles
+- **Push-event snapshot**: Konflux build triggered by git push to main branch - used for automatic catalog updates
 - **OLM**: Operator Lifecycle Manager - Kubernetes component managing operator installation and upgrades
 - **OLM schemas**: FBC uses standardized schema types - `olm.package` (package metadata), `olm.channel` (upgrade path),
   `olm.bundle` (bundle reference), `olm.template.basic` (template with variable substitution)
@@ -454,6 +458,7 @@ No action required - this is expected behavior.
 - **OCI**: Open Container Initiative - standard for container image formats
 - **CI/CD**: Continuous Integration/Continuous Deployment
 - **VPN**: Virtual Private Network - Red Hat corporate VPN blocks registry.redhat.io access for security
+- **YAML**: YAML Ain't Markup Language - human-readable data serialization format used for FBC catalogs and manifests
 
 ### Tools
 
