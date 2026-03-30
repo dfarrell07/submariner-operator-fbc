@@ -265,10 +265,27 @@ No action required - this is expected behavior.
 - `0-X-SUFFIX` (dashed): snapshot names with 5-character alphanumeric suffix (e.g., `submariner-0-22-r6894`) or full timestamp (e.g., `submariner-0-22-20260326-225632-000`)
 - `0-X` (Y-stream): Minor version identifier (the Y in X.Y.Z semver) used in component names (e.g., `submariner-bundle-0-22` for all 0.22.x releases)
 
-**Additional Terms:**
+**Core Concepts:**
+
+- **Operator**: Kubernetes extension that automates application management
+- **Bundle**: Versioned package containing operator manifests, CRDs, and metadata
+- **Channel**: Upgrade path defining which bundle versions can replace each other (e.g., `stable-0.22`)
+- **OLM**: Operator Lifecycle Manager - Kubernetes component managing operator installation and upgrades
+
+**Abbreviations:**
 
 - **FBC**: File-Based Catalog (YAML format for operator distribution)
 - **OCP**: OpenShift Container Platform
+- **SHA**: Secure Hash Algorithm digest uniquely identifying container images
+- **OCI**: Open Container Initiative - standard for container image formats
+- **CI/CD**: Continuous Integration/Continuous Deployment
+
+**Tools:**
+
+- **opm**: Operator Package Manager - CLI for building and validating FBC catalogs
+- **skopeo**: Container image inspection and manipulation tool
+- **podman**: Container engine for building and running OCI images
+- **Tekton**: Kubernetes-native CI/CD framework used by Konflux
 
 **Konflux & Registry:**
 
