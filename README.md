@@ -270,7 +270,7 @@ ERROR: Cannot access registry.redhat.io via skopeo
 ```
 
 - Install missing tools (see [Prerequisites](#prerequisites))
-- Skip authentication-required tests: `SKIP_AUTH_TESTS=true make test`
+- Skip authentication-required tests (see [Testing](#testing) section tip)
 
 #### REPLACE Scenario Errors
 
