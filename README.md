@@ -97,6 +97,9 @@ make update-bundle VERSION=0.22.2
 
 # REPLACE: Skip broken version (if 0.22.2 was broken, release 0.22.3 instead)
 make update-bundle VERSION=0.22.3 REPLACE=0.22.2
+
+# TIP: Skip catalog rebuild during template testing (faster iteration)
+SKIP_BUILD_CATALOGS=true make update-bundle VERSION=0.22.1
 ```
 
 **What `make update-bundle` does (automatic):**
@@ -143,9 +146,9 @@ SKIP_BUILD_CATALOGS=true make update-bundle VERSION=<version>
 | Target | Description | Usage |
 | --- | --- | --- |
 | `build-catalogs` | Build catalogs for all supported OCP versions (see drop-versions.json) | `make build-catalogs` |
-| `validate-catalogs` | Validate catalog structure | `make validate-catalogs` |
+| `validate-catalogs` | Validate catalog structure with opm | `make validate-catalogs` |
 | `fetch-catalog` | Extract production catalog (defaults: OCP_VERSION=4.21, PACKAGE=submariner) | `make fetch-catalog OCP_VERSION=<version> PACKAGE=<package>` |
-| `extract-image` | Extract container image filesystem | `make extract-image IMAGE=<image> [OUTPUT_DIR=<path>]` |
+| `extract-image` | Extract container image filesystem contents | `make extract-image IMAGE=<image> [OUTPUT_DIR=<path>]` |
 
 ### Container Image Operations
 
