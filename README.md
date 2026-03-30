@@ -141,7 +141,7 @@ See [update-catalog.md](.agents/workflows/update-catalog.md) for step-by-step wo
 
 | Target | Description | Usage |
 | --- | --- | --- |
-| `test` | Unit + integration tests (~20s) | `make test` |
+| `test` | Unit + integration tests (~90s) | `make test` |
 | `test-e2e` | End-to-end tests (~45s, requires cluster) | `make test-e2e` |
 | `shellcheck` | Lint shell scripts | `make shellcheck` |
 | `mdlint` | Lint Markdown | `make mdlint` |
@@ -216,7 +216,7 @@ make fetch-catalog OCP_VERSION=4.21 PACKAGE=submariner
 
 ## Testing
 
-- **`make test`**: Unit + integration (~20s, no cluster)
+- **`make test`**: Unit + integration (~90s, no cluster)
 - **`make test-e2e`**: End-to-end (~45s, requires auth)
 - **Flag**: `SKIP_AUTH_TESTS=true make test` (skip auth tests)
 
