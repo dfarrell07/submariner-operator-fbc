@@ -19,7 +19,7 @@ multi-version support.
 **Version Notation:**
 
 - `0.X.Y` (semver): Bundle names (e.g., `submariner.v0.22.1`)
-- `0-X-Y` (dashed): URLs and snapshots (e.g., `submariner-0-22-1`)
+- `0-X-<identifier>` (dashed): Snapshots (e.g., `submariner-0-22-abc123`)
 - `0-X` (Y-stream): Component names (e.g., `submariner-bundle-0-22`)
 
 **Konflux & Registry:**
@@ -64,7 +64,7 @@ submariner-operator-fbc/
    → Use [update-catalog.md](.agents/workflows/update-catalog.md) - Add new versions or rebuild with new image SHAs
 
 2. **Converting staged URLs to production** (after prod release)
-   → Use [update-prod-url.md](.agents/workflows/update-prod-url.md) - Update template from quay.io to registry.redhat.io
+   → Use [update-prod-url.md](.agents/workflows/update-prod-url.md) - ⚠️ Deprecated: automatic conversion via update-bundle handles 99% of cases
 
 3. **Adding support for new OCP version** (when Red Hat releases new OpenShift)
    → Use [add-ocp-version.md](.agents/workflows/add-ocp-version.md) - Configure catalog for new OCP version
@@ -76,13 +76,13 @@ submariner-operator-fbc/
 make update-bundle VERSION=0.22.1
 
 # Add first release of new Y-stream
-make update-bundle VERSION=0.23.0
+make update-bundle VERSION=0.22.0
 
 # Skip broken version
-make update-bundle VERSION=0.22.2 REPLACE=0.22.1
+make update-bundle VERSION=0.21.2 REPLACE=0.21.0
 ```
 
-**Prerequisites:** Konflux access (`oc login`), `gh` CLI, off VPN, release completed in submariner-release-management
+**Prerequisites:** Konflux access (`oc login`), `gh` CLI, `podman`, `skopeo`, `make`, `curl`, `jq`, `yq`, `grep`, `awk`, `sed`, `git`, off VPN, release completed in submariner-release-management
 
 **After:** Script creates signed commit. Review with `git show`, push, create PR.
 See [update-catalog.md](.agents/workflows/update-catalog.md) for details.
@@ -94,7 +94,9 @@ The `make build-catalogs` command:
 1. Filters `catalog-template.yaml` per OCP version using `drop-versions.json`
 2. Renders templates with `opm` (4.17+ use `--migrate-level` flag), decomposes to file-based structure
 3. Converts quay.io URLs to registry.redhat.io
-4. Validates and formats YAML
+4. Formats YAML
+
+Validation is performed separately with `make validate-catalogs`.
 
 See `build/build.sh` for implementation.
 
@@ -102,10 +104,10 @@ See `build/build.sh` for implementation.
 
 Comprehensive test coverage organized into three levels:
 
-- `make test-scripts` - Fast tests (unit + integration, ~6-7s) - **runs in CI**
+- `make test` - Fast tests (unit + integration, ~10s) - **runs in CI**
 - `make test-e2e` - End-to-end tests (real cluster/network, ~5-15min) - **manual only**
 - `make validate-catalogs` - Validates generated catalogs with `opm`
-- `make test-images` - Tests catalog image functionality
+- `make test-image` - Tests catalog image functionality
 
 **Test organization:**
 
@@ -113,7 +115,7 @@ Comprehensive test coverage organized into three levels:
 - `test/integration/` + `test/scripts/` - Workflow scenarios (~4-5s, runs in CI). ADD/UPDATE/REPLACE workflows with mocked external deps
 - `test/e2e/` - Real cluster/registry tests (~5-15min, manual only). Requires: `oc login`, `podman login registry.redhat.io`
 
-Use `SKIP_AUTH_TESTS=true make test-scripts` for local testing without cluster access.
+Use `SKIP_AUTH_TESTS=true make test` for local testing without cluster access.
 
 ## Makefile Targets
 
@@ -121,20 +123,20 @@ Use `SKIP_AUTH_TESTS=true make test-scripts` for local testing without cluster a
 
 | Target | Description | Usage |
 | --- | --- | --- |
-| `update-bundle` | Automated workflow to add/update operator bundles with scenario detection | `make update-bundle VERSION=0.23.1` |
+| `update-bundle` | Automated workflow to add/update operator bundles with scenario detection | `make update-bundle VERSION=0.22.1` |
 | `build-catalogs` | Builds File-Based Catalogs for all 8 supported OCP versions (4-14 through 4-21) | `make build-catalogs` |
 | `validate-catalogs` | Validates FBC structure and bundle references using `opm validate` | `make validate-catalogs` |
-| `test-scripts` | Runs the test suite (56 assertions across unit, integration, and build validation tests) | `make test-scripts` |
+| `test` | Runs the test suite (64 assertions across unit, integration, and build validation tests) | `make test` |
 | `clean` | Removes build artifacts and temporary files | `make clean` |
 
 ### Container Image Targets
 
 | Target | Description |
 | --- | --- |
-| `build-images` | Builds the OCI image for the generated catalog |
-| `run-images` | Runs the catalog OCI image in the background on port 50051 |
-| `test-images` | Tests the running catalog image (availability and package list) |
-| `stop-images` | Stops any running catalog OCI image instances |
+| `build-image` | Builds the OCI image for the generated catalog |
+| `run-image` | Runs the catalog OCI image in the background on port 50051 |
+| `test-image` | Tests the running catalog image (availability and package list) |
+| `stop-image` | Stops any running catalog OCI image instances |
 
 ### Development Targets
 
@@ -142,7 +144,7 @@ Use `SKIP_AUTH_TESTS=true make test-scripts` for local testing without cluster a
 | --- | --- |
 | `opm` | Installs the `opm` (Operator Package Manager) binary v1.56.0 |
 | `grpcurl` | Installs the `grpcurl` tool v1.9.3 for testing |
-| `validate-markdown` | Validates all Markdown documentation files |
+| `mdlint` | Validates all Markdown documentation files |
 
 ## Known Issues
 
