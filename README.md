@@ -20,22 +20,27 @@ GitOps automation for managing Submariner operator catalogs across multiple Open
 
 ## Prerequisites
 
-**Auth:**
+**Authentication:**
 
 - Konflux: `oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`
 - registry.redhat.io: `podman login` (requires Red Hat subscription)
 - GitHub: `gh auth login`
 - Git: set `user.name` and `user.email`
 
-**Tools:** `oc`, `gh`, `git`, `make`, `podman`, `skopeo`, `bash`, `opm` v1.56.0 (`make opm`)
+**Required tools:** `oc`, `gh`, `git`, `make`, `podman`, `skopeo`, `bash`, `opm` v1.56.0 (`make opm`)
 
-**Additional tools:** `curl`, `jq`, `yq`, and standard POSIX utilities
+**Supporting utilities:** `curl`, `jq`, `yq`, and standard POSIX utilities
 
-**CI only:** `yamllint`, `shellcheck`, `npm`
+**CI environment:** `yamllint`, `shellcheck`, `npm`
 
 **⚠️ VPN:** Disconnect Red Hat VPN before running `make build-catalogs`, `make update-bundle`, or `podman login registry.redhat.io` (the VPN blocks registry.redhat.io)
 
-**Verify:** `make opm && command -v bash jq yq podman skopeo >/dev/null && oc whoami && gh auth status && git config user.name && git config user.email`
+**Verification:**
+```bash
+make opm && command -v bash jq yq podman skopeo >/dev/null && \
+  oc whoami && gh auth status && \
+  git config user.name && git config user.email
+```
 
 ## Quick Start
 
