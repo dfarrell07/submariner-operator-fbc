@@ -306,7 +306,7 @@ Verify authentication (see [Prerequisites](#prerequisites) for authentication co
 ✗ ERROR: Invalid version format '$VERSION' (expected X.Y.Z, e.g., 0.22.1)
 ```
 
-Verify VERSION argument format: `0.22.1` (not `v0.22.1`)
+**Solution:** Use `0.22.1` format (not `v0.22.1`).
 
 #### Snapshot Issues
 
@@ -315,14 +315,9 @@ Verify VERSION argument format: `0.22.1` (not `v0.22.1`)
 ✗ ERROR: Snapshot <snapshot-name> not found
 ✗ ERROR: Bundle component <component-name> not found in snapshot
 ✗ ERROR: Snapshot has no test status (may still be building)
-✗ ERROR: Snapshot has tests that are not TestPassed
 ```
 
-- Wait for Konflux build to complete
-- Check snapshot status: `oc get snapshot $SNAPSHOT -n submariner-tenant -o yaml`
-- Verify snapshot name is correct (must match Y-stream: `submariner-0-<minor>-<suffix>`)
-- Verify bundle component exists for the version (e.g., `submariner-bundle-0-22` for 0.22.x versions)
-- Use explicit snapshot: `make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894`
+**Solutions:** Wait for Konflux build; check status with `oc get snapshot $SNAPSHOT -n submariner-tenant -o yaml`; use explicit snapshot: `make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894`.
 
 #### Validation Failures
 
@@ -330,9 +325,7 @@ Verify VERSION argument format: `0.22.1` (not `v0.22.1`)
 ✗ Validation failed: catalog-4-21/
 ```
 
-- Verify no manual edits to `catalog-4-*/` directories
-- Rebuild catalogs: `make build-catalogs validate-catalogs`
-- Check template syntax: `yq eval catalog-template.yaml`
+**Solution:** Rebuild catalogs (`make build-catalogs validate-catalogs`); verify no manual edits to `catalog-4-*/`.
 
 #### Bundle Image Errors
 
@@ -341,9 +334,7 @@ Verify VERSION argument format: `0.22.1` (not `v0.22.1`)
 ✗ ERROR: Pipeline produced invalid YAML
 ```
 
-- Verify bundle image URL format: `registry.redhat.io/path@sha256:<64-hex-chars>`
-- Check for manual edits to `catalog-template.yaml` that may have corrupted YAML structure
-- Re-run with explicit snapshot: `make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-xxxxx`
+**Solution:** Verify bundle URL format (`registry.redhat.io/path@sha256:<64-hex-chars>`); re-run with explicit snapshot.
 
 #### Test Failures (Local Development)
 
@@ -352,8 +343,7 @@ ERROR: Required tool not found: oc
 ERROR: Cannot access registry.redhat.io via skopeo
 ```
 
-- Install missing tools (see [Prerequisites](#prerequisites))
-- Skip authentication-required tests (see [Testing](#testing) section tip)
+**Solution:** Install missing tools (see Prerequisites); skip auth tests: `SKIP_AUTH_TESTS=true make test`.
 
 #### REPLACE Scenario Errors
 
@@ -362,9 +352,7 @@ ERROR: Cannot access registry.redhat.io via skopeo
 ✗ ERROR: Cannot replace - version X.Y.Z already exists in catalog
 ```
 
-- The `REPLACE=` parameter must specify an existing broken bundle (e.g., 0.21.0)
-- The `VERSION=` parameter must specify a new bundle that doesn't exist yet (e.g., 0.21.2)
-- Check `catalog-template.yaml` for current versions
+**Solution:** `REPLACE=` specifies existing broken bundle; `VERSION=` specifies new bundle. Check `catalog-template.yaml`.
 
 #### Script Location Errors
 
@@ -372,42 +360,26 @@ ERROR: Cannot access registry.redhat.io via skopeo
 error: Script must be run from the base of the repository.
 ```
 
-- Ensure you're in the repository root: `cd ~/konflux/submariner-operator-fbc`
-- Verify with: `basename "$PWD"` (should show `submariner-operator-fbc`)
-- Some scripts check execution location and fail if run from subdirectories
+**Solution:** Run from repository root: `cd ~/konflux/submariner-operator-fbc`.
 
 #### Tool Installation Errors
 
 ```text
 yq could not be found, please install it.
 ✗ opm installation failed
-✗ ERROR: opm binary not found at ./bin/opm after make
 ```
 
-- Install missing tools (see [Prerequisites](#prerequisites))
-- For opm: Run `make opm` to auto-install v1.56.0
-- Verify installation: `./bin/opm version` or `make opm`
+**Solution:** Install missing tools (see Prerequisites); for opm run `make opm`.
 
 ### Known Constraints
 
 #### Mirror File Size Limit (4096 bytes)
 
-**What happens:** Only one unreleased Y-stream allowed at a time.
-
-**Why:** Unreleased bundles use temporary quay.io workspace URLs that require mirror entries for cluster access. Each Y-stream needs ~9 mirror entries (bundle + 8 component images). Released bundles use registry.redhat.io URLs and don't need mirrors.
-
-**Technical constraint:** Tekton task result limits `.tekton/images-mirror-set.yaml` to 4096 bytes.
-
-**Automatic handling:** `make update-bundle` enforces this by:
-
-- Converting released bundles to registry.redhat.io (removes their mirror entries)
-- Removing unreleased bundles from other Y-stream versions when adding/updating
+Only one unreleased Y-stream allowed due to `.tekton/images-mirror-set.yaml` size limit (4096 bytes). `make update-bundle` automatically converts released bundles to registry.redhat.io and removes unreleased bundles from other Y-streams. Expected message:
 
 ```text
 ℹ️  Removing unreleased bundle from Y-stream 0-21: submariner.v0.21.0
 ```
-
-No action required - this is expected behavior.
 
 ## Glossary
 
