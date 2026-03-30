@@ -60,6 +60,11 @@ podman login --get-login registry.redhat.io >/dev/null 2>&1 || podman login regi
 
 # Verify environment (opm auto-installation uses these)
 export DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}"  # Used by opm for registry auth
+
+# Verify critical tools are installed
+command -v gh >/dev/null || echo "WARNING: gh (GitHub CLI) not found - required for PR creation"
+command -v skopeo >/dev/null || echo "WARNING: skopeo not found - required for registry operations"
+command -v jq >/dev/null || echo "WARNING: jq not found - required for JSON processing"
 ```
 
 **Required Tools:**
