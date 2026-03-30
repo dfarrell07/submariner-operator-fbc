@@ -53,10 +53,12 @@ This enables GitOps workflows and multi-version support, unlike legacy index ima
 **Required Tools:**
 
 - Core: `oc` (authenticated), `gh` (authenticated), `git` (with user.name/user.email configured for DCO signed-off commits),
-  `make`, `podman`, `skopeo`, `bash`, `realpath`, `go`
+  `make`, `podman`, `skopeo`, `bash`, `realpath`, `opm` v1.56.0 (auto-installed by `make opm`)
 - Text processing: `curl`, `jq`, `yq`, `grep`, `awk`, `sed`
-- System utilities: `csplit`, `timeout`, `find`, `cat`, `tar`, `sort` (GNU coreutils with --version-sort), `tr`
-- Development (optional): `npm` (provides `npx` for markdown linting via markdownlint-cli2), `yamllint`, `shellcheck`
+- System utilities: `csplit`, `timeout`, `find`, `cat`, `tar`, `sort` (GNU coreutils with --version-sort), `tr`,
+  `mktemp`, `mkdir`, `chmod`
+- Linting (required for CI): `yamllint`, `shellcheck`
+- Development (optional): `npm` (provides `npx` for markdown linting via markdownlint-cli2), `go` (only for Makefile introspection)
 
 ## Quick Start
 
