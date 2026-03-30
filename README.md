@@ -48,14 +48,14 @@ Manages File-Based Catalogs (FBC) for the Submariner operator across OpenShift C
 
 ## Quick Start
 
-Add or update Submariner operator bundles:
+Add or update Submariner bundles:
 
 ```bash
 # UPDATE: Rebuild existing version with new SHA (most common)
 make update-bundle VERSION=0.21.2
 
 # ADD: Add new version to catalog
-make update-bundle VERSION=0.23.0
+make update-bundle VERSION=0.22.2
 
 # REPLACE: Skip broken version
 make update-bundle VERSION=0.21.2 REPLACE=0.21.1
@@ -82,7 +82,7 @@ See [update-catalog.md](.agents/workflows/update-catalog.md) for detailed workfl
 
 | Target | Description | Usage |
 | --- | --- | --- |
-| `update-bundle` | Add/update operator bundles with scenario detection | `make update-bundle VERSION=<version> [SNAPSHOT=<name>] [REPLACE=<version>]` |
+| `update-bundle` | Add/update bundles with scenario detection | `make update-bundle VERSION=<version> [SNAPSHOT=<name>] [REPLACE=<version>]` |
 
 ### Catalog Operations
 
@@ -90,7 +90,7 @@ See [update-catalog.md](.agents/workflows/update-catalog.md) for detailed workfl
 | --- | --- | --- |
 | `build-catalogs` | Build catalogs for all supported OCP versions | `make build-catalogs` |
 | `validate-catalogs` | Validate catalog structure | `make validate-catalogs` |
-| `fetch-catalog` | Extract production catalog (defaults: OCP_VERSION=4.21, PACKAGE=submariner) | `OCP_VERSION=<version> PACKAGE=<name> make fetch-catalog` |
+| `fetch-catalog` | Extract production catalog (defaults: OCP_VERSION=4.21, PACKAGE=submariner) | `[OCP_VERSION=<version>] [PACKAGE=<name>] make fetch-catalog` |
 | `extract-image` | Extract container image filesystem | `make extract-image IMAGE=<image> [OUTPUT_DIR=<path>]` |
 
 ### Container Image Operations
@@ -261,7 +261,7 @@ No action required - this is expected behavior.
 **Version Notation:**
 
 - `0.X.Y` (semver): Bundle names (e.g., `submariner.v0.22.1`)
-- `0-X-SUFFIX` (dashed): Snapshot names with 5-character alphanumeric suffix (e.g., `submariner-0-22-r6894`) or full timestamp (e.g., `submariner-0-22-20260326-225632-000`)
+- `0-X-SUFFIX` (dashed): snapshot names with 5-character alphanumeric suffix (e.g., `submariner-0-22-r6894`) or full timestamp (e.g., `submariner-0-22-20260326-225632-000`)
 - `0-X` (Y-stream): Minor version identifier (the Y in X.Y.Z semver) used in component names (e.g., `submariner-bundle-0-22` for all 0.22.x releases)
 
 **Additional Terms:**
