@@ -1,8 +1,8 @@
 # Submariner Operator FBC
 
-Automates FBC deployment and lifecycle management for Submariner across multiple OpenShift versions using GitOps.
+Automates the FBC deployment and lifecycle management for Submariner across multiple OpenShift versions using GitOps.
 
-**What is FBC?** Declarative YAML for distributing Kubernetes operators via OLM with GitOps and multi-version support.
+**What is FBC?** File-Based Catalog - declarative YAML for distributing Kubernetes operators via OLM with GitOps and multi-version support.
 
 ## Prerequisites
 
@@ -12,9 +12,9 @@ Automates FBC deployment and lifecycle management for Submariner across multiple
 
 **CI only:** `yamllint`, `shellcheck`, `npm`
 
-**⚠️ VPN:** Disconnect Red Hat VPN before running `make build-catalogs`, `make update-bundle`, or `podman login registry.redhat.io` (VPN blocks registry.redhat.io)
+**⚠️ VPN:** Disconnect Red Hat VPN before running `make build-catalogs`, `make update-bundle`, or `podman login registry.redhat.io` (the VPN blocks registry.redhat.io)
 
-**Verify:** `make opm && oc whoami && gh auth status && git config user.name`
+**Verify:** `make opm; oc whoami; gh auth status; git config user.name`
 
 ## Quick Start
 
@@ -26,11 +26,11 @@ make update-bundle VERSION=0.22.3 REPLACE=0.22.2           # REPLACE
 make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894  # Explicit snapshot
 ```
 
-**After the script creates a commit:** Review (`git show`), push, create PR, wait for CI (~5-15 min), merge. Post-merge: verify snapshots ([section 5](.agents/workflows/update-catalog.md#5-verify-konflux-snapshots), ~15-30 min).
+**After the script creates a commit:** Review (`git show`), push, create PR, wait for CI (~5-15 min), and merge. Post-merge, verify snapshots (see [section 5](.agents/workflows/update-catalog.md#5-verify-konflux-snapshots), ~15-30 min).
 
 ## Which Workflow Do I Need?
 
-**Add/update bundles** (most common): [update-catalog.md](.agents/workflows/update-catalog.md) • **New OCP version**: [add-ocp-version.md](.agents/workflows/add-ocp-version.md)
+**Submariner bundle released (v0.X.Y)?** [update-catalog.md](.agents/workflows/update-catalog.md) • **Red Hat released new OCP version (4.X)?** [add-ocp-version.md](.agents/workflows/add-ocp-version.md)
 
 *Note: [update-prod-url.md](.agents/workflows/update-prod-url.md) is deprecated; automatic URL conversion is now handled by `update-bundle`.*
 
@@ -40,7 +40,7 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894  # Explicit sna
 
 | Target | Description |
 | --- | --- |
-| `update-bundle` | Add/update bundles (auto-detects scenario) - see Quick Start for usage |
+| `update-bundle` | Add/update bundles (auto-detects scenario); see Quick Start for usage |
 | `build-catalogs` | Build catalogs for all OCP versions |
 | `validate-catalogs` | Validate catalog structure with opm |
 | `fetch-catalog` | Extract production catalog (`OCP_VERSION=<ver> PACKAGE=<pkg>`) |
@@ -50,6 +50,7 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894  # Explicit sna
 | Target | Description |
 | --- | --- |
 | `test` | Run unit + integration tests (~90s) |
+| `test-e2e` | E2E tests (~45s, requires cluster) |
 | `lint` | Lint shell, YAML, and Markdown |
 | `ci` | Full validation: catalogs + linting + tests |
 
@@ -70,22 +71,29 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894  # Explicit sna
 
 - **Template:** `catalog-template.yaml` (editable) → auto-generates `catalog-4-14/` through `catalog-4-21/` (read-only)
 - **Scripts:** `scripts/update-bundle.sh` (workflow), `scripts/render-catalog.sh` (builder)
-- **Config:** `drop-versions.json` (OCP mappings), `.tekton/` (pipelines for 4-16 through 4-21)
+- **Config:** `drop-versions.json` (OCP mappings), `.tekton/` (pipelines for 4-16+; 4-14/4-15 legacy)
 
-**Catalog generation:** `make build-catalogs` filters template per OCP version, renders with `opm alpha render-template`, converts URLs (quay.io → registry.redhat.io), and formats YAML. To validate, run `make validate-catalogs`.
+**Catalog generation:** `make build-catalogs` filters the template per OCP version, renders with `opm alpha render-template`, converts URLs (quay.io → registry.redhat.io), and formats YAML.
 
 ## Troubleshooting
 
 **VPN blocks registry.redhat.io** → Disconnect Red Hat VPN (see Prerequisites)
 
-**"No snapshot found"** → Wait for Konflux build (`oc get snapshot $SNAPSHOT -n submariner-tenant`) or use explicit: `make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894`
+**"No push-event snapshot found"** → Wait for Konflux build (`oc get snapshot $SNAPSHOT -n submariner-tenant`) or use explicit: `make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894`
 
-**"Cannot replace - version not found"** → `REPLACE=` must be broken bundle in catalog; `VERSION=` is new bundle. Check `catalog-template.yaml`
+**"Cannot replace - version not found"** → `REPLACE=` must be a broken bundle in the catalog; `VERSION=` is the new bundle. Check `catalog-template.yaml`.
+
+**OPM validation fails** → Check bundle version mismatches, verify image accessible, run `make validate-catalogs` for details
 
 ## Glossary
 
+- **FBC (File-Based Catalog)**: Declarative YAML format for distributing Kubernetes operators via OLM
+- **OLM (Operator Lifecycle Manager)**: Kubernetes component managing operator installation and upgrades
+- **GitOps**: Deployment approach using Git as single source of truth for declarative infrastructure
+- **Konflux**: Red Hat's CI/CD build platform for containerized applications
+- **OCP**: OpenShift Container Platform (versions 4-14 through 4-21)
 - **Version notation**: `0.X.Y` (bundles: `submariner.v0.22.1`), `0-X-SUFFIX` (snapshots: `submariner-0-22-r6894`), `0-X` (Y-stream: `submariner-bundle-0-22`)
-- **Bundle**: Versioned operator package
-- **Scenario**: UPDATE (rebuild), ADD (new), REPLACE (skip broken)
-- **Mirror**: Image replication (quay.io → cluster registries)
-- **Snapshot**: Konflux build output
+- **Bundle**: Versioned operator package containing metadata, CRDs, and deployment manifests
+- **scenario**: UPDATE (rebuild), ADD (new), REPLACE (skip broken)
+- **Mirror**: Image replication from quay.io (workspace) to registry.redhat.io (production)
+- **snapshot**: Konflux build output artifact containing component images
