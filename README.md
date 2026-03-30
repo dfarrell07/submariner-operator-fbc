@@ -16,10 +16,10 @@ GitOps automation for managing Submariner operator catalogs across multiple Open
 
 ## Key Features
 
-- **Automated scenario detection**: Automatically determines whether to UPDATE, ADD, or REPLACE bundle versions
+- **Automated scenario detection**: Detects UPDATE, ADD, or REPLACE scenarios for bundle versions
 - **Multi-version support**: Single template generates catalogs for all supported OCP versions (4-14 through 4-21)
-- **GitOps workflow**: All changes tracked in Git with automated CI validation and Konflux builds
-- **Production URL conversion**: Automatically converts pre-release quay.io URLs to production registry.redhat.io URLs
+- **GitOps workflow**: Git-tracked changes with automated CI validation and Konflux builds
+- **Production URL conversion**: Auto-converts pre-release quay.io URLs to production registry.redhat.io
 - **Comprehensive validation**: OPM validation, linting, and integration tests ensure catalog integrity
 
 ## Prerequisites
@@ -75,17 +75,17 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000  
 
 | Target | Description |
 | --- | --- |
-| `update-bundle` | Add/update bundles (auto-detects scenario); see Quick Start for usage |
+| `update-bundle` | Add or update bundles (auto-detects scenario); see Quick Start |
 | `build-catalogs` | Build catalogs for all OCP versions |
 | `validate-catalogs` | Validate catalog structure with opm |
-| `fetch-catalog` | Extract production catalog (`OCP_VERSION=<ver> PACKAGE=<pkg>`) |
+| `fetch-catalog` | Extract production catalog from registry.redhat.io (`OCP_VERSION=<ver> PACKAGE=<pkg>`) |
 
 ### Testing & Quality
 
 | Target | Description |
 | --- | --- |
 | `test` | Run unit + integration tests (~90s) |
-| `test-e2e` | E2E tests (~45s, requires cluster) |
+| `test-e2e` | End-to-end tests (~45s, requires cluster) |
 | `shellcheck` | Lint shell scripts |
 | `mdlint` | Lint markdown files |
 | `yamllint` | Lint YAML files |
@@ -107,11 +107,11 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000  
 
 ## Repository Structure
 
-- **Template:** `catalog-template.yaml` (editable) → auto-generates `catalog-4-14/` through `catalog-4-21/` (read-only)
-- **Scripts:** `scripts/update-bundle.sh` (workflow), `scripts/render-catalog.sh` (builder)
-- **Config:** `drop-versions.json` (OCP mappings), `.tekton/` (Konflux pipelines for 4-16+)
+- **Template:** Editable `catalog-template.yaml` auto-generates read-only `catalog-4-14/` through `catalog-4-21/`
+- **Scripts:** `scripts/update-bundle.sh` (workflow automation), `scripts/render-catalog.sh` (catalog builder)
+- **Config:** `drop-versions.json` (OCP version mappings), `.tekton/` (Konflux pipelines for 4-16+)
 
-**Catalog generation:** `make build-catalogs` filters the template per OCP version, renders with `opm alpha render-template`, converts URLs (quay.io → registry.redhat.io), and formats YAML.
+**Catalog generation:** `make build-catalogs` filters the template per OCP version, renders via `opm alpha render-template`, converts quay.io URLs to registry.redhat.io, and formats output as YAML.
 
 ## Troubleshooting
 
