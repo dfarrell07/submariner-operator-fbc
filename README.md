@@ -183,7 +183,7 @@ SKIP_BUILD_CATALOGS=true make update-bundle VERSION=0.22.1
 
 | Target | Description | Usage |
 | --- | --- | --- |
-| `test` | Run unit + integration tests (~90s) | `make test` or `SKIP_AUTH_TESTS=true make test` |
+| `test` | Run unit + integration tests (~20s) | `make test` or `SKIP_AUTH_TESTS=true make test` |
 | `test-e2e` | Run end-to-end tests (~45s, requires cluster) | `make test-e2e` |
 
 ### Linting
@@ -279,7 +279,7 @@ Compare this against your local catalog build to verify your changes match produ
 
 ## Testing
 
-The test suite validates catalog structure, bundle references, and OCP version filtering (~90s runtime).
+The test suite validates catalog structure, bundle references, and OCP version filtering (~20s runtime).
 
 > **Tip:** To skip cluster-dependent tests: `SKIP_AUTH_TESTS=true make test`
 
@@ -491,7 +491,7 @@ No action required - this is expected behavior.
 ### Konflux & Registry
 
 - **Konflux**: Red Hat's internal CI/CD platform for building and testing operators (requires Red Hat employee access)
-- **Snapshot**: Konflux build output containing one or more component images with metadata, test results, and test status annotations (TestPassed/TestFailed/InProgress) critical for workflow decisions
+- **Snapshot**: Konflux build output containing one or more component images with metadata, test results, and test status annotations (TestPassed/BuildPLRInProgress/other statuses) critical for workflow decisions
 - **Workspace registry**: Container registry namespace for pre-release builds (quay.io/redhat-user-workloads/submariner-tenant)
 - **quay.io**: Temporary workspace registry (pre-release bundles)
 - **registry.redhat.io**: Production registry (released bundles)
