@@ -1,6 +1,6 @@
 # Submariner Operator FBC
 
-This repository manages file-based catalogs (FBC) for the Submariner operator across multiple OpenShift Container Platform (OCP) versions using GitOps automation.
+GitOps automation for managing Submariner operator catalogs across multiple OpenShift versions.
 
 ## What is This?
 
@@ -13,6 +13,14 @@ This repository manages file-based catalogs (FBC) for the Submariner operator ac
 - Ensuring released bundles use production registry URLs
 
 **File-Based Catalog (FBC)** is a declarative YAML format for distributing Kubernetes operators via OLM. Instead of maintaining separate catalog databases, FBC uses version-controlled YAML files that define which operator versions are available for each OCP release.
+
+## Key Features
+
+- **Automated scenario detection**: Automatically determines whether to UPDATE, ADD, or REPLACE bundle versions
+- **Multi-version support**: Single template generates catalogs for all supported OCP versions (4-14 through 4-21)
+- **GitOps workflow**: All changes tracked in Git with automated CI validation and Konflux builds
+- **Production URL conversion**: Automatically converts pre-release quay.io URLs to production registry.redhat.io URLs
+- **Comprehensive validation**: OPM validation, linting, and integration tests ensure catalog integrity
 
 ## Prerequisites
 
