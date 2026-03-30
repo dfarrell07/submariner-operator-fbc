@@ -78,7 +78,7 @@ make update-bundle VERSION=0.23.1 REPLACE=0.23.0
 2. Detects your scenario: UPDATE (version exists), ADD (new version), or REPLACE (skip broken version)
 3. Converts released bundles from quay.io to registry.redhat.io URLs
 4. Updates `catalog-template.yaml` for your scenario (enforces one-unreleased Y-stream constraint;
-   Y-stream = minor version series, see [Glossary](#glossary))
+   Y-stream = minor version series, see [Glossary](#glossary)
 5. Rebuilds catalogs for all OCP versions and formats YAML
 6. Validates `catalog-template.yaml`, catalogs, and opm compliance
 7. Creates signed-off commit with scenario metadata
@@ -196,7 +196,7 @@ submariner-operator-fbc/
 The `make build-catalogs` command:
 
 1. **Filters** `catalog-template.yaml` by OCP version using `drop-versions.json`
-   - Excludes bundles below the minimum Y-stream (minor version series, see [Glossary](#glossary)) configured in drop-versions.json
+   - Excludes bundles below the minimum Y-stream (minor version series, see [Glossary](#glossary) configured in drop-versions.json
    - Creates temporary OCP-version-specific `catalog-template-4-*.yaml` files
    - Example: OCP 4.19 with minimum Y-stream "0.19" excludes Submariner versions <0.19.0 (like 0.18.x) and includes 0.19.0+
 2. **Renders** templates with `opm alpha render-template`
