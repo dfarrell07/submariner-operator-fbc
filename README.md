@@ -6,7 +6,7 @@ Manages File-Based Catalogs (FBC) for the Submariner operator across multiple Op
 
 **What is FBC?** A modern declarative YAML format for distributing Kubernetes operators via OLM (Operator Lifecycle Manager).
 FBCs define operator bundles (versioned packages), channels (upgrade paths), and metadata as files.
-This enables GitOps workflows and multi-version support, unlike legacy index images.
+This enables GitOps workflows (Git-based declarative infrastructure management) and multi-version support, unlike legacy index images.
 
 ## Table of Contents
 
@@ -44,21 +44,23 @@ This enables GitOps workflows and multi-version support, unlike legacy index ima
 
 - Disconnect from Red Hat VPN before running commands that access registry.redhat.io (the corporate VPN blocks this registry
   for security; required for catalog builds and image pulls)
-- Registry authentication (requires Red Hat subscription):
-
-  ```bash
-  podman login registry.redhat.io
-  ```
+- Authentication requirements:
+  - Konflux cluster: See login command above
+  - Registry (requires Red Hat subscription): `podman login registry.redhat.io`
+  - GitHub CLI (required for PR creation): `gh auth login`
+  - Git configuration (required for DCO sign-offs): Ensure `git config user.name` and `git config user.email` are set
 
 **Verify prerequisites:**
 
 ```bash
 # Verify authentication
 oc whoami --show-server                    # Should show Konflux cluster URL
+gh auth status                             # Should show GitHub authentication status
 git config user.name && git config user.email  # Required for DCO sign-offs
-podman login --get-login registry.redhat.io >/dev/null 2>&1 || podman login registry.redhat.io
+podman login --get-login registry.redhat.io >/dev/null 2>&1 && echo "Registry: authenticated" || echo "Registry: run 'podman login registry.redhat.io'"
 
 # Verify environment (opm auto-installation uses these)
+# Note: For persistence across sessions, add to ~/.bashrc or ~/.zshrc
 export DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}"  # Used by opm for registry auth
 
 # Verify critical tools are installed
@@ -153,8 +155,8 @@ SKIP_BUILD_CATALOGS=true make update-bundle VERSION=0.22.1
 | --- | --- | --- |
 | `build-catalogs` | Build catalogs for all supported OCP versions (see drop-versions.json) | `make build-catalogs` |
 | `validate-catalogs` | Validate catalog structure with opm | `make validate-catalogs` |
-| `fetch-catalog` | Extract production catalog (defaults: OCP_VERSION=4.21, PACKAGE=submariner) | `make fetch-catalog OCP_VERSION=<version> PACKAGE=<package>` |
-| `extract-image` | Extract container image filesystem contents | `make extract-image IMAGE=<image> [OUTPUT_DIR=<path>]` |
+| `fetch-catalog` | Extract production catalog (defaults: OCP_VERSION=4.21, PACKAGE=submariner) | `make fetch-catalog [OCP_VERSION=<version>] [PACKAGE=<package>]` |
+| `extract-image` | Extract container image filesystem contents (defaults to current directory) | `make extract-image IMAGE=<image> [OUTPUT_DIR=<path>]` |
 
 ### Container Image Operations
 
@@ -216,6 +218,10 @@ submariner-operator-fbc/
 │   ├── update-bundle.sh        # Main workflow automation script
 │   ├── render-catalog.sh       # Catalog rendering with opm
 │   ├── format-yaml.sh          # YAML formatting utilities
+│   ├── fetch-catalog-containerized.sh  # Extract production catalogs
+│   ├── generate-catalog-template.sh    # Generate OCP-specific templates
+│   ├── image-extract.sh        # Extract container image filesystems
+│   ├── reset-test-environment.sh       # Reset test state
 │   └── lib/                    # Shared functions
 ├── build/
 │   └── build.sh                # Catalog generation orchestrator
@@ -447,6 +453,7 @@ No action required - this is expected behavior.
 - **SHA**: Secure Hash Algorithm digest uniquely identifying container images
 - **OCI**: Open Container Initiative - standard for container image formats
 - **CI/CD**: Continuous Integration/Continuous Deployment
+- **VPN**: Virtual Private Network - Red Hat corporate VPN blocks registry.redhat.io access for security
 
 ### Tools
 
