@@ -2,7 +2,7 @@
 
 Manages File-Based Catalogs (FBC) for the Submariner operator across OpenShift Container Platform (OCP) versions 4.14 through 4.21 using GitOps workflows.
 
-> **Audience:** Red Hat employees and partners with Konflux access. Requires Red Hat subscription for registry authentication.
+> **Audience:** Red Hat employees and partners with Konflux access. Red Hat subscription required for accessing released bundles at registry.redhat.io.
 
 **What is FBC?** A modern declarative YAML format for distributing Kubernetes operators via OLM (Operator Lifecycle Manager). FBCs define operator bundles (versioned packages), channels (upgrade paths), and metadata as files. This enables GitOps workflows and multi-version support, unlike legacy index images.
 
@@ -22,7 +22,7 @@ Manages File-Based Catalogs (FBC) for the Submariner operator across OpenShift C
 
 - [Repository Structure](#repository-structure)
 - [Catalog Generation](#catalog-generation)
-- [Production Catalog Extraction](#extracting-production-catalogs)
+- [Production Catalog Extraction](#production-catalog-extraction)
 - [Testing](#testing)
 
 **Help:**
@@ -44,9 +44,9 @@ Manages File-Based Catalogs (FBC) for the Submariner operator across OpenShift C
   ```
 
 **Required Tools:**
-- Core: `oc` (authenticated), `gh` (authenticated), `git` (configured for signed-off commits), `make`, `podman`, `skopeo`, `bash` (v4+), `go`
+- Core: `oc` (authenticated), `gh` (authenticated), `git` (with user.name/user.email for signed-off commits), `make`, `podman`, `skopeo`, `bash`, `realpath`
 - Text processing: `curl`, `jq`, `yq`, `grep`, `awk`, `sed`
-- System utilities: `csplit`, `timeout`, `find`, `cat`, `tar`, `sort` (with --version-sort), `tr`
+- System utilities: `csplit`, `timeout`, `find`, `cat`, `tar`, `sort` (GNU coreutils with --version-sort), `tr`
 - Development (optional): `npm` (for linting), `yamllint`, `shellcheck`
 
 ## Quick Start
@@ -58,10 +58,10 @@ Add or update Submariner bundles:
 make update-bundle VERSION=0.21.2
 
 # ADD: Add new version to catalog
-make update-bundle VERSION=0.22.2
+make update-bundle VERSION=0.23.0
 
 # REPLACE: Skip broken version
-make update-bundle VERSION=0.21.2 REPLACE=0.21.1
+make update-bundle VERSION=0.21.2 REPLACE=0.21.0
 ```
 
 **What `make update-bundle` does:** Finds the latest Konflux snapshot (or uses `SNAPSHOT=` override), detects your scenario by checking catalog-template.yaml (UPDATE if version exists, ADD if new, REPLACE if skipping broken version), updates the catalog template, converts released bundles to registry.redhat.io, enforces the one-unreleased-Y-stream constraint, rebuilds and validates all OCP version catalogs, formats YAML files, and creates a signed-off commit.
@@ -87,7 +87,7 @@ See [update-catalog.md](.agents/workflows/update-catalog.md) for detailed workfl
 | --- | --- | --- |
 | `update-bundle` | Add/update bundles with scenario detection | `make update-bundle VERSION=<version> [SNAPSHOT=<name>] [REPLACE=<version>]` |
 
-**Optional flags:** Set `SKIP_BUILD_CATALOGS=true` to skip catalog rebuild for testing.
+**Optional flags:** Skip catalog rebuild for testing: `SKIP_BUILD_CATALOGS=true make update-bundle VERSION=<version>`
 
 ### Catalog Operations
 
