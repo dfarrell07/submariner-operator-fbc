@@ -90,11 +90,28 @@ vi catalog-template.yaml
 # Update the image URL to registry.redhat.io (keep same SHA)
 ```
 
-**Or scripted:**
+**Or scripted (with safety checks):**
 
 ```bash
+# ⚠️  WARNING: Modifies file in place - verify variables before running!
+
+# Verify variables are set (prevents sed from corrupting file with empty substitutions)
+[[ -z "$Y_STREAM" ]] && { echo "ERROR: Y_STREAM not set (re-run Step 1)"; exit 1; }
+[[ -z "$BUNDLE_SHA" ]] && { echo "ERROR: BUNDLE_SHA not set (re-run Step 1)"; exit 1; }
+echo "✓ Using Y_STREAM=$Y_STREAM, BUNDLE_SHA=${BUNDLE_SHA:0:12}..."
+
+# Ensure you're in a git branch (not main/master)
+CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
+[[ "$CURRENT_BRANCH" == "main" || "$CURRENT_BRANCH" == "master" ]] && \
+  { echo "ERROR: Don't modify catalog-template.yaml on main/master"; exit 1; }
+
 # Replace quay URL with registry.redhat.io URL (keeping SHA)
 sed -i "s|quay.io/redhat-user-workloads/submariner-tenant/submariner-bundle-0-${Y_STREAM}@sha256:${BUNDLE_SHA}|registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:${BUNDLE_SHA}|g" catalog-template.yaml
+
+# Verify substitution worked
+grep -q "registry.redhat.io.*${BUNDLE_SHA}" catalog-template.yaml || \
+  { echo "ERROR: URL substitution may have failed - review file"; exit 1; }
+echo "✓ URL updated successfully"
 ```
 
 ## 3. Build, Validate, and Test Catalogs
