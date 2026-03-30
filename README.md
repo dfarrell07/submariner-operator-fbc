@@ -37,7 +37,7 @@ Manages File-Based Catalogs (FBC) for the Submariner operator across multiple Op
   ```bash
   oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/
   ```
-- Disconnect from Red Hat VPN before catalog operations (registry.redhat.io blocks corporate VPN connections)
+- Disconnect from Red Hat VPN before running commands that access registry.redhat.io (catalog builds, validations, image pulls)
 - Registry authentication:
   ```bash
   podman login registry.redhat.io
@@ -64,7 +64,7 @@ make update-bundle VERSION=0.23.0
 make update-bundle VERSION=0.21.2 REPLACE=0.21.0
 ```
 
-**What `make update-bundle` does:**
+**What `make update-bundle` does (automatic):**
 
 1. Finds the latest Konflux snapshot (or uses `SNAPSHOT=` override)
 2. Detects your scenario: UPDATE (version exists), ADD (new version), or REPLACE (skip broken version)
@@ -74,7 +74,7 @@ make update-bundle VERSION=0.21.2 REPLACE=0.21.0
 6. Validates `catalog-template.yaml`, catalogs, and opm compliance
 7. Creates signed-off commit with scenario metadata
 
-**After running:** Review changes with `git show`, push your branch (`git push origin <branch>`), and create a PR (`gh pr create`). Validation already completed; CI will verify multi-OCP builds.
+**After running:** Create a branch, review changes (`git show`), push (`git push origin your-branch-name`), and create a PR (`gh pr create`). Local validation complete; CI will verify multi-OCP builds.
 
 See [update-catalog.md](.agents/workflows/update-catalog.md) for detailed workflow documentation.
 
@@ -277,9 +277,9 @@ ERROR: Cannot access registry.redhat.io via skopeo
 ✗ ERROR: Cannot replace - version X.Y.Z already exists in catalog
 ```
 
-- REPLACE version must exist in catalog (the broken version to skip)
-- New VERSION must not already exist
-- Check catalog-template.yaml for current versions
+- The `REPLACE=` parameter must specify an existing broken bundle (e.g., 0.21.0)
+- The `VERSION=` parameter must specify a new bundle that doesn't exist yet (e.g., 0.21.2)
+- Check `catalog-template.yaml` for current versions
 
 ### Known Constraints
 
@@ -306,7 +306,7 @@ No action required - this is expected behavior.
 
 - `0.X.Y` (semver): Bundle names (e.g., `submariner.v0.22.1`)
 - `0-X-SUFFIX` (dashed): snapshot names with 5-character alphanumeric suffix (e.g., `submariner-0-22-r6894`) or full timestamp (e.g., `submariner-0-22-20260326-225632-000`)
-- `0-X` (Y-stream): Minor version series identifier (the MINOR in 0.MINOR.PATCH semver) used in component names (e.g., `submariner-bundle-0-22` for all 0.22.x releases)
+- `0-X` (Y-stream): Minor version series (the MINOR in 0.MINOR.PATCH semver) - one Y-stream covers all patch releases (e.g., `submariner-bundle-0-22` for 0.22.0, 0.22.1, 0.22.2, etc.)
 
 **Core Concepts:**
 
