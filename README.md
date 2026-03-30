@@ -313,6 +313,7 @@ No action required - this is expected behavior.
 - **Operator**: Kubernetes extension that automates application management
 - **Bundle**: Versioned package containing operator manifests, CRDs, and metadata
 - **Channel**: Upgrade path defining which bundle versions can replace each other (e.g., `stable-0.22`)
+- **skipRange**: OLM metadata allowing direct upgrades across multiple versions (e.g., `>=0.16.0 <0.17.6` allows upgrading from any 0.16.x directly to 0.17.6)
 - **OLM**: Operator Lifecycle Manager - Kubernetes component managing operator installation and upgrades
 
 **Abbreviations:**
