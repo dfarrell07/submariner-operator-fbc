@@ -196,9 +196,9 @@ submariner-operator-fbc/
 The `make build-catalogs` command:
 
 1. **Filters** `catalog-template.yaml` by OCP version using `drop-versions.json`
-   - Excludes bundles below the minimum Y-stream (see [Glossary](#glossary)) configured in drop-versions.json
+   - Excludes bundles below the minimum Y-stream (minor version series, see [Glossary](#glossary)) configured in drop-versions.json
    - Creates temporary OCP-version-specific `catalog-template-4-*.yaml` files
-   - Example: OCP 4.19 with minimum "0.19" excludes versions <0.19 (like 0.18.x) and includes 0.19.x and higher
+   - Example: OCP 4.19 with minimum Y-stream "0.19" excludes Submariner versions <0.19.0 (like 0.18.x) and includes 0.19.0+
 2. **Renders** templates with `opm alpha render-template`
    - Uses `--migrate-level=bundle-object-to-csv-metadata` flag for OCP ≥4.17
    - Splits output into `catalog-*/bundles/`, `catalog-*/channels/`, `catalog-*/package.yaml`
@@ -317,7 +317,7 @@ registry.redhat.io URLs and don't need mirrors.
 - Removing unreleased bundles from other Y-stream versions when adding/updating
 
 ```text
-ℹ️  Removing unreleased bundle from Y-stream 0-23: submariner.v0.23.0
+Removing unreleased bundle from Y-stream 0-23: submariner.v0.23.0
 ```
 
 No action required - this is expected behavior.
