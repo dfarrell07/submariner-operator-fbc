@@ -69,8 +69,10 @@ make update-bundle VERSION=0.21.2 REPLACE=0.21.0
 1. Finds the latest Konflux snapshot (or uses `SNAPSHOT=` override)
 2. Detects your scenario: UPDATE (version exists), ADD (new version), or REPLACE (skip broken version)
 3. Converts released bundles from quay.io to registry.redhat.io URLs
-4. Updates catalog template for your scenario and enforces the one-unreleased-Y-stream constraint
-5. Rebuilds catalogs for all OCP versions, validates with opm, formats YAML, creates signed-off commit
+4. Updates catalog template for your scenario (enforces one-unreleased-Y-stream constraint during update)
+5. Rebuilds catalogs for all OCP versions and formats YAML
+6. Validates template, catalogs, and opm compliance
+7. Creates signed-off commit with scenario metadata
 
 **After running:** Review changes with `git show`, push your branch (`git push origin <branch>`), and create a PR (`gh pr create`). Validation already completed; CI will verify multi-OCP builds.
 
