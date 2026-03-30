@@ -338,6 +338,6 @@ No action required - this is expected behavior.
 **Konflux & Registry:**
 
 - **Konflux**: Red Hat's internal CI/CD platform for building and testing operators (requires Red Hat employee access)
-- **Snapshot**: Konflux build output containing bundle image
+- **Snapshot**: Konflux build output containing one or more component images with metadata and test results
 - **quay.io**: Temporary workspace registry (pre-release bundles)
 - **registry.redhat.io**: Production registry (released bundles)
