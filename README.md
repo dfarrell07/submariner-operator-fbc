@@ -68,39 +68,18 @@ make update-bundle VERSION=0.22.3 REPLACE=0.22.2
 
 # SNAPSHOT: Use explicit snapshot instead of auto-detection
 make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894
-
-# Optional: Skip catalog rebuild during template testing (faster iteration)
-SKIP_BUILD_CATALOGS=true make update-bundle VERSION=0.22.1
 ```
 
-**Expected output:**
-- ✓ Signed commit created (`git log -1 --oneline`)
-- ✓ Files modified: `catalog-template.yaml`, `catalog-4-*/`
-- ✓ Terminal: "✅ Update complete!" (no errors)
+**Next steps:** Review (`git show`), push, create PR (`gh pr create --title "..." --body "..."`), wait for CI (~5-15 min), merge.
 
-**Next steps:** Review (`git show`), push, create PR (`gh pr create`), wait for CI (~5-15 min), merge.
-
-**Post-merge verification** (~15-30 min for snapshots):
-```bash
-# Verify all OCP versions show TestPassed
-for VERSION in 14 15 16 17 18 19 20 21; do
-  SNAPSHOT=$(oc get snapshots -n submariner-tenant --sort-by=.metadata.creationTimestamp \
-    | grep "^submariner-fbc-4-$VERSION" | tail -1 | awk '{print $1}')
-  echo "=== OCP 4-$VERSION: $SNAPSHOT ==="
-  oc get snapshot $SNAPSHOT -n submariner-tenant \
-    -o jsonpath='{.metadata.annotations["test.appstudio.openshift.io/status"]}' \
-    | jq -r '.[] | "\(.scenario): \(.status)"'
-done
-```
-
-See [update-catalog.md](.agents/workflows/update-catalog.md) for step-by-step workflow instructions.
+**Post-merge verification:** See [update-catalog.md](.agents/workflows/update-catalog.md) section 5 for snapshot verification (~15-30 min).
 
 ## Which Workflow Do I Need?
 
 - **Add/update bundles** (most common): [update-catalog.md](.agents/workflows/update-catalog.md)
 - **Add new OCP version**: [add-ocp-version.md](.agents/workflows/add-ocp-version.md)
 
-> **Note:** [update-prod-url.md](.agents/workflows/update-prod-url.md) is deprecated (`update-bundle` handles URL conversion).
+*Note: [update-prod-url.md](.agents/workflows/update-prod-url.md) is deprecated (automatic URL conversion now handled by `update-bundle`).*
 
 ## Makefile Targets
 
