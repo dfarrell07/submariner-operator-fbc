@@ -83,8 +83,9 @@ make opm >/dev/null 2>&1 || echo "WARNING: opm not installed - run 'make opm' to
 
 **Before you start:**
 
-1. Ensure you're in the repository root: `cd ~/konflux/submariner-operator-fbc`
-2. Create a feature branch: `git checkout -b 0.22.1-stage` (pattern: `0.<minor>.<patch>-stage` or `-prod`)
+1. Verify release is completed in submariner-release-management (stage or prod)
+2. Ensure you're in the repository root: `cd ~/konflux/submariner-operator-fbc`
+3. Create a feature branch: `git checkout -b 0.22.1-stage` (pattern: `0.<minor>.<patch>-stage` or `-prod`)
 
 **Add or update Submariner bundles:**
 
@@ -98,6 +99,9 @@ make update-bundle VERSION=0.22.2
 # REPLACE: Skip broken version (if 0.22.2 was broken, release 0.22.3 instead)
 make update-bundle VERSION=0.22.3 REPLACE=0.22.2
 
+# SNAPSHOT: Use explicit snapshot instead of auto-detection
+make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894
+
 # TIP: Skip catalog rebuild during template testing (faster iteration)
 SKIP_BUILD_CATALOGS=true make update-bundle VERSION=0.22.1
 ```
@@ -107,13 +111,15 @@ SKIP_BUILD_CATALOGS=true make update-bundle VERSION=0.22.1
 1. Finds the latest passing Konflux snapshot for the Y-stream (or uses `SNAPSHOT=` override)
 2. Detects your scenario: UPDATE (version exists), ADD (new version), or REPLACE (skip broken version)
 3. Converts released bundles from quay.io to registry.redhat.io URLs
-4. Updates `catalog-template.yaml` for your scenario (enforces one-unreleased [Y-stream](#glossary) constraint)
-5. Rebuilds catalogs for all OCP versions and formats YAML
-6. Validates `catalog-template.yaml`, catalogs, and opm compliance
-7. Creates signed-off commit with scenario metadata
+4. Enforces one-unreleased [Y-stream](#glossary) constraint (removes unreleased bundles from other Y-streams)
+5. Updates `catalog-template.yaml` for your scenario with bundle and channel entries
+6. Rebuilds catalogs for all OCP versions and formats YAML
+7. Validates `catalog-template.yaml`, catalogs, and opm compliance
+8. Creates signed-off commit with scenario metadata
 
 **After running:** Review changes (`git show`), push (`git push origin <branch-name>`), and create a PR (`gh pr create`).
-Local validation complete; CI will verify multi-OCP builds.
+Local validation complete; CI will verify multi-OCP builds (~5-15 min). After merge, verify Konflux snapshots show
+`TestPassed` status for all OCP versions (see [update-catalog.md](.agents/workflows/update-catalog.md) section 5).
 
 See [update-catalog.md](.agents/workflows/update-catalog.md) for detailed workflow documentation.
 
@@ -138,7 +144,7 @@ See [update-catalog.md](.agents/workflows/update-catalog.md) for detailed workfl
 **Optional flags:** Skip catalog rebuild for template-only edits during testing:
 
 ```bash
-SKIP_BUILD_CATALOGS=true make update-bundle VERSION=<version>
+SKIP_BUILD_CATALOGS=true make update-bundle VERSION=0.22.1
 ```
 
 ### Catalog Operations
@@ -232,7 +238,7 @@ The `make build-catalogs` command:
 1. **Filters** `catalog-template.yaml` by OCP version using `drop-versions.json`
    - Excludes bundles below the minimum [Y-stream](#glossary) as configured in drop-versions.json
    - Creates temporary OCP-version-specific `catalog-template-4-*.yaml` files
-   - Example: OCP 4.19 with minimum Y-stream "0.19" excludes versions below 0.19.0 (like 0.18.x) and includes all
+   - Example: OCP 4.19 with minimum Y-stream 0-19 excludes versions below 0.19.0 (like 0.18.x) and includes all
      versions from 0.19.0 onward
 2. **Renders** templates with `opm alpha render-template`
    - Uses `--migrate-level=bundle-object-to-csv-metadata` flag for OCP ≥4.17
