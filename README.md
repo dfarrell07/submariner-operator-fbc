@@ -13,7 +13,7 @@ GitOps automation for managing Submariner operator catalogs across multiple Open
 ## Key Features
 
 - **Automated scenario detection**: Detects UPDATE, ADD, or REPLACE scenarios
-- **Multi-version support**: Single template generates catalogs for OCP 4-14 through 4-21
+- **Multi-version support**: Single template generates catalogs for all supported OCP versions
 - **GitOps workflow**: Git-tracked changes with CI validation and Konflux builds
 - **Production URL conversion**: Auto-converts pre-release quay.io to registry.redhat.io URLs
 - **Comprehensive validation**: OPM validation, linting, and integration tests
