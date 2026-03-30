@@ -136,13 +136,10 @@ See [update-catalog.md](.agents/workflows/update-catalog.md) for step-by-step wo
 
 ## Which Workflow Do I Need?
 
-**Common tasks:**
+- **Add/update bundles** (most common): [update-catalog.md](.agents/workflows/update-catalog.md)
+- **Add new OCP version**: [add-ocp-version.md](.agents/workflows/add-ocp-version.md)
 
-- **Adding or updating Submariner bundles** (most common): [update-catalog.md](.agents/workflows/update-catalog.md)
-- **Adding support for new OCP version**: [add-ocp-version.md](.agents/workflows/add-ocp-version.md)
-
-> **Note:** The manual URL sync workflow ([update-prod-url.md](.agents/workflows/update-prod-url.md)) is deprecated.
-> The `update-bundle` script handles URL conversion automatically.
+> **Note:** [update-prod-url.md](.agents/workflows/update-prod-url.md) is deprecated (`update-bundle` handles URL conversion).
 
 ## Makefile Targets
 
@@ -228,26 +225,17 @@ submariner-operator-fbc/
 
 ## Production Catalog Extraction
 
-To compare your changes against what's currently deployed or debug production issues, download Red Hat's deployed catalog:
+Compare local changes against deployed catalogs:
 
 ```bash
 make fetch-catalog OCP_VERSION=4.21 PACKAGE=submariner
-# Output: submariner-catalog-config-4.21.yaml
 ```
-
-Compare this against your local catalog build to verify your changes match production expectations.
 
 ## Testing
 
-The test suite includes three test categories:
-
-- **Unit tests** (~2s): Fast, isolated tests with no external dependencies
-- **Integration tests** (~4-5s): Realistic scenarios with strategic mocking of external APIs
-- **E2E tests** (~45s): Real Konflux cluster and registry access (requires authentication)
-
-Run `make test` for unit + integration (~20s total, no cluster required) or `make test-e2e` for end-to-end tests.
-
-> **Note:** To skip authentication-required tests in specific scripts: `SKIP_AUTH_TESTS=true make test`
+- **`make test`**: Unit + integration (~20s, no cluster)
+- **`make test-e2e`**: End-to-end (~45s, requires auth)
+- **Flag**: `SKIP_AUTH_TESTS=true make test` (skip auth tests)
 
 ## Troubleshooting
 
