@@ -383,7 +383,7 @@ No action required - this is expected behavior.
 
 ## Glossary
 
-**Version Notation:**
+### Version Notation
 
 - `0.X.Y` (semver): Bundle names (e.g., `submariner.v0.22.1`)
 - `0-X-SUFFIX` (dashed): snapshot names with 5-character alphanumeric suffix (e.g., `submariner-0-22-r6894`) or full timestamp
@@ -391,7 +391,7 @@ No action required - this is expected behavior.
 - `0-X` (Y-stream): Minor version series (the MINOR in 0.MINOR.PATCH semver) - one Y-stream covers all patch releases
   (e.g., `submariner-bundle-0-22` for 0.22.0, 0.22.1, 0.22.2, etc.)
 
-**Core Concepts:**
+### Core Concepts
 
 - **Operator**: Kubernetes extension that automates application management
 - **Manifests**: YAML files defining Kubernetes resources (deployments, services, roles, etc.) packaged in operator bundles
@@ -415,7 +415,7 @@ No action required - this is expected behavior.
 - **Released bundle**: Bundle published to registry.redhat.io production registry (permanent, doesn't require mirrors)
 - **Unreleased bundle**: Bundle in quay.io workspace registry (temporary, requires mirror entries for cluster access)
 
-**Abbreviations:**
+### Abbreviations
 
 - **FBC**: File-Based Catalog (YAML format for operator distribution)
 - **OCP**: OpenShift Container Platform
@@ -423,7 +423,7 @@ No action required - this is expected behavior.
 - **OCI**: Open Container Initiative - standard for container image formats
 - **CI/CD**: Continuous Integration/Continuous Deployment
 
-**Tools:**
+### Tools
 
 - **gh**: GitHub CLI - command-line tool for creating PRs and managing GitHub workflows
 - **oc**: OpenShift CLI - command-line tool for interacting with Konflux cluster and Kubernetes resources
@@ -433,7 +433,7 @@ No action required - this is expected behavior.
 - **podman**: Container engine for building and running OCI images
 - **Tekton**: Kubernetes-native CI/CD framework used by Konflux
 
-**Konflux & Registry:**
+### Konflux & Registry
 
 - **Konflux**: Red Hat's internal CI/CD platform for building and testing operators (requires Red Hat employee access)
 - **Snapshot**: Konflux build output containing one or more component images with metadata and test results
