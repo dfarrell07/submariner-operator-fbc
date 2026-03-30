@@ -36,14 +36,14 @@ This enables GitOps workflows (Git-based declarative infrastructure management) 
 
 **Environment:**
 
+- **⚠️ VPN Requirement:** Disconnect from Red Hat corporate VPN before running catalog builds or registry operations (VPN blocks
+  registry.redhat.io for security). This affects `make build-catalogs`, `make update-bundle`, and `podman login registry.redhat.io`
+
 - Konflux cluster access (required for `update-bundle` workflow to query snapshots; optional for local catalog builds only):
 
   ```bash
   oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/
   ```
-
-- Disconnect from Red Hat VPN before running commands that access registry.redhat.io (the corporate VPN blocks this registry
-  for security; required for catalog builds and image pulls)
 - Authentication requirements:
   - Konflux cluster: See login command above
   - Registry (requires Red Hat subscription): `podman login registry.redhat.io`
@@ -80,6 +80,8 @@ command -v opm >/dev/null || echo "WARNING: opm not found - run 'make opm' to in
   `mktemp`, `mkdir`, `chmod`
 - Linting (required for CI): `yamllint`, `shellcheck`, `npm` (provides `npx` for markdown linting via markdownlint-cli2)
 - Development (optional): `go` (only needed if opm is not installed and `make opm` needs to build from source)
+
+**Supported OCP Versions:** 4.14 through 4.21 (see `drop-versions.json` for OCP-to-Submariner minimum version mappings)
 
 ## Quick Start
 
