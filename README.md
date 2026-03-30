@@ -49,8 +49,6 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000  
 
 **Red Hat released new OCP version (4.X)?** → [add-ocp-version.md](.agents/workflows/add-ocp-version.md)
 
-*Note: [update-prod-url.md](.agents/workflows/update-prod-url.md) is deprecated; automatic URL conversion is now handled by `update-bundle`.*
-
 ## Makefile Targets
 
 ### Workflows
