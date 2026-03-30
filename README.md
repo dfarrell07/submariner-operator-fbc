@@ -330,6 +330,28 @@ ERROR: Cannot access registry.redhat.io via skopeo
 - The `VERSION=` parameter must specify a new bundle that doesn't exist yet (e.g., 0.21.2)
 - Check `catalog-template.yaml` for current versions
 
+#### Script Location Errors
+
+```text
+error: Script must be run from the base of the repository.
+```
+
+- Ensure you're in the repository root: `cd ~/konflux/submariner-operator-fbc`
+- Verify with: `basename "$PWD"` (should show `submariner-operator-fbc`)
+- Some scripts check execution location and fail if run from subdirectories
+
+#### Tool Installation Errors
+
+```text
+yq could not be found, please install it.
+✗ opm installation failed
+✗ ERROR: opm binary not found at ./bin/opm after make
+```
+
+- Install missing tools (see [Prerequisites](#prerequisites))
+- For opm: Run `make opm` to auto-install v1.56.0
+- Verify installation: `./bin/opm version` or `make opm`
+
 ### Known Constraints
 
 #### Mirror File Size Limit (4096 bytes)
