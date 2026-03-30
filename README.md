@@ -2,7 +2,7 @@
 
 Manages File-Based Catalogs (FBC) for the Submariner operator across multiple OpenShift Container Platform (OCP) versions using GitOps workflows.
 
-> **Key Terms:** FBC = File-Based Catalog, OCP = OpenShift Container Platform, OLM = Operator Lifecycle Manager, YAML = data serialization format, VPN = Virtual Private Network. See [Glossary](#glossary) for full definitions.
+> **Key Terms:** FBC = File-Based Catalog, OCP = OpenShift Container Platform, OLM = Operator Lifecycle Manager, YAML = data serialization format, VPN = Virtual Private Network, GitOps = Git-based infrastructure management, DCO = Developer Certificate of Origin, CI = Continuous Integration, PR = Pull Request, Konflux = Red Hat CI/CD platform. See [Glossary](#glossary) for full definitions.
 
 > **Audience:** Red Hat employees and partners with Konflux access. Red Hat subscription required for accessing released bundles at registry.redhat.io.
 
@@ -55,12 +55,11 @@ This enables GitOps workflows (Git-based declarative infrastructure management) 
 **Required Tools:**
 
 - Core: `oc` (authenticated), `gh` (authenticated), `git` (with user.name/user.email configured for DCO signed-off commits),
-  `make`, `podman`, `skopeo`, `bash`, `realpath`, `opm` v1.56.0 (auto-installed by `make opm`)
+  `make`, `podman`, `skopeo`, `bash`, `realpath`, `go` (for platform detection during `make opm`), `opm` v1.56.0 (auto-installed by `make opm`)
 - Text processing: `curl`, `jq`, `yq`, `grep`, `awk`, `sed`
 - System utilities: `csplit`, `timeout`, `find`, `cat`, `tar`, `sort` (GNU coreutils with --version-sort), `tr`,
   `mktemp`, `mkdir`, `chmod`
-- Linting (required for CI): `yamllint`, `shellcheck`, `npm` (provides `npx` for markdown linting via markdownlint-cli2)
-- Development (optional): `go` (only needed if opm is not installed and `make opm` needs to build from source)
+- Linting (required for CI): `yamllint` (install via `pip install yamllint`), `shellcheck`, `npm` (provides `npx` for markdown linting via markdownlint-cli2)
 
 **Supported OCP Versions:** 4.14 through 4.21 (see `drop-versions.json` for OCP-to-Submariner minimum version mappings)
 
@@ -82,7 +81,8 @@ command -v gh >/dev/null || echo "WARNING: gh (GitHub CLI) not found - required 
 command -v yq >/dev/null || echo "WARNING: yq not found - required for YAML processing"
 command -v skopeo >/dev/null || echo "WARNING: skopeo not found - required for registry operations"
 command -v jq >/dev/null || echo "WARNING: jq not found - required for JSON processing"
-command -v opm >/dev/null || echo "WARNING: opm not found - run 'make opm' to install v1.56.0"
+command -v go >/dev/null || echo "WARNING: go not found - required for platform detection during opm installation"
+./bin/opm version >/dev/null 2>&1 && echo "opm v1.56.0 installed" || echo "WARNING: opm not found - run 'make opm' to install v1.56.0"
 ```
 
 ## Quick Start
@@ -334,7 +334,7 @@ Verify VERSION argument format: `0.22.1` (not `v0.22.1`)
 - Wait for Konflux build to complete
 - Check snapshot status: `oc get snapshot $SNAPSHOT -n submariner-tenant -o yaml`
 - Verify snapshot name is correct (must match Y-stream: `submariner-0-<minor>-<suffix>`)
-- Verify bundle component exists for the version (e.g., `submariner-bundle-0-22` for v0.22.x)
+- Verify bundle component exists for the version (e.g., `submariner-bundle-0-22` for 0.22.x versions)
 - Use explicit snapshot: `make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894`
 
 #### Validation Failures
@@ -452,7 +452,7 @@ No action required - this is expected behavior.
 - **sign-off**: Git commit requirement for DCO (Developer Certificate of Origin) - added with `git commit -s` flag
 - **Container image**: OCI-compliant package containing application binaries, libraries, and metadata - referenced by SHA digest in bundles
 - **Registry**: Container image storage service - quay.io for unreleased, registry.redhat.io for production bundles
-- **Push-event snapshot**: Konflux build triggered by git push to main branch - used for automatic catalog updates
+- **Push-event snapshot**: Automatic Konflux build triggered by git push to main branch - used for automatic catalog updates and release workflows
 - **OLM**: Operator Lifecycle Manager - Kubernetes component managing operator installation and upgrades
 - **OLM schemas**: FBC uses standardized schema types - `olm.package` (package metadata), `olm.channel` (upgrade path),
   `olm.bundle` (bundle reference), `olm.template.basic` (template with variable substitution)
@@ -472,12 +472,18 @@ No action required - this is expected behavior.
 - **PR**: Pull Request - GitHub code review and merge workflow
 - **SHA**: Secure Hash Algorithm digest uniquely identifying container images
 - **OCI**: Open Container Initiative - standard for container image formats
-- **CI/CD**: Continuous Integration/Continuous Deployment
+- **CI**: Continuous Integration - automated testing and validation of code changes
+- **CD**: Continuous Deployment - automated deployment of validated code changes
+- **CI/CD**: Combined practice of continuous integration and deployment
 - **VPN**: Virtual Private Network - Red Hat corporate VPN blocks registry.redhat.io access for security
 - **YAML**: YAML Ain't Markup Language - human-readable data serialization format used for FBC catalogs and manifests
+- **JSON**: JavaScript Object Notation - data serialization format used for structured data exchange
 
-### Tools
+### Tools & Platforms
 
+- **Kubernetes**: Container orchestration platform that manages application deployment, scaling, and operations
+- **OpenShift**: Red Hat's enterprise Kubernetes distribution with additional developer and operational features
+- **GitHub**: Version control platform for Git repositories, code review, and collaboration
 - **gh**: GitHub CLI - command-line tool for creating PRs and managing GitHub workflows
 - **oc**: OpenShift CLI - command-line tool for interacting with Konflux cluster and Kubernetes resources
 - **opm**: Operator Package Manager - CLI for building and validating FBC catalogs
@@ -485,11 +491,13 @@ No action required - this is expected behavior.
 - **skopeo**: Container image inspection and manipulation tool
 - **podman**: Container engine for building and running OCI images
 - **Tekton**: Kubernetes-native CI/CD framework used by Konflux
+- **go**: Programming language - used for platform detection during tool installation (via `go env GOOS` and `go env GOARCH`)
+- **npm**: Node.js package manager - provides `npx` for running markdownlint during CI linting
 
 ### Konflux & Registry
 
 - **Konflux**: Red Hat's internal CI/CD platform for building and testing operators (requires Red Hat employee access)
-- **Snapshot**: Konflux build output containing one or more component images with metadata and test results
+- **Snapshot**: Konflux build output containing one or more component images with metadata, test results, and test status annotations (TestPassed/TestFailed/InProgress) critical for workflow decisions
 - **Workspace registry**: Container registry namespace for pre-release builds (quay.io/redhat-user-workloads/submariner-tenant)
 - **quay.io**: Temporary workspace registry (pre-release bundles)
 - **registry.redhat.io**: Production registry (released bundles)
