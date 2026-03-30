@@ -67,8 +67,8 @@ update-bundle:
 		echo ""; \
 		echo "Examples:"; \
 		echo "  make update-bundle VERSION=0.22.1                        # UPDATE scenario"; \
-		echo "  make update-bundle VERSION=0.22.0                        # ADD scenario"; \
-		echo "  make update-bundle VERSION=0.21.2 REPLACE=0.21.1         # REPLACE scenario"; \
+		echo "  make update-bundle VERSION=0.22.2                        # ADD scenario"; \
+		echo "  make update-bundle VERSION=0.22.3 REPLACE=0.22.2         # REPLACE scenario"; \
 		echo "  make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-xxxxx  # Explicit snapshot"; \
 		exit 1; \
 	fi
