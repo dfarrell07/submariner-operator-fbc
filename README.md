@@ -315,6 +315,10 @@ No action required - this is expected behavior.
 - **Channel**: Upgrade path defining which bundle versions can replace each other (e.g., `stable-0.22`)
 - **skipRange**: OLM metadata allowing direct upgrades across multiple versions (e.g., `>=0.16.0 <0.17.6` allows upgrading from any 0.16.x directly to 0.17.6)
 - **OLM**: Operator Lifecycle Manager - Kubernetes component managing operator installation and upgrades
+- **GitOps**: Declarative infrastructure management using Git as the source of truth - changes merged to main are automatically applied
+- **DCO**: Developer Certificate of Origin - sign-off certifying you have rights to submit code (required for all commits via `git commit -s`)
+- **Released bundle**: Bundle published to registry.redhat.io production registry (permanent, doesn't require mirrors)
+- **Unreleased bundle**: Bundle in quay.io workspace registry (temporary, requires mirror entries for cluster access)
 
 **Abbreviations:**
 
