@@ -251,7 +251,7 @@ The `make build-catalogs` command:
 2. **Renders** templates with `opm alpha render-template`
    - Uses `--migrate-level=bundle-object-to-csv-metadata` flag for OCP ≥4.17
    - Splits output into `catalog-*/bundles/`, `catalog-*/channels/`, `catalog-*/package.yaml`
-3. **Converts** bundle URLs in generated catalog files from quay.io workspace URLs to registry.redhat.io production URLs (preserves SHAs)
+3. **Converts** bundle URLs from quay.io workspace to registry.redhat.io production (preserving SHA digests)
 4. **Formats** YAML files and removes temporary template files
 
 Validate with `make validate-catalogs`.
