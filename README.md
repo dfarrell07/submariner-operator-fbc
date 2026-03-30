@@ -395,6 +395,11 @@ No action required - this is expected behavior.
 - **Channel**: Upgrade path defining which bundle versions can replace each other (e.g., `stable-0.22`)
 - **skipRange**: OLM metadata allowing direct upgrades across multiple versions (e.g., `>=0.16.0 <0.17.6` allows upgrading from
   any 0.16.x directly to 0.17.6)
+- **replaces**: OLM metadata field specifying which bundle version this version replaces in the upgrade path
+- **scenario**: Workflow detection mode for bundle operations - UPDATE (rebuild existing version), ADD (add new version),
+  or REPLACE (skip broken version and release next version)
+- **stage/prod**: Branch naming convention for releases - `-stage` indicates pre-release testing, `-prod` indicates production release
+- **sign-off**: Git commit requirement for DCO (Developer Certificate of Origin) - added with `git commit -s` flag
 - **OLM**: Operator Lifecycle Manager - Kubernetes component managing operator installation and upgrades
 - **Mirror/Mirroring**: Container image replication from one registry to another - required for unreleased bundles to make
   quay.io workspace images accessible to Konflux build clusters (subject to 4KB `.tekton/images-mirror-set.yaml` size limit)
