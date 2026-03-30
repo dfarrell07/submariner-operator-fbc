@@ -64,7 +64,13 @@ make update-bundle VERSION=0.23.0
 make update-bundle VERSION=0.21.2 REPLACE=0.21.0
 ```
 
-**What `make update-bundle` does:** Finds the latest Konflux snapshot (or uses `SNAPSHOT=` override), detects your scenario by checking catalog-template.yaml (UPDATE if version exists, ADD if new, REPLACE if skipping broken version), updates the catalog template, converts released bundles to registry.redhat.io, enforces the one-unreleased-Y-stream constraint, rebuilds and validates all OCP version catalogs, formats YAML files, and creates a signed-off commit.
+**What `make update-bundle` does:**
+
+1. Finds the latest Konflux snapshot (or uses `SNAPSHOT=` override)
+2. Detects your scenario: UPDATE (version exists), ADD (new version), or REPLACE (skip broken version)
+3. Updates catalog template and converts released bundles to registry.redhat.io
+4. Enforces the one-unreleased-Y-stream constraint
+5. Rebuilds and validates all OCP catalogs, formats YAML, creates signed-off commit
 
 **After running:** Review with `git show`, then push and create a PR (validation already completed by script).
 
@@ -181,8 +187,8 @@ Validate with `make validate-catalogs`.
 ## Production Catalog Extraction
 
 ```bash
-make fetch-catalog OCP_VERSION=4.19 PACKAGE=submariner
-# Output: submariner-catalog-config-4.19.yaml
+make fetch-catalog OCP_VERSION=4.21 PACKAGE=submariner
+# Output: submariner-catalog-config-4.21.yaml
 ```
 
 ## Testing
@@ -231,7 +237,7 @@ Verify VERSION argument format: `0.22.1` (not `v0.22.1`)
 
 - Wait for Konflux build to complete
 - Check snapshot status: `oc get snapshot $SNAPSHOT -n submariner-tenant -o yaml`
-- Use explicit snapshot: `make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-xxxxx`
+- Use explicit snapshot: `make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-r6894`
 
 #### Validation Failures
 
