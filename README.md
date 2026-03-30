@@ -277,7 +277,7 @@ Verify VERSION argument format: `0.22.1` (not `v0.22.1`)
 #### Validation Failures
 
 ```text
-✗ Validation failed: catalog-4-21
+✗ Validation failed: catalog-4-21/
 ```
 
 - Verify no manual edits to `catalog-4-*/` directories
@@ -322,7 +322,7 @@ registry.redhat.io URLs and don't need mirrors.
 - Removing unreleased bundles from other Y-stream versions when adding/updating
 
 ```text
-Removing unreleased bundle from Y-stream 0-23: submariner.v0.23.0
+ℹ️  Removing unreleased bundle from Y-stream 0-23: submariner.v0.23.0
 ```
 
 No action required - this is expected behavior.
