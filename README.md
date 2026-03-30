@@ -187,39 +187,39 @@ See [update-catalog.md](.agents/workflows/update-catalog.md) for step-by-step wo
 ```text
 submariner-operator-fbc/
 ├── catalog-template.yaml       # Source template (edit this)
-├── catalog-4-14/ ... 4-21/     # Generated catalogs (do not edit; CI builds via Tekton for 4-16+)
-├── drop-versions.json          # OCP version filtering config
-├── catalog.Dockerfile          # OCI catalog image build
-├── Makefile                    # Build automation
-├── CLAUDE.md                   # Claude Code project instructions
-├── DCO                         # Developer Certificate of Origin
-├── LICENSE                     # Apache 2.0 license
-├── OWNERS                      # GitHub approvers and reviewers
-├── .gitignore                  # Git ignore patterns
-├── .yamllint                   # YAML linting config
-├── .markdownlint.yml           # Markdown linting config
-├── bin/                        # Downloaded tools (opm v1.56.0, grpcurl v1.9.3)
-├── scripts/                    # Bundle automation and rendering
-│   ├── update-bundle.sh        # Main workflow automation script
-│   ├── render-catalog.sh       # Catalog rendering with opm
-│   ├── format-yaml.sh          # YAML formatting utilities
-│   ├── fetch-catalog-containerized.sh  # Extract production catalogs
-│   ├── generate-catalog-template.sh    # Generate OCP-specific templates
-│   ├── image-extract.sh        # Extract container image filesystems
-│   ├── reset-test-environment.sh       # Reset test state
-│   └── lib/                    # Shared functions
+├── catalog-4-14/ ... 4-21/     # Generated catalogs (auto-built, do not edit)
+├── drop-versions.json          # OCP-to-Submariner version mappings
+├── catalog.Dockerfile
+├── Makefile
+├── CLAUDE.md
+├── DCO
+├── LICENSE
+├── OWNERS
+├── .gitignore
+├── .yamllint
+├── .markdownlint.yml
+├── bin/                        # opm v1.56.0, grpcurl v1.9.3
+├── scripts/
+│   ├── update-bundle.sh        # Main workflow script
+│   ├── render-catalog.sh
+│   ├── format-yaml.sh
+│   ├── fetch-catalog-containerized.sh
+│   ├── generate-catalog-template.sh
+│   ├── image-extract.sh
+│   ├── reset-test-environment.sh
+│   └── lib/
 ├── build/
-│   └── build.sh                # Catalog generation orchestrator
-├── .agents/workflows/          # Workflow documentation (update-catalog.md, add-ocp-version.md, update-prod-url.md)
-├── .github/workflows/          # CI automation (markdownlint, shellcheck, test, validate, yamllint)
-├── .tekton/                    # Konflux pipelines (per-OCP-version for 4-16 through 4-21)
-│   └── images-mirror-set.yaml  # Image mirroring configuration (4KB limit)
-└── test/                       # Test suites with dedicated READMEs
-    ├── unit/                   # Unit tests
-    ├── integration/            # Integration tests
-    ├── e2e/                    # End-to-end workflow tests
-    ├── lib/                    # Shared test infrastructure
-    └── test.sh                 # Test runner
+│   └── build.sh
+├── .agents/workflows/
+├── .github/workflows/
+├── .tekton/                    # Konflux pipelines (4-16 through 4-21)
+│   └── images-mirror-set.yaml  # 4KB limit
+└── test/
+    ├── unit/
+    ├── integration/
+    ├── e2e/
+    ├── lib/
+    └── test.sh
 ```
 
 ## Catalog Generation
