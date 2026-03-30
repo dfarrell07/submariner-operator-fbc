@@ -56,7 +56,7 @@ This enables GitOps workflows and multi-version support, unlike legacy index ima
 # Verify authentication
 oc whoami --show-server                    # Should show Konflux cluster URL
 git config user.name && git config user.email  # Required for DCO sign-offs
-podman login --check-validity registry.redhat.io || podman login registry.redhat.io
+podman login --get-login registry.redhat.io >/dev/null 2>&1 || podman login registry.redhat.io
 
 # Verify environment (opm auto-installation uses these)
 export DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}"  # Used by opm for registry auth
@@ -98,7 +98,7 @@ make update-bundle VERSION=0.22.3 REPLACE=0.22.2
 1. Finds the latest passing Konflux snapshot for the Y-stream (or uses `SNAPSHOT=` override)
 2. Detects your scenario: UPDATE (version exists), ADD (new version), or REPLACE (skip broken version)
 3. Converts released bundles from quay.io to registry.redhat.io URLs
-4. Updates `catalog-template.yaml` for your scenario (enforces one-unreleased [Y-stream](#glossary) constraint
+4. Updates `catalog-template.yaml` for your scenario (enforces one-unreleased [Y-stream](#glossary) constraint)
 5. Rebuilds catalogs for all OCP versions and formats YAML
 6. Validates `catalog-template.yaml`, catalogs, and opm compliance
 7. Creates signed-off commit with scenario metadata
