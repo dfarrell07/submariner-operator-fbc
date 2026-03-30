@@ -126,7 +126,7 @@ SKIP_BUILD_CATALOGS=true make update-bundle VERSION=<version>
 | --- | --- | --- |
 | `build-catalogs` | Build catalogs for all supported OCP versions (see drop-versions.json) | `make build-catalogs` |
 | `validate-catalogs` | Validate catalog structure | `make validate-catalogs` |
-| `fetch-catalog` | Extract production catalog | `make fetch-catalog [OCP_VERSION=4.21] [PACKAGE=submariner]` |
+| `fetch-catalog` | Extract production catalog (defaults: OCP_VERSION=4.21, PACKAGE=submariner) | `make fetch-catalog OCP_VERSION=<version> PACKAGE=<package>` |
 | `extract-image` | Extract container image filesystem | `make extract-image IMAGE=<image> [OUTPUT_DIR=<path>]` |
 
 ### Container Image Operations
