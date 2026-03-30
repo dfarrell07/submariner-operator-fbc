@@ -46,8 +46,6 @@ Manages File-Based Catalogs (FBC) for the Submariner operator across OpenShift C
 - Text processing: `curl`, `jq`, `yq`, `grep`, `awk`, `sed`
 - System utilities: `csplit`, `timeout`, `find`, `cat`, `tar`, `sort` (with --version-sort)
 
-See [workflow docs](.agents/workflows/) for detailed requirements per scenario.
-
 ## Quick Start
 
 Add or update Submariner operator bundles:
@@ -90,7 +88,7 @@ See [update-catalog.md](.agents/workflows/update-catalog.md) for detailed workfl
 
 | Target | Description | Usage |
 | --- | --- | --- |
-| `build-catalogs` | Build catalogs for all OCP versions (4-14 through 4-21) | `make build-catalogs` |
+| `build-catalogs` | Build catalogs for all supported OCP versions | `make build-catalogs` |
 | `validate-catalogs` | Validate catalog structure | `make validate-catalogs` |
 | `fetch-catalog` | Extract production catalog (defaults: OCP_VERSION=4.21, PACKAGE=submariner) | `OCP_VERSION=<version> PACKAGE=<name> make fetch-catalog` |
 | `extract-image` | Extract container image filesystem | `make extract-image IMAGE=<image> [OUTPUT_DIR=<path>]` |
@@ -167,31 +165,20 @@ The `make build-catalogs` command:
    - Excludes bundles with versions older than the configured minimum Y-stream
    - Creates intermediate `catalog-template-4-*.yaml` files
    - Example: OCP 4.19 with minimum "0.19" excludes versions <0.19 (like 0.18.x) and includes 0.19.x and higher
-2. **Renders** templates with `opm alpha render-template` and splits into individual files
-   - OCP ≤ 4.16: Uses standard rendering
-   - OCP ≥ 4.17: Adds metadata migration flag for newer OCP compatibility
-   - Uses authenticated local opm for private registries and podman for public registries
-   - Splits output into `catalog-*/bundles/`, `catalog-*/channels/`, `catalog-*/package.yaml`
-3. **Sorts** `catalog-template.yaml` entries (package first, then channels and bundles alphabetically)
-4. **Converts** bundle URLs in generated catalogs from quay.io to registry.redhat.io
-5. **Formats** YAML files
-6. **Cleans up** intermediate template files
+2. **Renders** templates with `opm alpha render-template` (adds metadata migration flag for OCP ≥4.17) and splits into bundles/, channels/, package.yaml files
+3. **Converts** bundle URLs in generated catalogs from quay.io to registry.redhat.io
+4. **Formats** YAML files and cleans up intermediate templates
 
 Validate with `make validate-catalogs`.
 
 ## Extracting Production Catalogs
 
-Extract production catalogs from Red Hat's operator index:
-
 ```bash
 make fetch-catalog OCP_VERSION=4.19 PACKAGE=submariner
+# Output: submariner-catalog-config-4.19.yaml
 ```
 
-Output: `submariner-catalog-config-4.19.yaml`
-
 ## Testing
-
-Run `make test` for unit and integration tests, or `make test-e2e` for end-to-end validation (requires cluster access).
 
 > **Tip:** Skip cluster-dependent tests with `SKIP_AUTH_TESTS=true make test`
 
@@ -270,13 +257,6 @@ The Tekton task result constraint limits `.tekton/images-mirror-set.yaml` to 409
 No action required - this is expected behavior.
 
 ## Glossary
-
-**Core Concepts:**
-
-- **OLM**: Manages operator installation, upgrades, and lifecycle operations
-- **Bundle**: Versioned operator package with manifests and metadata
-- **Channel**: Upgrade path for bundles (e.g., `stable-0.22`)
-- **skipRange**: OLM metadata allowing direct upgrades (e.g., bundle `submariner.v0.21.2` with skipRange `>=0.20.0 <0.21.2` lets users skip patch versions 0.21.0 and 0.21.1)
 
 **Version Notation:**
 
