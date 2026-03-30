@@ -92,6 +92,8 @@ command -v go >/dev/null || echo "WARNING: go not found - required for platform 
 
 **Add or update Submariner bundles:**
 
+> **Key concepts:** A [Y-stream](#glossary) (e.g., 0-22) is a minor version series covering all patches (0.22.0, 0.22.1, etc.). A [snapshot](#glossary) is a Konflux build output containing component images and test results.
+
 > **About scenarios:** The script auto-detects your workflow scenario based on catalog state:
 > - **UPDATE** = Version exists, rebuild with new SHA (most common)
 > - **ADD** = New version doesn't exist in catalog
