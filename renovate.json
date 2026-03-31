@@ -1,0 +1,53 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:base"],
+  "dependencyDashboard": false,
+  "prConcurrentLimit": 10,
+  "tekton": {
+    "fileMatch": ["\\.yaml$", "\\.yml$"],
+    "includePaths": [".tekton/**"]
+  },
+  "packageRules": [
+    {
+      "description": "Auto-merge Tekton task SHA updates in .tekton/ directory",
+      "groupName": "tekton-sha-updates",
+      "matchFileNames": [".tekton/**"],
+      "matchManagers": ["tekton"],
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": true,
+      "ignoreTests": false,
+      "schedule": ["on saturday"]
+    },
+    {
+      "description": "Auto-merge OPM version updates (minor/patch only)",
+      "groupName": "opm-version",
+      "matchFileNames": ["catalog.Dockerfile"],
+      "matchPackageNames": ["quay.io/operator-framework/opm"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": true,
+      "ignoreTests": false
+    },
+    {
+      "description": "Manual review for OPM major version updates",
+      "matchFileNames": ["catalog.Dockerfile"],
+      "matchPackageNames": ["quay.io/operator-framework/opm"],
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "Track OPM version in catalog.Dockerfile",
+      "customType": "regex",
+      "fileMatch": ["^catalog\\.Dockerfile$"],
+      "matchStrings": [
+        "ARG OPM_IMAGE=(?<depName>quay\\.io/operator-framework/opm):(?<currentValue>v[0-9.]+)"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "semver"
+    }
+  ]
+}
