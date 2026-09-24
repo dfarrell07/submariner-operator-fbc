@@ -21,5 +21,3 @@ jobs:
           sudo chmod +x /usr/bin/yq
       - name: Test image
         run: make test-image
-      - name: Stop image
-        run: make stop-image
