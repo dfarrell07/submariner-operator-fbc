@@ -45,8 +45,14 @@ make test-image CATALOG=catalog-5-0 \
 ```
 
 A local amd64 image test is separate from Konflux's four-platform build. Check
+image CI's selected catalogs; its public upstream OPM test does not replace the
+explicit authenticated OCP-base command above. The onboarding helper verifies
+each published platform's catalog contents against the merged Git source.
+Check
 required PR checks at the exact head SHA and the merged push build and snapshot.
 Verify bundle identity and completed test scenarios, not snapshot existence.
 Actual OCP 5 support additionally requires evidence that operator installation
-ran on a cluster reporting 5.0. Current integration tooling can select an older
-cluster or skip installation; an aggregate pass alone is insufficient.
+ran on a cluster reporting 5.0. New 5.x overlays use the reviewed upstream 0.3
+install path and the image-push secret's `.dockerconfigjson` key. Profile access
+and an executed install still need evidence; the generic ITS can skip released
+bundles, and an aggregate pass alone is insufficient.
