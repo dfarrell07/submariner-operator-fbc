@@ -7,7 +7,6 @@
 **Access & Environment:**
 
 - Konflux cluster access: `oc login --web https://api.kflux-prd-rh02.0fk9.p1.openshiftapps.com:6443/`
-- Disconnect from Red Hat VPN (registry.redhat.io blocks RH VPN)
 - Repo root: `cd ~/konflux/submariner-operator-fbc`
 - GitHub repository write permissions (for creating PRs)
 - Release completed in submariner-release-management
@@ -68,7 +67,7 @@ Then continue to [Verify CI and Merge](#4-verify-ci-and-merge) for:
 
 Use this only for edge cases or automation troubleshooting.
 
-**Prerequisites:** Same as automated workflow (cluster access, VPN disconnect, repo root), plus:
+**Prerequisites:** Same as automated workflow (cluster access and repo root), plus:
 
 - Ability to manually fetch snapshots from release files
 - Comfort editing YAML files directly
@@ -152,49 +151,56 @@ Wait for CI checks to complete (~5-15 min), then verify:
 gh pr checks
 ```
 
-CI tests FBC builds for all supported OCP versions with two EC scenarios per version:
+Inspect the build and the configured `submariner-fbc-operator-<OCP-ID>` and
+`submariner-fbc-standard-<OCP-ID>` results. A fork-provenance rejection needs its
+specific policy diagnosis; do not dismiss every standard failure as noise.
+Respect the repository's required checks at the actual PR head before merging.
+PR checks do not qualify the eventual merged push snapshot for release.
 
-- **`submariner-fbc-operator-4-XX`** — EC operator policy. Must pass. Validates that the
-  FBC content meets operator catalog requirements.
-- **`submariner-fbc-standard-4-XX`** — EC standard policy. **Expected to fail on PR builds
-  from a fork** — EC validates build provenance and the PR snapshot's source is the fork
-  repo (`dfarrell07/submariner-operator-fbc`), not the upstream. On push snapshots (after
-  merge to `stolostron/main`) this scenario shows `BuildPLRInProgress` (the EC pipeline
-  never completes), which is treated as a pass. Neither the PR `TestFail` nor the push
-  `BuildPLRInProgress` indicates a real content problem — only `operator` matters for
-  merge decisions.
+## 5. Verify the exact Konflux snapshots
 
-So the merge gate is: all GitHub Actions pass + all `operator-4-XX` Konflux checks pass.
-The `standard-4-XX` failures are noise and do not block merge.
+Wait for the merged source's push builds. Record each active applicable target's
+build, source commit, snapshot and immutable catalog image. Generated retired
+catalog directories are not release targets. Use the active scope from
+release-management's `scripts/lib/fbc-scope.sh`, narrowed to catalogs containing
+the intended bundle, rather than a hard-coded directory/version count.
 
-Merge when `operator` checks are passing:
-
-```bash
-gh pr merge --squash
-```
-
-## 5. Verify Konflux Snapshots
-
-Wait for Konflux push builds (~15-30 min after merge).
-
-Verify all OCP versions show `TestPassed` for the `operator` scenario:
+For each recorded candidate, inspect the complete Snapshot:
 
 ```bash
-# Loop through all supported OCP versions (adjust range as versions are added/dropped)
-for VERSION in 14 15 16 17 18 19 20 21 22; do
-  SNAPSHOT=$(oc get snapshots -n submariner-tenant \
-    --sort-by=.metadata.creationTimestamp \
-    | grep "^submariner-fbc-4-$VERSION" | tail -1 | awk '{print $1}')
-  echo "=== 4-$VERSION: $SNAPSHOT ==="
-  oc get snapshot $SNAPSHOT -n submariner-tenant \
-    -o jsonpath='{.metadata.annotations["test.appstudio.openshift.io/status"]}' \
-    | jq -r '.[] | "\(.scenario): \(.status)"'
-done
+SNAPSHOT=submariner-fbc-4-19-YYYYMMDD-HHMMSS-000  # Exact candidate from its build
+oc get snapshot "$SNAPSHOT" -n submariner-tenant -o json | jq '{
+  name: .metadata.name, application: .spec.application,
+  components: .spec.components, conditions: .status.conditions,
+  tests: (.metadata.annotations["test.appstudio.openshift.io/status"] | fromjson)
+}'
 ```
 
-Expected: `operator` = `TestPassed`, `standard` = `BuildPLRInProgress` (both are fine).
-The snapshot names from the output above will be needed when creating the FBC release
-in submariner-release-management.
+Require the expected application/component, merged source revision and digest;
+`AppStudioIntegrationStatus=True/Finished` and
+`AppStudioTestSucceeded=True/Passed`; and completion timestamps/results for both
+configured scenarios. A retained `BuildPLRInProgress` marker is usable only with
+completion evidence and the successful aggregate verdict. Completed warnings can
+be accepted with that verdict. An unfinished marker alone is not a pass.
+
+Verify actual image contents against pinned catalog source and the approved
+bundle/operand digests. Keep the approved component-stage snapshot fixed.
+Release-management's current verifier can prefer an older PaC push snapshot over
+a newer manual rebuild at the same source SHA; compare its reported snapshot
+identity with the candidate before relying on its green result.
+
+Snapshot success is distinct from managed release-policy acceptance and actual
+operator installation. Inspect whether installation ran, which channel/bundle it
+selected and the cluster version. A nonexistent channel can lead to a successful
+scenario that skipped installation. The package default can select a different
+Submariner stream; QE must explicitly select the intended `stable-0.X` channel
+and `submariner.v0.X.Y` CSV.
+
+Continue with release-management's
+[stage preparation](https://github.com/stolostron/submariner-release-management/blob/main/.agents/workflows/create-fbc-stage-release.md)
+and
+[QE handoff](https://github.com/stolostron/submariner-release-management/blob/main/.agents/workflows/share-with-qe.md).
+An accessible snapshot image is not proof that its stage Release succeeded.
 
 ## Note: Automatic URL Conversion
 
@@ -227,7 +233,49 @@ to ensure only one unreleased Y-stream exists at a time.
 
 ### Network/Registry Access
 
-`Failed to access registry.redhat.io` → Disconnect VPN; check firewall/connectivity
+Distinguish an authentication rejection (`401`) from DNS, connection or timeout
+errors. A developer's local registry login does not supply a Konflux task's
+credentials. For an integration task such as `get-unreleased-bundle`, inspect
+the exact failed run, its service account and credential initialization.
+
+Confirm the existing registry secret is usable without printing credential data,
+check for conflicting linked credentials, and inspect `secrets` on
+`konflux-integration-runner`. The
+[Konflux registry guide](https://konflux-ci.dev/docs/testing/integration/accessing-private-repositories/)
+requires additional registry credentials to be linked to that account. A mount
+link supplies task authentication; an `imagePullSecrets`-only link is not equivalent.
+If the missing link is the demonstrated cause, preserve existing links and persist
+the additive repair in the tenant configuration. Verify a new task authenticates
+and renders the index; adding the link cannot repair an already-failed pod.
+
+After the initial tests finish and no rerun is pending, use the
+[snapshot scenario rerun](https://konflux-ci.dev/docs/testing/integration/rerunning/)
+for the exact candidate and verify the new run's snapshot/scenario labels. Do not
+rebuild unchanged catalog content merely to rerun integration. Diagnose any new
+error independently instead of assuming the credential repair fixes every failure.
+
+### Release policy reports a missing required task
+
+Inspect the exact failed Release's managed pipeline/policy report. The October
+2026 recovery found `fbc-inject-lifecycle-oci-ta` required even for OCP 4.x, where
+the approved task returned a successful no-op. Required execution evidence is
+still necessary: keep clone → lifecycle task → OPM and forward the lifecycle
+`SOURCE_ARTIFACT`. Update both push/PR definitions and release-management's
+onboarding task-family/artifact-forwarding contract together.
+
+Use a fresh signed build with the approved task pin, existing build account,
+all supported platforms and all checks. Verify the task result, source provenance,
+unchanged catalog contents and fresh completed snapshot tests before a distinct
+stage retry. Do not weaken policy, spoof PaC labels, or retry the rejected image.
+A successful local test or integration scenario does not prove this policy gate.
+
+### Stage bundle has no production manifest
+
+Check the approved Quay bundle and operand digests plus their exact mapping in
+`.tekton/images-mirror-set.yaml`. Logical production pullspecs may not resolve yet
+at stage; local `skopeo` does not apply cluster mirrors. QE needs the approved
+mirror configuration and authorized Quay pulls. Require production pullspecs to
+resolve before production release, not before stage testing.
 
 ### OPM Validation Failures
 
