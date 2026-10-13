@@ -25,10 +25,10 @@ default release scope or establish operator installation/compatibility.
 5. Publish only through the existing reviewed release procedure, using the exact
    QE-approved snapshot. Activate 5-0 in the default scope only after those gates.
 
-The existing release-management onboarding validator rejects the lifecycle task
-because its reviewed task family/artifact forwarding predates this pipeline.
-Coordinate that small contract update; do not remove a release-required task or
-weaken policy to satisfy the validator.
+Release-management [#117](https://github.com/stolostron/submariner-release-management/pull/117)
+adds the lifecycle task family and parameter/artifact forwarding to the onboarding
+contract. Older checkouts reject this pipeline; use the reviewed contract update
+without removing a required task or weakening policy.
 
 Keep the lifecycle repair for existing 4.x pipelines separately reviewable.
 Submariner 0.23.4 remains scoped to active applicable OCP 4.16–4.21; all six were
