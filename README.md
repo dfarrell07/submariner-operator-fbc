@@ -23,6 +23,8 @@ make update-bundle VERSION=0.22.1 SNAPSHOT=submariner-0-22-20260326-225632-000  
 
 **Submariner bundle released (0.X.Y)?** → [update-catalog.md](.agents/workflows/update-catalog.md)
 
+For failed Konflux tests or stage releases, see [recovery troubleshooting](.agents/workflows/update-catalog.md#troubleshooting).
+
 **Red Hat released new OCP version (including 5.0)?** → [add-ocp-version.md](.agents/workflows/add-ocp-version.md)
 
 ## Makefile Targets
