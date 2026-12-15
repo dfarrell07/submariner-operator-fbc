@@ -1,1 +1,0 @@
-registry.redhat.io/rhacm2/submariner-operator-bundle@sha256:6bc3afd872adcfe6c9e5c1d65f1487f0cbd1a1faa66dfadc045bf7bd32a8bf83

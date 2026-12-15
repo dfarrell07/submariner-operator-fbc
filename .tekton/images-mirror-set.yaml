@@ -7,14 +7,13 @@ spec:
   imageDigestMirrors:
     - mirrorSourcePolicy: AllowContactingSource
       mirrors:
-        - quay.io/redhat-user-workloads/submariner-tenant/submariner-operator-0-21/submariner-operator-bundle-0-21
+        - quay.io/redhat-user-workloads/submariner-tenant/submariner-operator-0-20/submariner-operator-bundle-0-20
       source: registry.redhat.io/rhacm2/submariner-operator-bundle
     - mirrorSourcePolicy: AllowContactingSource
       mirrors:
-        - quay.io/redhat-user-workloads/submariner-tenant/submariner-operator-0-21/submariner-operator-0-21
+        - quay.io/redhat-user-workloads/submariner-tenant/submariner-operator-0-20/submariner-operator-0-20
       source: registry.redhat.io/rhacm2/submariner-rhel9-operator
     - mirrorSourcePolicy: AllowContactingSource
       mirrors:
-        - quay.io/redhat-user-workloads/submariner-tenant/submariner-operator-0-21/submariner-0-21
+        - quay.io/redhat-user-workloads/submariner-tenant/submariner-operator-0-20/submariner-0-20
       source: registry.redhat.io/rhacm2/submariner-rhel9
-# TODO add more
